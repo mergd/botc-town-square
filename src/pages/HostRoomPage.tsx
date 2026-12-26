@@ -5,6 +5,7 @@ import {
   Check,
   CornersIn,
   CornersOut,
+  Crosshair,
   DotsSixVertical,
   PencilSimple,
   SpeakerHigh,
@@ -12,9 +13,11 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { Badge, Button, ClipboardText, Collapsible, DropdownMenu, LayerCard, Select, Switch, Text } from "@fldr/ui";
+import { EventLog } from "@/components/EventLog";
 import { RoleToken } from "@/components/RoleToken";
 import { ScriptSheet } from "@/components/ScriptSheet";
 import { ReadyStatus } from "@/components/ReadyStatus";
+import { SlayerAnnouncement } from "@/components/SlayerAnnouncement";
 import { TownSquare } from "@/components/TownSquare";
 import { fetchQr, sendAction, startRoom, updateLobby, type LobbySeat, type RoomPayload } from "@/lib/api";
 import { loadSoundEnabled, saveSoundEnabled, unlockHostAudio } from "@/lib/hostAudio";
@@ -592,11 +595,22 @@ function HostGame({
 
   return (
     <div className="host-game-grid">
+      <SlayerAnnouncement shot={view.lastSlayerShot} />
       <section className="rounded-3xl border border-kumo-line bg-kumo-base p-3 sm:p-4">
         <div className="mb-3 text-center">
           <div className="phase-banner">{phaseLabel}</div>
           {view.phase === "dawn" && view.dawnMessage && (
             <div className="mt-2 text-xl font-semibold sm:text-2xl">{view.dawnMessage}</div>
+          )}
+          {view.lastSlayerShot && view.phase !== "night" && (
+            <div className={`slayer-banner ${view.lastSlayerShot.hit ? "is-hit" : "is-miss"}`}>
+              <Crosshair size={16} weight="bold" aria-hidden />
+              <span>
+                <strong>{view.lastSlayerShot.shooterName}</strong> claimed Slayer on{" "}
+                <strong>{view.lastSlayerShot.targetName}</strong> —{" "}
+                {view.lastSlayerShot.hit ? `${view.lastSlayerShot.targetName} died!` : "nothing happened"}
+              </span>
+            </div>
           )}
           {view.currentNomination && (
             <div className="mt-2 text-xl font-semibold sm:text-2xl">
@@ -621,8 +635,11 @@ function HostGame({
           )}
           {view.winReason && <div className="mt-2 text-lg text-kumo-subtle">{view.winReason}</div>}
         </div>
-        {view.phase === "night" && <ReadyStatus seats={view.seats} round={view.nightRound} showNames />}
-        <TownSquare seats={view.seats} highlightId={view.currentNomination?.nomineeId} />
+        {view.phase === "night" && <ReadyStatus seats={view.seats} round={view.nightRound} showNames={false} />}
+        <TownSquare
+          seats={view.seats}
+          highlightId={view.currentNomination?.nomineeId ?? view.lastSlayerShot?.targetId}
+        />
       </section>
       <aside className="flex flex-col gap-3">
         <LayerCard>
@@ -716,6 +733,12 @@ function HostGame({
                 </Collapsible.DefaultPanel>
               </Collapsible.Root>
             </div>
+          </LayerCard.Primary>
+        </LayerCard>
+        <LayerCard>
+          <LayerCard.Secondary>Town log · {view.publicLog.length}</LayerCard.Secondary>
+          <LayerCard.Primary>
+            <EventLog entries={view.publicLog} />
           </LayerCard.Primary>
         </LayerCard>
         {view.nominationsToday.length > 0 && view.phase !== "night" && view.phase !== "gameover" && (
@@ -827,16 +850,6 @@ function HostGame({
                     </>
                   )}
                 </div>
-              ))}
-            </div>
-          </Collapsible.DefaultPanel>
-        </Collapsible.Root>
-        <Collapsible.Root>
-          <Collapsible.DefaultTrigger>Log</Collapsible.DefaultTrigger>
-          <Collapsible.DefaultPanel>
-            <div className="flex max-h-64 flex-col gap-1 overflow-auto text-sm">
-              {[...view.publicLog].reverse().map((entry) => (
-                <div key={entry.id}>{entry.text}</div>
               ))}
             </div>
           </Collapsible.DefaultPanel>

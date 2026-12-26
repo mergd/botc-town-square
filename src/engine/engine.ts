@@ -189,7 +189,9 @@ export function tick(state: GameState, now = Date.now()): boolean {
     endDay(state);
     changed = true;
   }
-  if (state.phase !== "lobby" && state.phase !== "gameover") checkWinCondition(state);
+  if (state.phase !== "lobby" && state.phase !== "gameover" && state.phase !== "night") {
+    checkWinCondition(state);
+  }
   return changed;
 }
 

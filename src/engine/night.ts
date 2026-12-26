@@ -115,7 +115,8 @@ export function beginNight(state: GameState): void {
   state.nightReadyIds = [];
   state.dawnDeaths = [];
   state.dawnMessage = "";
-  addPublicLog(state, `Night ${state.nightNumber} begins.`);
+  state.lastSlayerShot = null;
+  addPublicLog(state, `Night ${state.nightNumber} begins.`, "phase");
   openCurrentNightStep(state);
 }
 
@@ -783,7 +784,7 @@ export function finishNight(state: GameState): void {
   state.dawnDeaths = deaths.map((p) => p.id);
   state.dawnMessage =
     deaths.length === 0 ? "No one died in the night." : `${deaths.map((p) => p.name).join(", ")} died in the night.`;
-  addPublicLog(state, state.dawnMessage);
+  addPublicLog(state, state.dawnMessage, deaths.length > 0 ? "death" : "phase");
   for (const player of state.players) {
     addJournal(state, player.id, state.dawnMessage, false);
   }
@@ -813,5 +814,5 @@ export function beginDayFromDawn(state: GameState): void {
     player.hasVotedThisNomination = false;
     player.currentVote = null;
   }
-  addPublicLog(state, `Day ${state.dayNumber} discussion begins.`);
+  addPublicLog(state, `Day ${state.dayNumber} discussion begins.`, "phase");
 }

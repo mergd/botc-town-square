@@ -250,4 +250,66 @@ describe("engine QA fixes", () => {
     act(room, { playerToken: tokens[0]!.token }, { type: "vote", yes: false });
     expect((viewFor(room, { playerToken: tokens[0]!.token }) as PlayerView).you.hasVoted).toBe(true);
   });
+
+  it("records structured lastSlayerShot event and slayer log kind on hit and miss", () => {
+    const { room, tokens } = seatedRoom(5);
+    startRoom(room, room.hostToken);
+    advanceThroughNight(room);
+    act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
+
+    const imp = room.game.players.find((p) => p.role === "imp")!;
+    const others = room.game.players.filter((p) => p.id !== imp.id);
+    for (const p of others) {
+      p.role = "chef";
+      p.believedRole = "chef";
+      p.poisoned = false;
+    }
+    const shooter = others[0]!;
+    const slayer = others[1]!;
+    slayer.role = "slayer";
+    slayer.believedRole = "slayer";
+    const tokenOf = (id: string) => tokens.find((t) => t.id === id)!.token;
+
+    // Miss when non-slayer shoots slayer
+    act(room, { playerToken: tokenOf(shooter.id) }, { type: "slayerShot", targetId: slayer.id });
+    expect(room.game.lastSlayerShot?.hit).toBe(false);
+    expect(room.game.lastSlayerShot?.targetId).toBe(slayer.id);
+    expect(room.game.publicLog.at(-1)?.kind).toBe("slayer");
+
+    // Hit when real sober Slayer shoots Imp
+    act(room, { playerToken: tokenOf(slayer.id) }, { type: "slayerShot", targetId: imp.id });
+    expect(room.game.lastSlayerShot?.hit).toBe(true);
+    expect(room.game.lastSlayerShot?.targetId).toBe(imp.id);
+    expect(room.game.phase).toBe("gameover");
+    expect(room.game.winner).toBe("good");
+  });
+
+  it("does not reveal night kills on host or player views until dawn", () => {
+    const { room, tokens } = seatedRoom(6);
+    startRoom(room, room.hostToken);
+    // Simulate a night kill during Night 1 (still in night phase)
+    const victim = room.game.players.find((p) => p.role !== "imp")!;
+    const victimIndex = room.game.players.findIndex((p) => p.id === victim.id);
+    victim.alive = false;
+    victim.ghostVoteAvailable = true;
+    room.game.nightActions.deathsTonight.push(victim.id);
+
+    // While still night, both hostView and victim's playerView must still show alive
+    const hvNight = viewFor(room, { hostToken: room.hostToken });
+    expect(hvNight.seats.find((s) => s.id === victim.id)?.alive).toBe(true);
+    expect(hvNight.seats.find((s) => s.id === victim.id)?.ghostVoteAvailable).toBe(false);
+    expect(hvNight.livingCount).toBe(6);
+
+    const pvNight = viewFor(room, { playerToken: tokens[victimIndex]!.token }) as PlayerView;
+    expect(pvNight.you.alive).toBe(true);
+    expect(pvNight.you.ghostVoteAvailable).toBe(false);
+
+    // Once night ends (dawn), the death is revealed
+    advanceThroughNight(room);
+    expect(room.game.phase).toBe("dawn");
+    const hvDawn = viewFor(room, { hostToken: room.hostToken });
+    expect(hvDawn.seats.find((s) => s.id === victim.id)?.alive).toBe(false);
+    expect(hvDawn.seats.find((s) => s.id === victim.id)?.ghostVoteAvailable).toBe(true);
+    expect(hvDawn.livingCount).toBe(5);
+  });
 });

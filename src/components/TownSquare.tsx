@@ -1,5 +1,4 @@
 import { Badge } from "@fldr/ui";
-import { CheckCircle } from "@phosphor-icons/react";
 import { RoleToken } from "@/components/RoleToken";
 import type { PublicSeat } from "@/engine/types";
 
@@ -29,7 +28,6 @@ export function TownSquare({
                 {seat.name.slice(0, 2).toUpperCase()}
               </div>
             )}
-            {seat.ready && <CheckCircle className="seat-ready" size={18} weight="fill" aria-label="Ready" />}
             <div className="seat-name">{seat.name}</div>
             {seat.revealedRoleName && <div className="seat-role">{seat.revealedRoleName}</div>}
             <div className="seat-tags">

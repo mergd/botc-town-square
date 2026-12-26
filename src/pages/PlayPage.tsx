@@ -6,6 +6,7 @@ import { ReadyButton } from "@/components/ReadyButton";
 import { ReadyStatus } from "@/components/ReadyStatus";
 import { RoleToken } from "@/components/RoleToken";
 import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
+import { SlayerAnnouncement } from "@/components/SlayerAnnouncement";
 import { TownSquare } from "@/components/TownSquare";
 import { sendAction } from "@/lib/api";
 import { clearPlayer, loadPlayer } from "@/lib/session";
@@ -190,6 +191,7 @@ export default function PlayPage() {
 
       {playerView && playerView.phase !== "lobby" && cardRole && (
         <>
+          <SlayerAnnouncement shot={playerView.lastSlayerShot} />
           <button
             type="button"
             className="role-card"

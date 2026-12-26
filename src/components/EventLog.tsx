@@ -1,0 +1,82 @@
+import {
+  Crosshair,
+  Crown,
+  Gavel,
+  Hand,
+  Moon,
+  Skull,
+  Sun,
+} from "@phosphor-icons/react";
+import type { PublicLogEntry, PublicLogKind } from "@/engine/types";
+
+function inferKind(entry: PublicLogEntry): PublicLogKind {
+  if (entry.kind) return entry.kind;
+  const text = entry.text.toLowerCase();
+  if (text.includes("slayer")) return "slayer";
+  if (text.includes("wins.")) return "win";
+  if (text.includes("executed")) return "execution";
+  if (text.includes("died in the night")) return "death";
+  if (text.includes("nominates ")) return "nomination";
+  if (text.includes("votes") || text.includes("tied the vote") || text.includes("on the block")) return "vote";
+  return "phase";
+}
+
+function phaseChip(entry: PublicLogEntry): string {
+  if (entry.day > 0 && entry.day >= entry.night) return `D${entry.day}`;
+  if (entry.night > 0) return `N${entry.night}`;
+  return "Start";
+}
+
+function LogIcon({ kind, text }: { kind: PublicLogKind; text: string }) {
+  switch (kind) {
+    case "slayer":
+      return <Crosshair size={15} weight="bold" aria-hidden />;
+    case "death":
+    case "execution":
+      return <Skull size={15} weight="fill" aria-hidden />;
+    case "nomination":
+      return <Hand size={15} weight="bold" aria-hidden />;
+    case "vote":
+      return <Gavel size={15} weight="bold" aria-hidden />;
+    case "win":
+      return <Crown size={15} weight="fill" aria-hidden />;
+    case "phase":
+      return text.toLowerCase().includes("night") ? (
+        <Moon size={15} weight="fill" aria-hidden />
+      ) : (
+        <Sun size={15} weight="fill" aria-hidden />
+      );
+  }
+}
+
+export function EventLog({
+  entries,
+  maxHeightClass = "log-scroll",
+}: {
+  entries: PublicLogEntry[];
+  maxHeightClass?: string;
+}) {
+  const ordered = [...entries].reverse();
+  if (ordered.length === 0) {
+    return <p className="text-sm text-kumo-subtle">No events yet.</p>;
+  }
+  return (
+    <ol className={`event-log ${maxHeightClass}`}>
+      {ordered.map((entry, idx) => {
+        const kind = inferKind(entry);
+        return (
+          <li
+            key={entry.id}
+            className={`event-log-item is-${kind} ${idx === 0 ? "is-latest" : ""}`}
+          >
+            <span className="event-log-icon">
+              <LogIcon kind={kind} text={entry.text} />
+            </span>
+            <span className="event-log-text">{entry.text}</span>
+            <span className="event-log-phase">{phaseChip(entry)}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

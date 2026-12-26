@@ -32,6 +32,18 @@ export function useHostCues(view: HostView | null, lobbyPhase: string | undefine
       return;
     }
 
+    const shot = view?.lastSlayerShot ?? null;
+    const lastShotId = lastView?.lastSlayerShot?.id ?? null;
+    if (shot && shot.id !== lastShotId) {
+      playClocktowerChime("slayer");
+      speakHostLine(
+        `${shot.shooterName} claims the Slayer and shoots ${shot.targetName}. ${
+          shot.hit ? `${shot.targetName} dies!` : "Nothing happens."
+        }`,
+      );
+      return;
+    }
+
     if (phase === "gameover" && lastPhase !== "gameover") {
       playClocktowerChime("subtle");
       return;

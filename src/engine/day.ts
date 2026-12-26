@@ -1,3 +1,4 @@
+import { makeId } from "./ids";
 import { addJournal, addJournalAll, addPublicLog } from "./log";
 import {
   livingCount,
@@ -20,7 +21,7 @@ export function openNominations(state: GameState): void {
   state.nominationRemainingMs = null;
   state.daySkipIds = [];
   state.nominationEndsAt = Date.now() + state.settings.nominationSeconds * 1000;
-  addPublicLog(state, "Nominations are open.");
+  addPublicLog(state, "Nominations are open.", "phase");
 }
 
 export function handleSkipPhase(state: GameState, playerId: string): void {
@@ -80,19 +81,46 @@ export function handleSlayerShot(state: GameState, slayerId: string, targetId: s
   if (!shooter.alive) throw new Error("Dead players cannot use the Slayer");
   if (shooter.slayerUsed) throw new Error("You have already used a Slayer shot");
   shooter.slayerUsed = true;
-  addPublicLog(state, `${shooter.name} publicly claims the Slayer and shoots ${target.name}.`);
-  addJournalAll(state, `${shooter.name} used a Slayer shot on ${target.name}.`);
 
   const realSlayer = shooter.role === "slayer" && !shooter.poisoned;
   const hitsDemon = registersAsDemon(state, target, "slayer");
-  if (realSlayer && hitsDemon && target.alive) {
+  const hit = Boolean(realSlayer && hitsDemon && target.alive);
+
+  state.lastSlayerShot = {
+    id: makeId("slay"),
+    shooterId: shooter.id,
+    shooterName: shooter.name,
+    targetId: target.id,
+    targetName: target.name,
+    hit,
+    day: state.dayNumber,
+    at: Date.now(),
+  };
+
+  if (hit) {
     killByDayAbility(state, target, "slayer");
-    addPublicLog(state, `${target.name} dies from the Slayer.`);
+    addPublicLog(
+      state,
+      `${shooter.name} claims Slayer and shoots ${target.name} — ${target.name} dies!`,
+      "slayer",
+    );
+    addJournalAll(
+      state,
+      `${shooter.name} claimed Slayer and shot ${target.name} — ${target.name} died!`,
+    );
     maybeScarletWoman(state);
     checkWinCondition(state);
     return;
   }
-  addPublicLog(state, "Nothing happens.");
+  addPublicLog(
+    state,
+    `${shooter.name} claims Slayer and shoots ${target.name} — nothing happens.`,
+    "slayer",
+  );
+  addJournalAll(
+    state,
+    `${shooter.name} claimed Slayer and shot ${target.name} — nothing happened.`,
+  );
 }
 
 export function handleNominate(state: GameState, nominatorId: string, nomineeId: string): void {
@@ -106,7 +134,7 @@ export function handleNominate(state: GameState, nominatorId: string, nomineeId:
 
   nominator.nominatedToday = true;
   nominee.beenNominatedToday = true;
-  addPublicLog(state, `${nominator.name} nominates ${nominee.name}.`);
+  addPublicLog(state, `${nominator.name} nominates ${nominee.name}.`, "nomination");
 
   if (tryVirgin(state, nominator, nominee)) {
     return;
@@ -123,7 +151,7 @@ function tryVirgin(state: GameState, nominator: Player, nominee: Player): boolea
     ROLES[nominator.role].type === "townsfolk" ||
     (nominator.role === "spy" && registersAsType(state, nominator, "townsfolk", "undertaker"));
   if (!nominatorIsTownsfolk) return false;
-  addPublicLog(state, `${nominee.name} is the Virgin. ${nominator.name} is executed immediately.`);
+  addPublicLog(state, `${nominee.name} is the Virgin. ${nominator.name} is executed immediately.`, "execution");
   executePlayer(state, nominator, "virgin");
   return true;
 }
@@ -240,6 +268,7 @@ export function resolveVote(state: GameState): void {
       : onBlock
         ? `${nominee.name} is on the block with ${tally} votes.`
         : `${nominee.name} received ${tally} votes (needed ${threshold}).`,
+    "vote",
   );
   state.currentNomination = null;
   state.phase = "nominations";
@@ -268,7 +297,7 @@ export function endDay(state: GameState): void {
     return;
   }
   state.executionMessage = "No one is executed today.";
-  addPublicLog(state, state.executionMessage);
+  addPublicLog(state, state.executionMessage, "execution");
   state.nightActions.executedTodayId = null;
   state.nightActions.executedTodayRole = null;
   if (checkWinCondition(state, { mayorCheck: true })) return;
@@ -278,7 +307,7 @@ export function endDay(state: GameState): void {
 function executePlayer(state: GameState, player: Player, cause: "execution" | "virgin"): void {
   const saint = player.role === "saint" && !player.poisoned;
   state.executionMessage = `${player.name} is executed.`;
-  addPublicLog(state, state.executionMessage);
+  addPublicLog(state, state.executionMessage, "execution");
   state.nightActions.executedTodayId = player.id;
   state.nightActions.executedTodayRole = player.role;
   killPlayer(state, player, cause);

@@ -42,7 +42,7 @@ function strike(
   osc.stop(start + duration + 0.03);
 }
 
-export function playClocktowerChime(kind: "night" | "dawn" | "subtle") {
+export function playClocktowerChime(kind: "night" | "dawn" | "subtle" | "slayer") {
   const ctx = audioContext();
   if (!ctx) return;
   void ctx.resume();
@@ -51,6 +51,11 @@ export function playClocktowerChime(kind: "night" | "dawn" | "subtle") {
     case "subtle":
       strike(ctx, 784, t, 0.26, 0.045);
       strike(ctx, 1175, t + 0.07, 0.3, 0.03);
+      return;
+    case "slayer":
+      strike(ctx, 660, t, 0.22, 0.075);
+      strike(ctx, 440, t + 0.14, 0.32, 0.08);
+      strike(ctx, 220, t + 0.28, 0.9, 0.09);
       return;
     case "night":
       strike(ctx, 392, t, 0.9, 0.07);

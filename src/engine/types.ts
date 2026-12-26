@@ -110,11 +110,32 @@ export interface JournalEntry {
   private: boolean;
 }
 
+export type PublicLogKind =
+  | "phase"
+  | "death"
+  | "slayer"
+  | "nomination"
+  | "vote"
+  | "execution"
+  | "win";
+
 export interface PublicLogEntry {
   id: string;
   night: number;
   day: number;
   text: string;
+  kind?: PublicLogKind;
+}
+
+export interface SlayerShotEvent {
+  id: string;
+  shooterId: string;
+  shooterName: string;
+  targetId: string;
+  targetName: string;
+  hit: boolean;
+  day: number;
+  at: number;
 }
 
 export interface NightPrompt {
@@ -208,6 +229,7 @@ export interface GameState {
   dawnDeaths: string[];
   dawnMessage: string;
   executionMessage: string | null;
+  lastSlayerShot?: SlayerShotEvent | null;
   pendingScarletWoman: boolean;
   publicLog: PublicLogEntry[];
   journals: Record<string, JournalEntry[]>;
@@ -268,6 +290,7 @@ export interface PublicView {
   dawnDeaths: { id: string; name: string }[];
   dawnMessage: string;
   executionMessage: string | null;
+  lastSlayerShot: SlayerShotEvent | null;
   currentNomination: {
     nominatorId: string;
     nominatorName: string;

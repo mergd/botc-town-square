@@ -12,6 +12,18 @@ import type {
   PublicView,
 } from "./types";
 
+function isPubliclyAlive(state: GameState, player: Player): boolean {
+  if (player.alive) return true;
+  return state.phase === "night" && state.nightActions.deathsTonight.includes(player.id);
+}
+
+function publicGhostVote(state: GameState, player: Player): boolean {
+  if (state.phase === "night" && state.nightActions.deathsTonight.includes(player.id)) {
+    return false;
+  }
+  return player.ghostVoteAvailable;
+}
+
 export function publicSeats(state: GameState): PublicSeat[] {
   return [...state.players]
     .sort((a, b) => a.seat - b.seat)
@@ -19,10 +31,10 @@ export function publicSeats(state: GameState): PublicSeat[] {
       id: player.id,
       name: player.name,
       seat: player.seat,
-      alive: player.alive,
+      alive: isPubliclyAlive(state, player),
       connected: player.connected,
       isBot: player.isBot,
-      ghostVoteAvailable: player.ghostVoteAvailable,
+      ghostVoteAvailable: publicGhostVote(state, player),
       nominatedToday: player.nominatedToday,
       beenNominatedToday: player.beenNominatedToday,
       isOnBlock: state.onBlockId === player.id,
@@ -54,7 +66,12 @@ export function publicView(state: GameState): PublicView {
   const activeSkipIds = (state.daySkipIds ?? []).filter((id) =>
     state.players.some((p) => p.id === id && p.alive),
   );
-  const threshold = voteThreshold(state);
+  const publicLiving =
+    state.phase === "night"
+      ? state.players.filter((p) => isPubliclyAlive(state, p)).length
+      : livingCount(state);
+  const threshold =
+    state.phase === "night" ? Math.ceil(publicLiving / 2) : voteThreshold(state);
 
   return {
     phase: state.phase,
@@ -63,7 +80,7 @@ export function publicView(state: GameState): PublicView {
     nightRound: state.phase === "night" ? (state.nightRound ?? 1) : null,
     dayNumber: state.dayNumber,
     seats: publicSeats(state),
-    livingCount: livingCount(state),
+    livingCount: publicLiving,
     voteThreshold: threshold,
     skipCount: activeSkipIds.length,
     skipThreshold: threshold,
@@ -75,6 +92,7 @@ export function publicView(state: GameState): PublicView {
       .map((p) => ({ id: p.id, name: p.name })),
     dawnMessage: state.dawnMessage,
     executionMessage: state.executionMessage,
+    lastSlayerShot: state.lastSlayerShot ?? null,
     currentNomination:
       nomination && nominee && nominator
         ? {
@@ -198,8 +216,8 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
   return {
     playerId: player.id,
     name: player.name,
-    alive: player.alive,
-    ghostVoteAvailable: player.ghostVoteAvailable,
+    alive: isPubliclyAlive(state, player),
+    ghostVoteAvailable: publicGhostVote(state, player),
     believedRole: player.believedRole,
     believedRoleName: believed.name,
     believedAbility: believed.ability,

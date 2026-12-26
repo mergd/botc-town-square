@@ -57,7 +57,7 @@ function finish(state: GameState, winner: Winner, reason: string): Winner {
   state.winReason = reason;
   state.phase = "gameover";
   state.currentNomination = null;
-  addPublicLog(state, `${winner === "good" ? "Good" : "Evil"} wins. ${reason}`);
+  addPublicLog(state, `${winner === "good" ? "Good" : "Evil"} wins. ${reason}`, "win");
   return winner;
 }
 
