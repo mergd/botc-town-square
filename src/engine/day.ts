@@ -1,16 +1,17 @@
 import { makeId } from "./ids";
 import { addJournal, addJournalAll, addPublicLog } from "./log";
 import {
+  isImpaired,
   livingCount,
-  livingPlayers,
   requirePlayer,
   skipThreshold,
   voteThreshold,
 } from "./helpers";
 import { registersAsDemon, registersAsType } from "./registration";
 import { ROLES } from "./roles";
+import { getScript } from "./scripts";
 import type { GameState, Player } from "./types";
-import { checkWinCondition } from "./win";
+import { checkWinCondition, maybeScarletWoman } from "./win";
 import { beginNight, killPlayer } from "./night";
 
 export function openNominations(state: GameState): void {
@@ -78,13 +79,17 @@ export function handleSlayerShot(state: GameState, slayerId: string, targetId: s
   if (state.phase !== "discussion" && state.phase !== "nominations") {
     throw new Error("The Slayer may only shoot during the day");
   }
+  if (!getScript(state.settings.scriptId).dayActions.includes("slayer")) {
+    throw new Error("The Slayer is not on this script");
+  }
   const shooter = requirePlayer(state, slayerId);
   const target = requirePlayer(state, targetId);
   if (!shooter.alive) throw new Error("Dead players cannot use the Slayer");
   if (shooter.slayerUsed) throw new Error("You have already used a Slayer shot");
+  if (!target.alive) throw new Error("You can only shoot a living player");
   shooter.slayerUsed = true;
 
-  const realSlayer = shooter.role === "slayer" && !shooter.poisoned;
+  const realSlayer = shooter.role === "slayer" && !isImpaired(shooter);
   const hitsDemon = registersAsDemon(state, target, "slayer");
   const hit = Boolean(realSlayer && hitsDemon && target.alive);
 
@@ -110,16 +115,38 @@ export function handleSlayerShot(state: GameState, slayerId: string, targetId: s
   };
 
   if (hit) {
-    killByDayAbility(state, target, "slayer");
-    addPublicLog(
-      state,
-      `${shooter.name} claims Slayer and shoots ${target.name} — ${target.name} dies!`,
-      "slayer",
-    );
-    addJournalAll(
-      state,
-      `${shooter.name} claimed Slayer and shot ${target.name} — ${target.name} died!`,
-    );
+    const died = killByDayAbility(state, target);
+    if (died) {
+      addPublicLog(
+        state,
+        `${shooter.name} claims Slayer and shoots ${target.name} — ${target.name} dies!`,
+        "slayer",
+      );
+      addJournalAll(
+        state,
+        `${shooter.name} claimed Slayer and shot ${target.name} — ${target.name} died!`,
+      );
+    } else {
+      state.lastSlayerShot = { ...state.lastSlayerShot!, hit: false };
+      state.lastAnnouncement = {
+        id: state.lastSlayerShot.id,
+        kind: "slayer-miss",
+        title: "Slayer Claim",
+        detail: `${shooter.name} shot at ${target.name} — nothing happens.`,
+        role: "slayer",
+        at: state.lastSlayerShot.at,
+      };
+      addPublicLog(
+        state,
+        `${shooter.name} claims Slayer and shoots ${target.name} — nothing happens.`,
+        "slayer",
+      );
+      addJournalAll(
+        state,
+        `${shooter.name} claimed Slayer and shot ${target.name} — nothing happened.`,
+      );
+      return;
+    }
     maybeScarletWoman(state);
     checkWinCondition(state);
     return;
@@ -153,7 +180,8 @@ export function handleNominate(state: GameState, nominatorId: string, nomineeId:
   addJournalAll(state, `${nominator.name} nominates ${nominee.name}.`);
 
   // Witch curse: if cursed player nominates while more than 3 players live, they die immediately
-  if (state.nightActions.witchCursedId === nominator.id && livingCount(state) > 3) {
+  const witch = state.players.find((p) => (p.alive || p.keptAbility) && p.role === "witch" && !isImpaired(p));
+  if (witch && state.nightActions.witchCursedId === nominator.id && livingCount(state) > 3) {
     state.nightActions.witchCursedId = null;
     killPlayer(state, nominator, "execution");
     addPublicLog(state, `A curse strikes ${nominator.name} dead upon nominating!`, "death");
@@ -179,7 +207,7 @@ export function handleNominate(state: GameState, nominatorId: string, nomineeId:
 function tryVirgin(state: GameState, nominator: Player, nominee: Player): boolean {
   if (!nominee.alive || nominee.role !== "virgin" || nominee.virginAbilityUsed) return false;
   nominee.virginAbilityUsed = true;
-  if (nominee.poisoned) return false;
+  if (isImpaired(nominee)) return false;
   const nominatorIsTownsfolk =
     ROLES[nominator.role].type === "townsfolk" ||
     (nominator.role === "spy" && registersAsType(state, nominator, "townsfolk", "undertaker"));
@@ -234,7 +262,7 @@ export function handleVote(state: GameState, playerId: string, yes: boolean): vo
   if (!player.alive && !player.ghostVoteAvailable) {
     throw new Error("You have no ghost vote remaining");
   }
-  if (yes && player.alive && player.role === "butler" && !player.poisoned && player.masterId) {
+  if (yes && player.alive && player.role === "butler" && !isImpaired(player) && player.masterId) {
     const master = requirePlayer(state, player.masterId);
     if (master.currentVote !== true) {
       throw new Error("The Butler may only vote if their master is voting");
@@ -262,7 +290,7 @@ function allEligibleVotesIn(state: GameState): boolean {
   return state.players.every((player) => {
     if (player.hasVotedThisNomination) return true;
     if (!player.alive) return true;
-    if (player.role === "butler" && !player.poisoned && player.masterId) {
+    if (player.role === "butler" && !isImpaired(player) && player.masterId) {
       const master = state.players.find((p) => p.id === player.masterId);
       if (master && master.currentVote !== true) return true;
     }
@@ -278,7 +306,7 @@ export function resolveVote(state: GameState): void {
   for (const player of state.players) {
     const vote = nomination.votes[player.id];
     if (vote === true) {
-      if (player.alive && player.role === "butler" && !player.poisoned && player.masterId) {
+      if (player.alive && player.role === "butler" && !isImpaired(player) && player.masterId) {
         if (nomination.votes[player.masterId] !== true) {
           noIds.push(player.id);
           continue;
@@ -368,7 +396,7 @@ export function endDay(state: GameState): void {
 }
 
 function teaLadyProtects(state: GameState, target: Player): boolean {
-  const tl = state.players.find((p) => p.alive && p.role === "tealady" && !p.poisoned && !p.drunk);
+  const tl = state.players.find((p) => p.alive && p.role === "tealady" && !isImpaired(p));
   if (!tl) return false;
   const alive = state.players.filter((p) => p.alive);
   const idx = alive.findIndex((p) => p.id === tl.id);
@@ -387,12 +415,12 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
 
   // Check execution survival abilities (BMR)
   const daProtected = state.nightActions.daProtectedId === player.id;
-  const foolSaves = player.role === "fool" && !player.foolUsed && !player.poisoned && !player.drunk;
-  const sailorSaves = player.role === "sailor" && !player.poisoned && !player.drunk;
+  const foolSaves = player.role === "fool" && !player.foolUsed && !isImpaired(player);
+  const sailorSaves = player.role === "sailor" && !isImpaired(player);
   const teaLadySaves = teaLadyProtects(state, player);
   const pacifistSaves =
     alignment === "good" &&
-    state.players.some((p) => p.alive && p.role === "pacifist" && !p.poisoned && !p.drunk) &&
+    state.players.some((p) => p.alive && p.role === "pacifist" && !isImpaired(p)) &&
     ((state.rngSeed + state.dayNumber) % 2 === 0);
 
   if (daProtected || foolSaves || sailorSaves || teaLadySaves || pacifistSaves) {
@@ -413,10 +441,10 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
     return;
   }
 
-  const saint = player.role === "saint" && !player.poisoned && !player.drunk;
+  const saint = player.role === "saint" && !isImpaired(player);
   const goodTwin =
     state.evilTwinGoodId === player.id &&
-    state.players.some((p) => p.alive && p.role === "eviltwin" && !p.poisoned && !p.drunk);
+    state.players.some((p) => p.alive && p.role === "eviltwin" && !isImpaired(p));
 
   state.executionMessage = `${player.name} is executed.`;
   addPublicLog(state, state.executionMessage, "execution");
@@ -443,7 +471,7 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
   }
 
   // Zombuul first death: appears dead while secretly still alive
-  if (player.role === "zombuul" && !player.zombuulFakeDead && !player.poisoned && !player.drunk) {
+  if (player.role === "zombuul" && !player.zombuulFakeDead && !isImpaired(player)) {
     player.zombuulFakeDead = true;
     killPlayer(state, player, cause);
     addJournal(state, player.id, "Zombuul: You appear dead to the town, but you still live.");
@@ -456,7 +484,7 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
   // Minstrel: executing a Minion makes everyone else drunk until dusk tomorrow
   if (
     ROLES[player.role].type === "minion" &&
-    state.players.some((p) => p.alive && p.role === "minstrel" && !p.poisoned && !p.drunk)
+    state.players.some((p) => p.alive && p.role === "minstrel" && !isImpaired(p))
   ) {
     state.minstrelDrunkDay = true;
     for (const p of state.players) {
@@ -464,19 +492,11 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
     }
   }
 
-  // Sweetheart: when Sweetheart dies, 1 random alive player becomes drunk
-  if (player.role === "sweetheart") {
-    const others = state.players.filter((p) => p.alive && p.id !== player.id);
-    if (others.length > 0) {
-      others[state.dayNumber % others.length]!.drunk = true;
-    }
-  }
-
   // Mastermind: if Demon died by execution and Mastermind is alive, play 1 more day
   if (
     ROLES[player.role].type === "demon" &&
     cause === "execution" &&
-    state.players.some((p) => p.alive && p.role === "mastermind" && !p.poisoned && !p.drunk)
+    state.players.some((p) => p.alive && p.role === "mastermind" && !isImpaired(p))
   ) {
     state.mastermindDay = true;
   }
@@ -491,23 +511,21 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
   beginNightAfterDay(state);
 }
 
-function killByDayAbility(state: GameState, player: Player, cause: "slayer"): void {
-  killPlayer(state, player, cause);
-}
-
-function maybeScarletWoman(state: GameState): void {
-  const demonDead = !state.players.some((p) => p.alive && ROLES[p.role].type === "demon");
-  if (!demonDead) return;
-  const aliveWhenDemonDied = livingCount(state) + 1;
-  if (aliveWhenDemonDied < 5) return;
-  const sw = state.players.find((p) => p.alive && p.role === "scarletwoman" && !p.poisoned && !p.drunk);
-  if (!sw) return;
-  const deadDemon = state.players.find((p) => ROLES[p.role].type === "demon");
-  const nextDemonRole = deadDemon?.role ?? "imp";
-  sw.role = nextDemonRole;
-  sw.believedRole = nextDemonRole;
-  state.pendingScarletWoman = true;
-  addJournal(state, sw.id, `Scarlet Woman: the Demon died. You are now the ${ROLES[nextDemonRole].name}.`);
+function killByDayAbility(state: GameState, player: Player): boolean {
+  if (player.role === "fool" && !player.foolUsed && !isImpaired(player)) {
+    player.foolUsed = true;
+    return false;
+  }
+  if (player.role === "sailor" && !isImpaired(player)) return false;
+  if (teaLadyProtects(state, player)) return false;
+  if (player.role === "zombuul" && !player.zombuulFakeDead && !isImpaired(player)) {
+    player.zombuulFakeDead = true;
+    killPlayer(state, player, "slayer");
+    addJournal(state, player.id, "Zombuul: You appear dead to the town, but you still live.");
+    return true;
+  }
+  killPlayer(state, player, "slayer");
+  return true;
 }
 
 function beginNightAfterDay(state: GameState): void {
@@ -535,7 +553,7 @@ export function canVote(state: GameState, player: Player): boolean {
 
 export function canVoteYes(state: GameState, player: Player): boolean {
   if (!canVote(state, player)) return false;
-  if (player.alive && player.role === "butler" && !player.poisoned && player.masterId) {
+  if (player.alive && player.role === "butler" && !isImpaired(player) && player.masterId) {
     const nomination = state.currentNomination!;
     if (nomination.votes[player.masterId] !== true) return false;
   }

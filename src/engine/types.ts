@@ -184,6 +184,7 @@ export interface Player {
   onceUsed?: boolean;
   zombuulFakeDead?: boolean;
   alignmentOverride?: Alignment;
+  keptAbility?: boolean;
   masterId: string | null;
   slayerUsed: boolean;
   virginAbilityUsed: boolean;
@@ -331,6 +332,7 @@ export interface NightActionState {
   dreamerTargetId?: string | null;
   seamstressPicks?: string[];
   demonKilledIds?: string[];
+  diedTodayIds?: string[];
 }
 
 export interface GameState {
@@ -385,6 +387,8 @@ export interface GameState {
   courtierDrunkId?: string | null;
   courtierDrunkNights?: number;
   minstrelDrunkDay?: boolean;
+  sweetheartDrunkId?: string | null;
+  vigormortisPoisonIds?: string[];
   lastShabalothVictims?: string[];
   playerRatings?: Record<string, number> | null;
   storyteller?: {

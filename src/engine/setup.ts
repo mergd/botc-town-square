@@ -40,6 +40,7 @@ export function emptyNightActions() {
     dreamerTargetId: null,
     seamstressPicks: [] as string[],
     demonKilledIds: [] as string[],
+    diedTodayIds: [] as string[],
   };
 }
 
@@ -93,6 +94,8 @@ export function createLobbyState(settings: RoomSettings, seed: number): GameStat
     courtierDrunkId: null,
     courtierDrunkNights: 0,
     minstrelDrunkDay: false,
+    sweetheartDrunkId: null,
+    vigormortisPoisonIds: [],
     lastShabalothVictims: [],
     playerRatings: null,
     storyteller: null,
@@ -267,6 +270,7 @@ export function applyDeal(
       foolUsed: false,
       onceUsed: false,
       zombuulFakeDead: false,
+      keptAbility: false,
       masterId: null,
       slayerUsed: false,
       virginAbilityUsed: false,

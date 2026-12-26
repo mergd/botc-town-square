@@ -28,11 +28,26 @@ export function seatedPlayers(state: GameState): Player[] {
 }
 
 export function isImpaired(player: Player): boolean {
-  return player.poisoned || player.role === "drunk";
+  return Boolean(player.poisoned || player.drunk || player.role === "drunk");
+}
+
+export function isLegalNightTarget(
+  prompt: { allowSelf?: boolean; allowDead?: boolean; forbiddenIds?: string[] },
+  actorId: string,
+  target: { id: string; alive: boolean },
+): boolean {
+  if ((prompt.forbiddenIds ?? []).includes(target.id)) return false;
+  if (prompt.allowSelf === false && target.id === actorId) return false;
+  if (!prompt.allowDead && !target.alive) return false;
+  return true;
+}
+
+export function isDayPhase(phase: GameState["phase"]): boolean {
+  return phase === "discussion" || phase === "nominations" || phase === "voting" || phase === "execution";
 }
 
 export function hasAbility(player: Player): boolean {
-  return player.alive && !isImpaired(player);
+  return (player.alive || Boolean(player.keptAbility)) && !isImpaired(player);
 }
 
 export function trueAlignment(player: Player): "good" | "evil" {
@@ -44,7 +59,7 @@ export function actingRole(player: Player): RoleId {
 }
 
 export function findActingPlayer(state: GameState, role: RoleId): Player | undefined {
-  return state.players.find((p) => p.alive && actingRole(p) === role);
+  return state.players.find((p) => (p.alive || p.keptAbility) && actingRole(p) === role);
 }
 
 export function findTrueRole(state: GameState, role: RoleId): Player | undefined {

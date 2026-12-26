@@ -424,7 +424,7 @@ export function pickMayorBounceTarget(state: GameState, mayor: Player, demon: Pl
     if (player.id === mayor.id || player.id === demon.id) return false;
     if (ROLES[player.role].type === "demon") return false;
     if (player.protected) return false;
-    if (player.role === "soldier" && !player.poisoned) return false;
+    if (player.role === "soldier" && !player.poisoned && !player.drunk) return false;
     return true;
   });
   if (pool.length === 0) return null;

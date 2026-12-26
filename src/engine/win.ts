@@ -1,7 +1,7 @@
-import { livingCount, livingPlayers } from "./helpers";
+import { isImpaired, livingCount, livingPlayers } from "./helpers";
+import { addJournal, addJournalAll, addPublicLog } from "./log";
 import { ROLES } from "./roles";
 import type { GameState, Winner } from "./types";
-import { addJournalAll, addPublicLog } from "./log";
 
 export function demonDealt(state: GameState): boolean {
   return state.players.some((player) => {
@@ -52,14 +52,14 @@ export function checkWinCondition(
   }
 
   if (opts?.vortoxNoExec) {
-    const vortoxAlive = state.players.some((p) => p.alive && p.role === "vortox" && !p.poisoned && !p.drunk);
+    const vortoxAlive = state.players.some((p) => p.alive && p.role === "vortox" && !isImpaired(p));
     if (vortoxAlive) {
       return finish(state, "evil", "No one was executed while the Vortox lives.");
     }
   }
 
   const evilTwinBlocksGood = (() => {
-    const et = state.players.find((p) => p.alive && p.role === "eviltwin" && !p.poisoned && !p.drunk);
+    const et = state.players.find((p) => p.alive && p.role === "eviltwin" && !isImpaired(p));
     const gt = state.evilTwinGoodId ? state.players.find((p) => p.id === state.evilTwinGoodId && p.alive) : null;
     return Boolean(et && gt);
   })();
@@ -73,13 +73,28 @@ export function checkWinCondition(
   }
 
   if (opts?.mayorCheck) {
-    const mayor = state.players.find((p) => p.alive && p.role === "mayor" && !p.poisoned && !p.drunk);
+    const mayor = state.players.find((p) => p.alive && p.role === "mayor" && !isImpaired(p));
     if (mayor && livingCount(state) === 3 && !state.nightActions.executedTodayId) {
       return finish(state, "good", "The Mayor's town survived with three players and no execution.");
     }
   }
 
   return null;
+}
+
+export function maybeScarletWoman(state: GameState): void {
+  const demonDead = !state.players.some((p) => p.alive && ROLES[p.role].type === "demon");
+  if (!demonDead) return;
+  const aliveWhenDemonDied = livingCount(state) + 1;
+  if (aliveWhenDemonDied < 5) return;
+  const sw = state.players.find((p) => p.alive && p.role === "scarletwoman" && !isImpaired(p));
+  if (!sw) return;
+  const deadDemon = state.players.find((p) => ROLES[p.role].type === "demon");
+  const nextDemonRole = deadDemon?.role ?? "imp";
+  sw.role = nextDemonRole;
+  sw.believedRole = nextDemonRole;
+  state.pendingScarletWoman = true;
+  addJournal(state, sw.id, `Scarlet Woman: the Demon died. You are now the ${ROLES[nextDemonRole].name}.`);
 }
 
 function finish(state: GameState, winner: Winner, reason: string): Winner {
