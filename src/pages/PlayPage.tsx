@@ -575,10 +575,9 @@ export default function PlayPage() {
                 {hidden ? "Show" : "Hide"}
               </span>
             </div>
-            {!hidden && (
-              <div className="role-card-body">
-                <p className="text-kumo-subtle">{playerView.you.believedAbility}</p>
-                {playerView.you.teammates.length > 0 && (
+            <div className="role-card-body">
+              <p className="text-kumo-subtle">{playerView.you.believedAbility}</p>
+              {!hidden && playerView.you.teammates.length > 0 && (
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
                     <span>Evil team:</span>
                     {playerView.you.teammates.map((t) => (
@@ -589,11 +588,10 @@ export default function PlayPage() {
                     ))}
                   </div>
                 )}
-                {playerView.you.bluffs.length > 0 && (
+                {!hidden && playerView.you.bluffs.length > 0 && (
                   <p className="mt-1 text-sm">Bluffs: {playerView.you.bluffs.join(", ")}</p>
                 )}
               </div>
-            )}
           </button>
         );
 
