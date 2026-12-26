@@ -209,6 +209,7 @@ export interface Player {
 
 export interface RoomSettings {
   scriptId?: ScriptId;
+  nightSeconds?: number;
   discussionSeconds: number;
   voteSeconds: number;
   nominationSeconds: number;
@@ -376,6 +377,8 @@ export interface GameState {
   nightReadyIds: string[];
   nightRound?: number;
   nightStepEndsAt?: number | null;
+  nightDrafts?: Record<string, string[]>;
+  dayPrePicks?: Record<string, string[]>;
   nightPrompts: Record<string, NightPrompt>;
   spySnapshot?: { night: number; seats: GrimoireSeat[] } | null;
   discussionEndsAt: number | null;
@@ -439,6 +442,7 @@ export interface GameState {
 export type ClientAction =
   | { type: "startGame" }
   | { type: "nightChoose"; targetIds: string[] }
+  | { type: "nightPrePick"; targetIds: string[] }
   | { type: "nightConfirm" }
   | { type: "nightReady" }
   | { type: "slayerShot"; targetId: string }
@@ -583,6 +587,8 @@ export interface PlayerPrivateView {
   canUseGunslinger: boolean;
   gunslingerTargets: { id: string; name: string }[];
   nightPrompt: NightPrompt | null;
+  nightDraft: string[] | null;
+  dayPrePickPrompt: NightPrompt | null;
   spyGrimoire: { night: number; seats: GrimoireSeat[] } | null;
   journal: JournalEntry[];
   teammates: { id: string; name: string; roleName?: string; roleType: "demon" | "minion" }[];

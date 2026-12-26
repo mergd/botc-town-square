@@ -12,6 +12,9 @@ export function TownBoard({
   grimoire,
   selfId,
   showReady = false,
+  selectedIds,
+  selectableIds,
+  onSelectSeat,
 }: {
   seats: PublicSeat[];
   highlightId?: string | null;
@@ -19,6 +22,9 @@ export function TownBoard({
   grimoire?: GrimoireSeat[] | null;
   selfId?: string | null;
   showReady?: boolean;
+  selectedIds?: string[];
+  selectableIds?: Set<string>;
+  onSelectSeat?: (seatId: string) => void;
 }) {
   const [mode, setMode] = useTownView(seats.length);
 
@@ -32,6 +38,9 @@ export function TownBoard({
           grimoire={grimoire}
           selfId={selfId}
           showReady={showReady}
+          selectedIds={selectedIds}
+          selectableIds={selectableIds}
+          onSelectSeat={onSelectSeat}
         />
       ) : (
         <TownSquare
@@ -41,6 +50,9 @@ export function TownBoard({
           grimoire={grimoire}
           selfId={selfId}
           showReady={showReady}
+          selectedIds={selectedIds}
+          selectableIds={selectableIds}
+          onSelectSeat={onSelectSeat}
         />
       )}
     </div>

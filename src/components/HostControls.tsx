@@ -19,6 +19,7 @@ import { getScript, SCRIPT_LIST } from "@/engine/scripts";
 import { seatColor } from "@/lib/playerColor";
 import type { ClientAction, PublicView, RoomSettings, ScriptId } from "@/engine/types";
 
+const NIGHT_OPTIONS = [15, 20, 25, 30, 45];
 const DISCUSSION_OPTIONS = [60, 90, 120, 180, 240, 300, 420, 600];
 const VOTE_OPTIONS = [15, 30, 45, 60, 90, 120];
 const NOMINATION_OPTIONS = [60, 90, 120, 180, 240, 300, 420, 600];
@@ -121,6 +122,22 @@ export function HostSettingsForm({
       <Select
         className="w-full"
         size="lg"
+        label="Night window"
+        value={String(settings.nightSeconds ?? 20)}
+        renderValue={(value) => formatSeconds(Number(value))}
+        side="bottom"
+        collisionPadding={12}
+        onValueChange={(value) => value && onChange({ nightSeconds: Number(value) })}
+      >
+        {NIGHT_OPTIONS.map((seconds) => (
+          <Select.Option key={seconds} value={String(seconds)}>
+            {formatSeconds(seconds)}
+          </Select.Option>
+        ))}
+      </Select>
+      <Select
+        className="w-full"
+        size="lg"
         label="Discussion"
         value={String(settings.discussionSeconds ?? 180)}
         renderValue={(value) => formatSeconds(Number(value))}
@@ -210,7 +227,7 @@ export function HostSettingsForm({
           onCheckedChange={(checked) => onChange({ nightAutoAdvance: checked })}
         />
         <p className="text-xs text-kumo-subtle">
-          Starts a 20s night timer (and 12s vote timer) when 1–2 players remain, auto-acting or readying on timeout.
+          Starts a 12s vote timer when 1–2 voters remain, auto-resolving on timeout.
         </p>
       </div>
     </div>
@@ -297,7 +314,7 @@ export function HostGameControls({
       {view.phase === "night" && (
         <Button className="mobile-cta-btn w-full" variant="primary" size="lg" onClick={() => fire({ type: "skipNightWait" })}>
           <FastForward size={20} weight="bold" aria-hidden />
-          Skip waiting players
+          End night now
         </Button>
       )}
       {view.phase === "gameover" ? (

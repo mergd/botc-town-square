@@ -9,15 +9,22 @@ export function TownSquareList({
   grimoire,
   selfId,
   showReady = false,
+  selectedIds,
+  selectableIds,
+  onSelectSeat,
 }: {
   seats: PublicSeat[];
   highlightId?: string | null;
   grimoire?: GrimoireSeat[] | null;
   selfId?: string | null;
   showReady?: boolean;
+  selectedIds?: string[];
+  selectableIds?: Set<string>;
+  onSelectSeat?: (seatId: string) => void;
 }) {
   const grimById = grimoire ? new Map(grimoire.map((g) => [g.playerId, g])) : null;
   const alive = seats.filter((s) => s.alive).length;
+  const pickedSet = selectedIds ? new Set(selectedIds) : null;
 
   return (
     <div className="town-list">
@@ -34,11 +41,27 @@ export function TownSquareList({
           const displayRoleName = seat.revealedRoleName ?? grim?.roleName ?? null;
           const isSelf = selfId === seat.id;
           const seatNumber = (seat.seat ?? index) + 1;
+          const isPicked = Boolean(pickedSet?.has(seat.id));
+          const isSelectable = Boolean(onSelectSeat && (!selectableIds || selectableIds.has(seat.id)));
 
           return (
             <li
               key={seat.id}
-              className={`town-list-row ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${onBlock ? "is-block" : ""} ${isSelf ? "is-self" : ""} ${grim?.alignment === "evil" ? "is-grim-evil" : ""}`}
+              className={`town-list-row ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${onBlock ? "is-block" : ""} ${isSelf ? "is-self" : ""} ${grim?.alignment === "evil" ? "is-grim-evil" : ""} ${isSelectable ? "is-selectable" : ""} ${isPicked ? "is-picked" : ""}`}
+              role={isSelectable ? "button" : undefined}
+              tabIndex={isSelectable ? 0 : undefined}
+              aria-pressed={isSelectable ? isPicked : undefined}
+              onClick={isSelectable ? () => onSelectSeat?.(seat.id) : undefined}
+              onKeyDown={
+                isSelectable
+                  ? (e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelectSeat?.(seat.id);
+                      }
+                    }
+                  : undefined
+              }
             >
               <span className="town-list-seat" aria-label={`Seat ${seatNumber}`}>
                 {seatNumber}
@@ -70,6 +93,12 @@ export function TownSquareList({
                 {seat.isTraveller && <span className="town-list-badge is-traveller">Traveller</span>}
               </div>
               <div className="town-list-badges">
+                {isPicked && (
+                  <span className="town-list-badge is-picked">
+                    <CheckCircle size={10} weight="fill" aria-hidden />
+                    Picked
+                  </span>
+                )}
                 {!seat.alive && (
                   <span className="town-list-badge is-dead">
                     {seat.ghostVoteAvailable ? "Ghost" : "Dead"}

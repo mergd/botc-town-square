@@ -6,8 +6,8 @@ import { ActionToast } from "@/components/ActionToast";
 import { DawnBanner } from "@/components/DawnBanner";
 import { GameTimer } from "@/components/GameTimer";
 import { JournalFeed } from "@/components/JournalFeed";
+import { NightCountdown } from "@/components/NightCountdown";
 import { PhaseDial } from "@/components/PhaseDial";
-import { ReadyStatus } from "@/components/ReadyStatus";
 import { ScriptList } from "@/components/ScriptSheet";
 import { StandingsBoard } from "@/components/StandingsBoard";
 import { TownBoard } from "@/components/TownBoard";
@@ -48,7 +48,9 @@ export function SpectatorBoard({
           cycleId={view.startedAt}
         />
       </div>
-      {view.phase === "night" && <ReadyStatus seats={view.seats} round={view.nightRound} showNames={false} />}
+      {view.phase === "night" && (
+        <NightCountdown remainingMs={remainingMs} totalSeconds={view.settings.nightSeconds ?? 20} />
+      )}
       <TownBoard seats={view.seats} highlightId={view.currentNomination?.nomineeId ?? view.currentExile?.travellerId} />
       {view.currentNomination && (
         <div className="vote-summary-line">

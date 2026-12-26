@@ -3763,6 +3763,222 @@ body {
   }
 }
 
+/* Fixed night window countdown bar (no ready/waiting counts) */
+.night-countdown {
+  width: min(100%, 420px);
+  margin: 4px auto 8px;
+}
+
+.night-countdown-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.8125rem;
+  color: var(--color-kumo-subtle);
+}
+
+.night-countdown-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.night-countdown-value {
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-kumo-default);
+}
+
+.night-countdown-track {
+  height: 5px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-kumo-line);
+}
+
+.night-countdown-track > div {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gold-accent, #c9a25e);
+  transition: width 250ms linear;
+}
+
+/* Auto-save status line inside NightPanel and DayPrePickPanel */
+.night-autosave-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.8125rem;
+  color: var(--color-kumo-subtle);
+}
+
+.night-autosave-status.is-saved {
+  background: rgba(34, 197, 94, 0.12);
+  color: #bbf7d0;
+}
+
+.night-autosave-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.night-autosave-text svg {
+  flex-shrink: 0;
+  color: var(--color-kumo-success);
+}
+
+.night-autosave-clear {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-kumo-default);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.night-autosave-clear:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.target-select-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .target-select-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Direct tap-to-select seats on TownSquare & TownSquareList */
+.seat-node.is-selectable {
+  cursor: pointer;
+}
+
+.seat-node.is-selectable .seat-avatar,
+.seat-node.is-selectable .seat-token-wrap {
+  transition: transform 140ms ease, outline-color 140ms ease;
+}
+
+.seat-node.is-selectable:hover .seat-avatar,
+.seat-node.is-selectable:hover .seat-token-wrap {
+  transform: scale(1.06);
+}
+
+.seat-node.is-picked .seat-avatar,
+.seat-node.is-picked .seat-token-wrap {
+  outline: 3px solid var(--gold-accent, #c9a25e);
+  outline-offset: 2px;
+}
+
+.seat-picked {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #14161c;
+  color: var(--gold-accent, #c9a25e);
+  z-index: 3;
+}
+
+.town-list-row.is-selectable {
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.town-list-row.is-selectable:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.town-list-row.is-picked {
+  background: rgba(201, 162, 94, 0.14);
+  outline: 1px solid rgba(201, 162, 94, 0.45);
+}
+
+.town-list-badge.is-picked {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(201, 162, 94, 0.2);
+  color: #f4d89b;
+}
+
+/* Optional day-time pre-pick trigger & panel */
+.prepick-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-kumo-subtle);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.prepick-trigger:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--color-kumo-default);
+}
+
+.prepick-trigger.has-saved {
+  background: rgba(201, 162, 94, 0.14);
+  color: #f4d89b;
+}
+
+.prepick-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-card, #181a20);
+}
+
+/* Dawn summary of private night results resolved at 0:00 */
+.dawn-night-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(201, 162, 94, 0.1);
+}
+
+.dawn-night-results-head {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #e2c280;
+}
+
 
 
 

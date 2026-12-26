@@ -17,6 +17,9 @@ export function TownSquare({
   grimoire,
   selfId,
   showReady = false,
+  selectedIds,
+  selectableIds,
+  onSelectSeat,
 }: {
   seats: PublicSeat[];
   highlightId?: string | null;
@@ -24,11 +27,15 @@ export function TownSquare({
   grimoire?: GrimoireSeat[] | null;
   selfId?: string | null;
   showReady?: boolean;
+  selectedIds?: string[];
+  selectableIds?: Set<string>;
+  onSelectSeat?: (seatId: string) => void;
 }) {
   const count = Math.max(seats.length, 1);
   const alive = seats.filter((s) => s.alive).length;
   const tier = tableSizeTier(seats.length);
   const grimById = grimoire ? new Map(grimoire.map((g) => [g.playerId, g])) : null;
+  const pickedSet = selectedIds ? new Set(selectedIds) : null;
 
   return (
     <div className={`seat-ring is-compact is-size-${tier} ${grimById ? "has-grimoire" : ""}`}>
@@ -53,13 +60,29 @@ export function TownSquare({
         const displayRoleName = seat.revealedRoleName ?? grim?.roleName ?? null;
         const isGrimEvil = grim?.alignment === "evil";
         const isSelf = selfId === seat.id;
+        const isPicked = Boolean(pickedSet?.has(seat.id));
+        const isSelectable = Boolean(onSelectSeat && (!selectableIds || selectableIds.has(seat.id)));
 
         return (
           <div
             key={seat.id}
-            className={`seat-node ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${isGrimEvil ? "is-grim-evil" : ""} ${isSelf ? "is-self" : ""}`}
+            className={`seat-node ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${isGrimEvil ? "is-grim-evil" : ""} ${isSelf ? "is-self" : ""} ${isSelectable ? "is-selectable" : ""} ${isPicked ? "is-picked" : ""}`}
             style={{ left, top }}
-            title={seat.name}
+            title={isSelectable ? `Select ${seat.name}` : seat.name}
+            role={isSelectable ? "button" : undefined}
+            tabIndex={isSelectable ? 0 : undefined}
+            aria-pressed={isSelectable ? isPicked : undefined}
+            onClick={isSelectable ? () => onSelectSeat?.(seat.id) : undefined}
+            onKeyDown={
+              isSelectable
+                ? (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectSeat?.(seat.id);
+                    }
+                  }
+                : undefined
+            }
           >
             <div className="seat-avatar-wrap">
               {displayRole ? (
@@ -73,6 +96,11 @@ export function TownSquare({
                 >
                   {seat.alive ? seat.name.slice(0, 2).toUpperCase() : <Skull size="55%" weight="fill" aria-hidden />}
                 </div>
+              )}
+              {isPicked && (
+                <span className="seat-picked" title="Selected">
+                  <CheckCircle size={15} weight="fill" aria-hidden />
+                </span>
               )}
               {showReady && seat.alive && seat.ready && (
                 <span className="seat-ready" title="Ready">

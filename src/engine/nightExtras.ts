@@ -363,6 +363,273 @@ export function extraActorsForStep(state: GameState, step: NightStepId): Player[
   return p ? [p] : [];
 }
 
+/** Pure choose-prompt builder for BMR & S&V roles (no side effects or journal writes). */
+export function extraChoosePromptFor(
+  state: GameState,
+  player: Player,
+  step: NightStepId,
+  upcomingNightNumber = state.nightNumber,
+): NightPrompt | null {
+  switch (step) {
+    case "sailor":
+      return {
+        kind: "choose",
+        title: "Sailor",
+        body: "Choose an alive player to drink with. Either you or they becomes drunk until dusk.",
+        chooseCount: 1,
+        allowSelf: true,
+      };
+    case "courtier":
+      return player.onceUsed
+        ? null
+        : {
+            kind: "choose",
+            title: "Courtier",
+            body: "Once per game, choose a player to make drunk for 3 nights & 3 days — or leave blank to skip.",
+            chooseCount: 1,
+            allowSelf: false,
+            allowDead: true,
+            allowSkip: true,
+            forbiddenIds: [player.id],
+          };
+    case "godfather":
+      if (upcomingNightNumber === 1) return null;
+      return {
+        kind: "choose",
+        title: "Godfather",
+        body: "An Outsider died today. Choose a player to kill tonight.",
+        chooseCount: 1,
+        allowSelf: true,
+        allowDead: true,
+      };
+    case "devilsAdvocate":
+      return {
+        kind: "choose",
+        title: "Devil's Advocate",
+        body: "Choose a living player (different from last night) to survive execution tomorrow.",
+        chooseCount: 1,
+        allowSelf: true,
+        forbiddenIds: state.lastDaTargetId ? [state.lastDaTargetId] : [],
+      };
+    case "lunatic":
+      if (upcomingNightNumber === 1) return null;
+      return {
+        kind: "choose",
+        title: roleName(player.believedRole),
+        body: "Choose a player to attack tonight.",
+        chooseCount: 1,
+        allowSelf: true,
+        allowDead: true,
+      };
+    case "exorcist":
+      return {
+        kind: "choose",
+        title: "Exorcist",
+        body: "Choose a player (different from last night). If it's the Demon, they don't wake tonight.",
+        chooseCount: 1,
+        allowSelf: false,
+        allowDead: true,
+        forbiddenIds: [player.id, ...(state.lastExorcistTargetId ? [state.lastExorcistTargetId] : [])],
+      };
+    case "innkeeper":
+      return {
+        kind: "choose",
+        title: "Innkeeper",
+        body: "Choose 2 players to protect tonight. One of them will become drunk until dusk.",
+        chooseCount: 2,
+        allowSelf: true,
+        allowDead: true,
+      };
+    case "gambler":
+      return {
+        kind: "choose",
+        title: "Gambler",
+        body: "Choose a player to gamble is Good. If they are Evil, you die.",
+        chooseCount: 1,
+        allowSelf: false,
+        allowDead: true,
+        forbiddenIds: [player.id],
+      };
+    case "assassin":
+      return player.onceUsed
+        ? null
+        : {
+            kind: "choose",
+            title: "Assassin",
+            body: "Once per game, choose a player to kill (ignores protection) — or leave blank to skip.",
+            chooseCount: 1,
+            allowSelf: true,
+            allowDead: true,
+            allowSkip: true,
+          };
+    case "professor":
+      if (player.onceUsed || !state.players.some((x) => !x.alive)) return null;
+      return {
+        kind: "choose",
+        title: "Professor",
+        body: "Once per game, choose a dead player to resurrect if they are a Townsfolk — or leave blank to skip.",
+        chooseCount: 1,
+        allowSelf: false,
+        allowDead: true,
+        allowSkip: true,
+        forbiddenIds: livingPlayers(state).map((p) => p.id),
+      };
+    case "chambermaid":
+      return {
+        kind: "choose",
+        title: "Chambermaid",
+        body: "Choose 2 alive players (not yourself) to learn how many woke tonight.",
+        chooseCount: 2,
+        allowSelf: false,
+        forbiddenIds: [player.id],
+      };
+    case "zombuul":
+      return {
+        kind: "choose",
+        title: "Zombuul",
+        body: "No one died today. Choose a player to kill.",
+        chooseCount: 1,
+        allowSelf: true,
+        allowDead: true,
+      };
+    case "pukka":
+      return {
+        kind: "choose",
+        title: "Pukka",
+        body: "Choose a player to poison tonight. They will die on the following night.",
+        chooseCount: 1,
+        allowSelf: true,
+        allowDead: true,
+      };
+    case "shabaloth":
+      return {
+        kind: "choose",
+        title: "Shabaloth",
+        body: "Choose 2 players to kill tonight.",
+        chooseCount: 2,
+        allowSelf: true,
+        allowDead: true,
+      };
+    case "po":
+      return state.poCharged
+        ? {
+            kind: "choose",
+            title: "Po (Charged!)",
+            body: "You charged last night. Choose 3 players to kill tonight.",
+            chooseCount: 3,
+            allowSelf: true,
+            allowDead: true,
+          }
+        : {
+            kind: "choose",
+            title: "Po",
+            body: "Choose 1 player to kill, or leave blank to charge for 3 kills next night.",
+            chooseCount: 1,
+            allowSelf: true,
+            allowDead: true,
+            allowSkip: true,
+          };
+    case "dreamer":
+      return {
+        kind: "choose",
+        title: "Dreamer",
+        body: "Choose a player (not yourself) to learn 1 Good & 1 Evil character.",
+        chooseCount: 1,
+        allowSelf: false,
+        allowDead: true,
+        forbiddenIds: [player.id],
+      };
+    case "snakeCharmer":
+      return {
+        kind: "choose",
+        title: "Snake Charmer",
+        body: "Choose an alive player. If they are the Demon, you swap roles & alignments.",
+        chooseCount: 1,
+        allowSelf: false,
+        forbiddenIds: [player.id],
+      };
+    case "seamstress":
+      return player.onceUsed
+        ? null
+        : {
+            kind: "choose",
+            title: "Seamstress",
+            body: "Once per game, choose 2 players (not yourself) to learn if they share an alignment — or leave blank to skip.",
+            chooseCount: 2,
+            allowSelf: false,
+            allowDead: true,
+            allowSkip: true,
+            forbiddenIds: [player.id],
+          };
+    case "philosopher":
+      return player.onceUsed
+        ? null
+        : {
+            kind: "choose",
+            title: "Philosopher",
+            body: "Once per game, choose any player to gain a random out-of-play Townsfolk role — or leave blank to skip.",
+            chooseCount: 1,
+            allowSelf: true,
+            allowDead: true,
+            allowSkip: true,
+          };
+    case "artist":
+      return player.onceUsed
+        ? null
+        : {
+            kind: "choose",
+            title: "Artist",
+            body: "Once per game, choose a player to ask if they are evil — or leave blank to skip.",
+            chooseCount: 1,
+            allowSelf: false,
+            allowDead: true,
+            allowSkip: true,
+            forbiddenIds: [player.id],
+          };
+    case "witch":
+      return {
+        kind: "choose",
+        title: "Witch",
+        body: "Choose a player to curse. If they nominate tomorrow, they die.",
+        chooseCount: 1,
+        allowSelf: true,
+        allowDead: true,
+      };
+    case "cerenovus":
+      return {
+        kind: "choose",
+        title: "Cerenovus",
+        body: "Choose a player to make 'mad' that they are a different good character tomorrow.",
+        chooseCount: 1,
+        allowSelf: true,
+        allowDead: true,
+      };
+    case "pitHag":
+      return {
+        kind: "choose",
+        title: "Pit-Hag",
+        body: "Choose a player to transform into a different out-of-play character of the same alignment.",
+        chooseCount: 1,
+        allowSelf: true,
+        allowDead: true,
+      };
+    case "fangGu":
+    case "vigormortis":
+    case "noDashii":
+    case "vortox":
+      return {
+        kind: "choose",
+        title: roleName(player.role),
+        body: "Choose a player to kill tonight.",
+        chooseCount: 1,
+        allowSelf: true,
+        allowDead: true,
+      };
+    default:
+      return null;
+  }
+}
+
 export function extraPromptFor(state: GameState, player: Player, step: NightStepId): NightPrompt {
   recordWoke(state, player.id);
   const script = getScript(state.settings.scriptId);

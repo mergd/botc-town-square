@@ -18,8 +18,8 @@ import { GameOverBanner } from "@/components/GameOverBanner";
 import { GameTimer } from "@/components/GameTimer";
 import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
 import { LobbySeatList } from "@/components/LobbySeatList";
+import { NightCountdown } from "@/components/NightCountdown";
 import { PhaseDial } from "@/components/PhaseDial";
-import { ReadyStatus } from "@/components/ReadyStatus";
 import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { StandingsBoard } from "@/components/StandingsBoard";
 import { ActionToast } from "@/components/ActionToast";
@@ -407,6 +407,7 @@ export default function HostRoomPage() {
           code={code}
           hostToken={hostToken}
           view={hostView}
+          remainingMs={remainingMs}
           standings={lobby?.standings}
           designatedHostId={designatedHostId}
           activeDrawer={activeDrawer}
@@ -426,6 +427,7 @@ function HostGame({
   code,
   hostToken,
   view,
+  remainingMs,
   standings,
   designatedHostId,
   activeDrawer,
@@ -437,6 +439,7 @@ function HostGame({
   code: string;
   hostToken: string;
   view: HostView;
+  remainingMs: number | null;
   standings?: PlayerStanding[];
   designatedHostId: string | null;
   activeDrawer: "none" | "host" | "script";
@@ -559,7 +562,9 @@ function HostGame({
               )}
             </div>
 
-            {view.phase === "night" && <ReadyStatus seats={view.seats} round={view.nightRound} showNames={false} />}
+            {view.phase === "night" && (
+              <NightCountdown remainingMs={remainingMs} totalSeconds={view.settings.nightSeconds ?? 20} />
+            )}
 
             <div className="tv-table-stage">
               <TownSquare

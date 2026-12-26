@@ -20,8 +20,10 @@ import { addPublicLog } from "./log";
 import {
   beginDayFromDawn,
   beginNight,
+  DEFAULT_NIGHT_SECONDS,
   handleNightChoose,
   handleNightConfirm,
+  handleNightPrePick,
   handleNightReady,
   skipNightWait,
 } from "./night";
@@ -32,6 +34,7 @@ import { checkWinCondition } from "./win";
 
 export const DEFAULT_SETTINGS: RoomSettings = {
   scriptId: "tb",
+  nightSeconds: DEFAULT_NIGHT_SECONDS,
   discussionSeconds: 180,
   voteSeconds: 45,
   nominationSeconds: 180,
@@ -80,6 +83,10 @@ export function applyAction(
     case "nightChoose":
       requirePlayerActor(actor);
       handleNightChoose(next, actor.playerId, action.targetIds);
+      break;
+    case "nightPrePick":
+      requirePlayerActor(actor);
+      handleNightPrePick(next, actor.playerId, action.targetIds);
       break;
     case "nightConfirm":
       requirePlayerActor(actor);

@@ -8,6 +8,7 @@ import {
   skipThreshold,
   voteThreshold,
 } from "./helpers";
+import { dayPrePickPromptFor } from "./night";
 import { ROLES, roleName } from "./roles";
 import { getScript } from "./scripts";
 import {
@@ -71,7 +72,7 @@ export function publicSeats(state: GameState): PublicSeat[] {
         currentVote: state.currentExile
           ? (state.currentExile.votes[player.id] ?? null)
           : player.currentVote,
-        ready: state.phase === "night" && state.nightReadyIds.includes(player.id),
+        ready: false,
         revealedRole: revealed.role,
         revealedRoleName: revealed.name,
         revealedAlignment: state.phase === "gameover" ? playerAlignment(player) : null,
@@ -376,6 +377,13 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
       name: state.players.find((p) => p.id === id)?.name ?? "Unknown",
     })),
     nightPrompt: state.phase === "night" ? state.nightPrompts[player.id] ?? null : null,
+    nightDraft:
+      state.phase === "night"
+        ? (state.nightDrafts?.[player.id] ?? null)
+        : state.phase === "discussion" || state.phase === "nominations"
+          ? (state.dayPrePicks?.[player.id] ?? null)
+          : null,
+    dayPrePickPrompt: dayPrePickPromptFor(state, player),
     spyGrimoire:
       player.alive && player.role === "spy" && state.spySnapshot ? state.spySnapshot : null,
     journal: state.journals[player.id] ?? [],

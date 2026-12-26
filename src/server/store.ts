@@ -250,6 +250,7 @@ export function updateLobby(
   if (patch.settings) {
     room.settings = {
       scriptId: patch.settings.scriptId ?? room.settings.scriptId ?? "tb",
+      nightSeconds: clamp(patch.settings.nightSeconds ?? room.settings.nightSeconds ?? 20, 10, 60),
       discussionSeconds: clamp(patch.settings.discussionSeconds ?? room.settings.discussionSeconds, 30, 600),
       voteSeconds: clamp(patch.settings.voteSeconds ?? room.settings.voteSeconds, 15, 120),
       nominationSeconds: clamp(patch.settings.nominationSeconds ?? room.settings.nominationSeconds, 30, 600),
@@ -626,6 +627,7 @@ function isHostAction(action: ClientAction): boolean {
     case "startGame":
       return true;
     case "nightChoose":
+    case "nightPrePick":
     case "nightConfirm":
     case "nightReady":
     case "slayerShot":
