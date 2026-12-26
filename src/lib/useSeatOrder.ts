@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { updateLobby, type LobbySeat, type RoomPayload } from "@/lib/api";
+import { updateLobby, type AuthInput, type LobbySeat, type RoomPayload } from "@/lib/api";
 
 function arrange(seats: LobbySeat[], order: string[] | null): LobbySeat[] {
   if (!order) return seats;
@@ -11,7 +11,7 @@ function arrange(seats: LobbySeat[], order: string[] | null): LobbySeat[] {
 // earlier moves can't make seats jump back during quick taps.
 export function useSeatOrder(
   code: string,
-  hostToken: string | null,
+  auth: AuthInput | null,
   serverSeats: LobbySeat[],
   onSaved: (payload: RoomPayload) => void,
   onError: (error: unknown) => void,
@@ -22,7 +22,7 @@ export function useSeatOrder(
   const seats = arrange(serverSeats, order);
 
   const commitOrder = (next: string[]) => {
-    if (!hostToken) return;
+    if (!auth) return;
     latest.current = next;
     setOrder(next);
 
@@ -34,7 +34,7 @@ export function useSeatOrder(
     queue.current = queue.current.then(async () => {
       if (latest.current !== next) return;
       try {
-        onSaved(await updateLobby(code, hostToken, { order: next }));
+        onSaved(await updateLobby(code, auth, { order: next }));
       } catch (error) {
         onError(error);
       }
@@ -43,7 +43,7 @@ export function useSeatOrder(
   };
 
   const move = (id: string, dir: -1 | 1) => {
-    if (!hostToken) return;
+    if (!auth) return;
     const next = arrange(serverSeats, latest.current).map((seat) => seat.id);
     const from = next.indexOf(id);
     const to = from + dir;

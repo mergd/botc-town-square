@@ -111,7 +111,10 @@ export function dealRoles(
   }
   const skipOutsiders = Boolean(state.settings.skipOutsiders);
   const minionCount = DISTRIBUTION[count]!.minions;
-  const minionPool = skipOutsiders ? MINION_IDS.filter((id) => id !== "baron") : MINION_IDS;
+  const teensy = Boolean(state.settings.teensyville) || count <= 6;
+  const minionPool = MINION_IDS.filter(
+    (id) => !(skipOutsiders && id === "baron") && !(teensy && id === "scarletwoman"),
+  );
   const minions = shuffle(state, minionPool).slice(0, minionCount);
   const hasBaron = minions.includes("baron");
   const dist = adjustedDistribution(count, hasBaron, skipOutsiders);

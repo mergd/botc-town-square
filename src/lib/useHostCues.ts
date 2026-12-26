@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { playClocktowerChime, speakHostLine } from "@/lib/hostAudio";
+import { playClocktowerChime, prefetchHostLines, speakHostLine, stopHostSpeech } from "@/lib/hostAudio";
 import type { HostView } from "@/engine/types";
 
 const NIGHT_LINES = [
@@ -13,6 +13,8 @@ const QUIET_DAWN_LINES = [
   ["Dawn breaks. Everyone look up.", "Everyone survived the night."],
 ];
 
+const FIXED_HOST_LINES = [...NIGHT_LINES, ...QUIET_DAWN_LINES];
+
 function formatNameList(names: string[]): string {
   if (names.length === 0) return "";
   if (names.length === 1) return names[0]!;
@@ -23,6 +25,13 @@ function formatNameList(names: string[]): string {
 export function useHostCues(view: HostView | null, lobbyPhase: string | undefined, enabled: boolean) {
   const previousView = useRef<HostView | null>(null);
   const previousPhase = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    prefetchHostLines(FIXED_HOST_LINES);
+  }, [enabled]);
+
+  useEffect(() => () => stopHostSpeech(), []);
 
   useEffect(() => {
     const phase = view?.phase ?? lobbyPhase ?? null;

@@ -12,6 +12,7 @@ export interface LobbySnapshot {
   code: string;
   rev: number;
   phase: string;
+  designatedHostId: string | null;
   settings: RoomSettings;
   seats: LobbySeat[];
 }
@@ -22,6 +23,19 @@ export interface RoomPayload {
   role?: "host" | "player" | "guest";
   playerId?: string;
   error?: string;
+}
+
+export type AuthInput = string | { hostToken?: string; playerToken?: string };
+
+function authHeaders(auth: AuthInput, extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { ...extra };
+  if (typeof auth === "string") {
+    headers["x-host-token"] = auth;
+  } else {
+    if (auth.hostToken) headers["x-host-token"] = auth.hostToken;
+    if (auth.playerToken) headers["x-player-token"] = auth.playerToken;
+  }
+  return headers;
 }
 
 async function parse(res: Response) {
@@ -37,10 +51,7 @@ export async function createRoom() {
 }
 
 export async function fetchRoom(code: string, auth: { hostToken?: string; playerToken?: string }) {
-  const headers: Record<string, string> = {};
-  if (auth.hostToken) headers["x-host-token"] = auth.hostToken;
-  if (auth.playerToken) headers["x-player-token"] = auth.playerToken;
-  return parse(await fetch(`/api/rooms/${code}`, { headers })) as Promise<RoomPayload>;
+  return parse(await fetch(`/api/rooms/${code}`, { headers: authHeaders(auth) })) as Promise<RoomPayload>;
 }
 
 export async function joinRoom(code: string, name: string, token?: string) {
@@ -55,28 +66,29 @@ export async function joinRoom(code: string, name: string, token?: string) {
 
 export async function updateLobby(
   code: string,
-  hostToken: string,
+  auth: AuthInput,
   patch: {
     settings?: Partial<RoomSettings>;
     order?: string[];
     kickId?: string;
     rename?: { playerId: string; name: string };
+    designatedHostId?: string | null;
   },
 ) {
   return parse(
     await fetch(`/api/rooms/${code}/lobby`, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-host-token": hostToken },
+      headers: authHeaders(auth, { "content-type": "application/json" }),
       body: JSON.stringify(patch),
     }),
   ) as Promise<RoomPayload>;
 }
 
-export async function startRoom(code: string, hostToken: string) {
+export async function startRoom(code: string, auth: AuthInput) {
   return parse(
     await fetch(`/api/rooms/${code}/start`, {
       method: "POST",
-      headers: { "x-host-token": hostToken },
+      headers: authHeaders(auth),
     }),
   ) as Promise<RoomPayload>;
 }

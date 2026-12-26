@@ -1189,3 +1189,50 @@ body {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* Mobile-friendly controls */
+.mobile-cta-btn { min-height: 54px; font-size: 1.05rem; font-weight: 700; border-radius: 14px; width: 100%; }
+.mobile-action-btn { min-height: 48px; font-size: 1rem; font-weight: 600; border-radius: 12px; }
+.mobile-icon-btn { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+.mobile-header-btn { min-height: 40px; }
+.host-crown-active { color: #f5b301; }
+.picker-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 320px; overflow-y: auto; }
+.picker-chip { min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--color-kumo-line); background: var(--color-kumo-elevated); text-align: left; font-weight: 600; cursor: pointer; }
+.picker-chip:active { transform: scale(0.98); }
+.picker-chip.is-selected { border-color: var(--color-kumo-brand); background: color-mix(in srgb, var(--color-kumo-brand) 14%, var(--color-kumo-elevated)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-kumo-brand) 45%, transparent); }
+.picker-chip.is-selected.is-accent-danger { border-color: #ef4444; background: color-mix(in srgb, #ef4444 14%, var(--color-kumo-elevated)); box-shadow: 0 0 0 2px color-mix(in srgb, #ef4444 45%, transparent); }
+.picker-chip.is-dead { opacity: 0.55; }
+.picker-chip-dot { width: 10px; height: 10px; border-radius: 999px; flex: none; }
+.nominate-panel { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; border: 1px solid var(--color-kumo-line); background: var(--color-kumo-elevated); }
+.vote-btn { min-height: 64px; flex: 1; font-size: 1.15rem; font-weight: 800; border-radius: 16px; border: 2px solid var(--color-kumo-line); cursor: pointer; }
+.vote-btn-yes { background: color-mix(in srgb, #22c55e 20%, var(--color-kumo-elevated)); border-color: #22c55e; }
+.vote-btn-no { background: color-mix(in srgb, #ef4444 14%, var(--color-kumo-elevated)); border-color: #ef4444; }
+.vote-btn:active { transform: scale(0.97); }
+.tab-row.has-host-tab { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* Game over */
+.gameover-stack { display: flex; flex-direction: column; gap: 12px; }
+.gameover-hero { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 18px; border: 2px solid var(--color-kumo-line); background: var(--color-kumo-elevated); text-align: center; animation: gameover-pop 0.5s ease-out; }
+.gameover-hero.is-victory, .gameover-hero.is-good-win { border-color: #22c55e; background: color-mix(in srgb, #22c55e 14%, var(--color-kumo-elevated)); }
+.gameover-hero.is-defeat, .gameover-hero.is-evil-win { border-color: #ef4444; background: color-mix(in srgb, #ef4444 14%, var(--color-kumo-elevated)); }
+.gameover-badge-row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.gameover-pill, .gameover-team-pill { padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; border: 1px solid var(--color-kumo-line); }
+.gameover-pill.is-win { background: #22c55e; color: #052e16; border-color: #22c55e; }
+.gameover-pill.is-loss { background: #ef4444; color: #fff; border-color: #ef4444; }
+.gameover-pill.is-good { color: #22c55e; border-color: #22c55e; }
+.gameover-pill.is-evil { color: #ef4444; border-color: #ef4444; }
+.gameover-title { font-size: 2rem; font-weight: 900; line-height: 1.1; }
+.gameover-reason, .gameover-you-summary { opacity: 0.8; font-size: 0.9rem; }
+.gameover-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.gameover-roster { display: flex; flex-direction: column; gap: 8px; }
+.gameover-group { border-radius: 14px; border: 1px solid var(--color-kumo-line); padding: 10px; background: var(--color-kumo-elevated); }
+.gameover-group.is-good { border-color: color-mix(in srgb, #22c55e 40%, var(--color-kumo-line)); }
+.gameover-group.is-evil { border-color: color-mix(in srgb, #ef4444 40%, var(--color-kumo-line)); }
+.gameover-group.is-winner { box-shadow: 0 0 0 2px color-mix(in srgb, #f5b301 60%, transparent); }
+.gameover-group-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.gameover-group-title { font-weight: 800; }
+.gameover-group-list { display: flex; flex-direction: column; gap: 4px; }
+.gameover-row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 6px; border-radius: 8px; }
+.gameover-row.is-me { background: color-mix(in srgb, var(--color-kumo-brand) 16%, transparent); }
+@keyframes gameover-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gameover-hero { animation: none; } }

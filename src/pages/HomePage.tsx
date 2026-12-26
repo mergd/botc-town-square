@@ -67,7 +67,7 @@ export default function HomePage() {
               Put this screen on a TV or Discord share. You get the room code, QR, and Town Square.
             </p>
             <Button
-              className="w-full sm:w-auto"
+              className="mobile-cta-btn w-full sm:w-auto"
               variant="primary"
               size="lg"
               loading={creating}
@@ -106,7 +106,7 @@ export default function HomePage() {
               />
               <Button
                 type="submit"
-                className="w-full"
+                className="mobile-cta-btn w-full"
                 size="lg"
                 loading={joining}
                 disabled={creating || code.length !== 4 || !name.trim()}

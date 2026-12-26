@@ -1,19 +1,35 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CheckCircle, Crosshair, Eye, EyeSlash, FastForward, X } from "@phosphor-icons/react";
-import { Badge, Button, Collapsible, LayerCard, Select, Text } from "@fldr/ui";
+import {
+  Check,
+  CheckCircle,
+  Crosshair,
+  Crown,
+  Eye,
+  EyeSlash,
+  FastForward,
+  Hand,
+  Play,
+  X,
+  XCircle,
+} from "@phosphor-icons/react";
+import { Badge, Button, Collapsible, LayerCard, Text } from "@fldr/ui";
+import { GameOverBanner } from "@/components/GameOverBanner";
+import { HostGameControls, HostPlayerManager, HostSettingsForm } from "@/components/HostControls";
+import { LobbySeatList } from "@/components/LobbySeatList";
 import { ReadyButton } from "@/components/ReadyButton";
 import { ReadyStatus } from "@/components/ReadyStatus";
 import { RoleToken } from "@/components/RoleToken";
 import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { SlayerAnnouncement } from "@/components/SlayerAnnouncement";
 import { TownSquare } from "@/components/TownSquare";
-import { sendAction } from "@/lib/api";
+import { sendAction, startRoom, updateLobby } from "@/lib/api";
 import { seatColor } from "@/lib/playerColor";
 import { clearPlayer, loadPlayer } from "@/lib/session";
 import { useCompletedRound } from "@/lib/useCompletedRound";
 import { useCountdown } from "@/lib/useCountdown";
 import { formatMs, useRoom } from "@/lib/useRoom";
+import { useSeatOrder } from "@/lib/useSeatOrder";
 import type { PlayerView } from "@/engine/types";
 
 export default function PlayPage() {
@@ -22,7 +38,7 @@ export default function PlayPage() {
   const [session, setSession] = useState(() => loadPlayer(code));
   const [hidden, setHidden] = useState(false);
   const [picks, setPicks] = useState<string[]>([]);
-  const [tab, setTab] = useState<"table" | "journal" | "script">("table");
+  const [tab, setTab] = useState<"table" | "journal" | "script" | "host">("table");
   const [error, setError] = useState<string | null>(null);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
 
@@ -31,13 +47,18 @@ export default function PlayPage() {
   }, [code]);
 
   const token = session?.token ?? null;
-  const { lobby, view, error: roomError, applyPayload } = useRoom(
+  const { lobby, view, error: roomError, applyPayload, setLobby } = useRoom(
     code,
     { playerToken: token ?? undefined },
     Boolean(token),
   );
   const playerView = view && "you" in view ? (view as PlayerView) : null;
   const remainingMs = useCountdown(playerView?.timer);
+
+  const isDesignatedHost = Boolean(session && lobby?.designatedHostId === session.playerId);
+  const playerAuth = useMemo(() => (token ? { playerToken: token } : null), [token]);
+
+  const fail = (err: unknown) => setError(err instanceof Error ? err.message : "Action failed");
 
   const act = async (action: Parameters<typeof sendAction>[2]) => {
     if (!token) return;
@@ -47,7 +68,62 @@ export default function PlayPage() {
       setPicks([]);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Action failed");
+      fail(err);
+      throw err;
+    }
+  };
+
+  const { seats: lobbySeats, move: moveLobbySeat, reorder: reorderLobbySeats } = useSeatOrder(
+    code,
+    isDesignatedHost ? playerAuth : null,
+    lobby?.seats ?? [],
+    (payload) => {
+      applyPayload(payload);
+      setError(null);
+    },
+    fail,
+  );
+  const canStart = lobbySeats.length >= 5 && lobbySeats.length <= 15;
+
+  const patchLobby = async (patch: {
+    settings?: Partial<NonNullable<typeof lobby>["settings"]>;
+    kickId?: string;
+    rename?: { playerId: string; name: string };
+    designatedHostId?: string | null;
+  }) => {
+    if (!playerAuth || !lobby) return;
+    const previous = lobby;
+    let nextLobby = lobby;
+    if (patch.kickId) {
+      nextLobby = {
+        ...nextLobby,
+        seats: nextLobby.seats.filter((seat) => seat.id !== patch.kickId),
+        designatedHostId: nextLobby.designatedHostId === patch.kickId ? null : nextLobby.designatedHostId,
+      };
+    }
+    if ("designatedHostId" in patch) {
+      nextLobby = { ...nextLobby, designatedHostId: patch.designatedHostId ?? null };
+    }
+    if (patch.rename) {
+      const trimmed = patch.rename.name.trim().slice(0, 20);
+      nextLobby = {
+        ...nextLobby,
+        seats: nextLobby.seats.map((seat) =>
+          seat.id === patch.rename!.playerId ? { ...seat, name: trimmed } : seat,
+        ),
+      };
+    }
+    if (patch.settings) {
+      nextLobby = { ...nextLobby, settings: { ...nextLobby.settings, ...patch.settings } };
+    }
+    setLobby(nextLobby);
+    try {
+      applyPayload(await updateLobby(code, playerAuth, patch));
+      setError(null);
+    } catch (err) {
+      setLobby(previous);
+      fail(err);
+      throw err;
     }
   };
 
@@ -77,10 +153,29 @@ export default function PlayPage() {
     setTab("table");
   }, [playerView?.startedAt, lobby?.phase === "lobby"]);
 
+  // Show the Town/GameOver summary immediately when a game finishes
+  useEffect(() => {
+    if (playerView?.phase === "gameover") {
+      setTab("table");
+    }
+  }, [playerView?.phase]);
+
+  // Leave host tab if host role is handed off
+  useEffect(() => {
+    if (!isDesignatedHost && tab === "host") {
+      setTab("table");
+    }
+  }, [isDesignatedHost, tab]);
+
   const confirmNight = async (action: Parameters<typeof sendAction>[2]) => {
     setPendingKey(promptKey);
-    await act(action);
-    setPendingKey(null);
+    try {
+      await act(action);
+    } catch {
+      // error already shown
+    } finally {
+      setPendingKey(null);
+    }
   };
 
   const livingTargets = useMemo(
@@ -105,10 +200,10 @@ export default function PlayPage() {
           <p>Join this room first from the home screen or the invite link.</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Link to={`/join/${code}`}>
-              <Button variant="primary">Join {code}</Button>
+              <Button className="mobile-action-btn" variant="primary" size="lg">Join {code}</Button>
             </Link>
             <Link to="/">
-              <Button variant="secondary">Home</Button>
+              <Button className="mobile-action-btn" variant="secondary" size="lg">Home</Button>
             </Link>
           </div>
         </div>
@@ -131,11 +226,11 @@ export default function PlayPage() {
                 to={`/join/${code}`}
                 onClick={() => clearPlayer(code)}
               >
-                <Button variant="primary">Rejoin {code}</Button>
+                <Button className="mobile-action-btn" variant="primary" size="lg">Rejoin {code}</Button>
               </Link>
             )}
             <Link to="/">
-              <Button variant="secondary">Home</Button>
+              <Button className="mobile-action-btn" variant="secondary" size="lg">Home</Button>
             </Link>
           </div>
         </div>
@@ -157,16 +252,28 @@ export default function PlayPage() {
     myLobbySeat?.seat ??
     null;
 
+  const tabs = isDesignatedHost
+    ? (["table", "journal", "script", "host"] as const)
+    : (["table", "journal", "script"] as const);
+
   return (
     <main className="page-shell page-shell-narrow flex min-h-dvh flex-col">
       <header className="flex items-center justify-between gap-3 py-1">
         <div className="min-w-0">
           <Text variant="secondary">{code}</Text>
-          <div
-            className="truncate font-semibold"
-            style={mySeatIndex !== null ? { color: seatColor(mySeatIndex).fg } : undefined}
-          >
-            {displayName}
+          <div className="flex items-center gap-1.5">
+            <span
+              className="truncate font-semibold"
+              style={mySeatIndex !== null ? { color: seatColor(mySeatIndex).fg } : undefined}
+            >
+              {displayName}
+            </span>
+            {isDesignatedHost && (
+              <Badge variant="info">
+                <Crown size={12} weight="fill" aria-hidden />
+                Host
+              </Badge>
+            )}
           </div>
         </div>
         {playerView && playerView.timer.kind !== "none" && (
@@ -178,23 +285,85 @@ export default function PlayPage() {
       </header>
 
       {(!playerView || playerView.phase === "lobby") && (
-        <div className="py-2">
+        <div className="flex flex-col gap-3 py-2">
           <LayerCard>
-            <LayerCard.Secondary>Lobby</LayerCard.Secondary>
+            <LayerCard.Secondary>{isDesignatedHost ? "Lobby · Host controls" : "Lobby"}</LayerCard.Secondary>
             <LayerCard.Primary>
-              <p className="text-sm text-kumo-subtle">Waiting for the host to start. Stay on this screen.</p>
-              <div className="mt-2 flex flex-col gap-1">
-                {lobby?.seats.map((seat, index) => (
-                  <div key={seat.id} className="lobby-row">
-                    <span style={{ color: seatColor(seat.seat ?? index).fg }}>
-                      {seat.name}
-                      {seat.id === session?.playerId ? " (you)" : ""}
-                    </span>
-                    {!seat.connected && <span className="text-xs text-kumo-subtle">Away</span>}
+              {isDesignatedHost && lobby ? (
+                <>
+                  <p className="mb-2 text-sm text-kumo-subtle">
+                    You have mobile host controls. Reorder seats, adjust settings, and start when ready.
+                  </p>
+                  <LobbySeatList
+                    seats={lobbySeats}
+                    designatedHostId={lobby.designatedHostId ?? null}
+                    selfId={session?.playerId}
+                    onMove={moveLobbySeat}
+                    onReorder={reorderLobbySeats}
+                    onRename={(playerId, name) => patchLobby({ rename: { playerId, name } })}
+                    onKick={(playerId) => void patchLobby({ kickId: playerId }).catch(() => undefined)}
+                    onSetDesignatedHost={(playerId) =>
+                      void patchLobby({ designatedHostId: playerId }).catch(() => undefined)
+                    }
+                  />
+                  <Collapsible.Root className="mt-3">
+                    <Collapsible.DefaultTrigger>Game settings</Collapsible.DefaultTrigger>
+                    <Collapsible.DefaultPanel>
+                      <HostSettingsForm
+                        settings={lobby.settings}
+                        onChange={(settings) => void patchLobby({ settings }).catch(() => undefined)}
+                      />
+                    </Collapsible.DefaultPanel>
+                  </Collapsible.Root>
+                  <ScriptSheet />
+                  <div className="mt-4">
+                    <Button
+                      className="mobile-cta-btn w-full"
+                      variant="primary"
+                      size="lg"
+                      disabled={!canStart}
+                      onClick={() =>
+                        playerAuth &&
+                        void startRoom(code, playerAuth)
+                          .then((payload) => {
+                            applyPayload(payload);
+                            setError(null);
+                          })
+                          .catch(fail)
+                      }
+                    >
+                      <Play size={20} weight="fill" aria-hidden />
+                      Start game
+                    </Button>
+                    <p className="mt-2 text-center text-xs text-kumo-subtle">
+                      Need 5 to 15 players. {lobbySeats.length} seated.
+                    </p>
                   </div>
-                ))}
-              </div>
-              <ScriptSheet />
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-kumo-subtle">Waiting for the host to start. Stay on this screen.</p>
+                  <div className="mt-2 flex flex-col gap-1">
+                    {lobby?.seats.map((seat, index) => (
+                      <div key={seat.id} className="lobby-row">
+                        <span className="flex items-center gap-1.5" style={{ color: seatColor(seat.seat ?? index).fg }}>
+                          {seat.name}
+                          {seat.id === session?.playerId ? " (you)" : ""}
+                          {lobby.designatedHostId === seat.id && (
+                            <Badge variant="info">
+                              <Crown size={11} weight="fill" aria-hidden />
+                              Host
+                            </Badge>
+                          )}
+                        </span>
+                        {!seat.connected && <span className="text-xs text-kumo-subtle">Away</span>}
+                      </div>
+                    ))}
+                  </div>
+                  <ScriptSheet />
+                </>
+              )}
+              {(error || roomError) && <p className="mt-2 text-kumo-danger">{error ?? roomError}</p>}
             </LayerCard.Primary>
           </LayerCard>
         </div>
@@ -258,8 +427,8 @@ export default function PlayPage() {
             )}
           </button>
 
-          <div className="tab-row" role="tablist">
-            {(["table", "journal", "script"] as const).map((key) => (
+          <div className={`tab-row ${isDesignatedHost ? "has-host-tab" : ""}`} role="tablist">
+            {tabs.map((key) => (
               <button
                 key={key}
                 type="button"
@@ -268,13 +437,42 @@ export default function PlayPage() {
                 className={tab === key ? "tab is-active" : "tab"}
                 onClick={() => setTab(key)}
               >
-                {key === "table" ? "Town" : key === "journal" ? "Journal" : "Script"}
+                {key === "host" && <Crown size={14} weight="fill" aria-hidden />}
+                <span>
+                  {key === "table"
+                    ? "Town"
+                    : key === "journal"
+                      ? "Journal"
+                      : key === "script"
+                        ? "Script"
+                        : "Host"}
+                </span>
               </button>
             ))}
           </div>
 
           {tab === "table" && (
             <div className="py-2">
+              {playerView.phase === "gameover" && (
+                <div className="mb-3">
+                  <GameOverBanner
+                    winner={playerView.winner}
+                    winReason={playerView.winReason}
+                    seats={playerView.seats}
+                    you={playerView.you}
+                    onRestart={
+                      isDesignatedHost
+                        ? () => void act({ type: "restartGame" }).catch(() => undefined)
+                        : undefined
+                    }
+                    onLobby={
+                      isDesignatedHost
+                        ? () => void act({ type: "playAgain" }).catch(() => undefined)
+                        : undefined
+                    }
+                  />
+                </div>
+              )}
               {playerView.phase === "night" && (
                 <ReadyStatus seats={seats} round={playerView.nightRound} showNames={false} />
               )}
@@ -285,27 +483,12 @@ export default function PlayPage() {
                 </p>
               )}
               {(playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage) &&
-                playerView.phase !== "night" && (
+                playerView.phase !== "night" &&
+                playerView.phase !== "gameover" && (
                   <p className="phase-note">
                     {playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage}
                   </p>
                 )}
-              {playerView.phase === "gameover" && (
-                <div className="mt-2 flex flex-col gap-1">
-                  {playerView.seats.map((seat, index) => (
-                    <div key={seat.id} className="flex items-center justify-between gap-2 rounded-xl bg-kumo-tint px-2.5 py-1.5 text-sm">
-                      <span className="truncate" style={{ color: seatColor(seat.seat ?? index).fg }}>
-                        {seat.name}
-                        {!seat.alive ? " †" : ""}
-                      </span>
-                      <span className="flex shrink-0 items-center gap-2">
-                        {seat.revealedRole && <RoleToken role={seat.revealedRole} size="sm" />}
-                        {seat.revealedRoleName}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           )}
 
@@ -322,6 +505,32 @@ export default function PlayPage() {
           {tab === "script" && (
             <div className="py-2">
               <ScriptList />
+            </div>
+          )}
+
+          {tab === "host" && isDesignatedHost && (
+            <div className="flex flex-col gap-3 py-2">
+              <LayerCard>
+                <LayerCard.Secondary>Mobile host controls</LayerCard.Secondary>
+                <LayerCard.Primary>
+                  <HostGameControls view={playerView} onAction={act} />
+                </LayerCard.Primary>
+              </LayerCard>
+              <Collapsible.Root>
+                <Collapsible.DefaultTrigger>Players &amp; hand off host</Collapsible.DefaultTrigger>
+                <Collapsible.DefaultPanel>
+                  <p className="mb-2 text-xs text-kumo-subtle">
+                    Rename players or tap the crown to transfer mobile host controls to someone else.
+                  </p>
+                  <HostPlayerManager
+                    seats={playerView.seats}
+                    designatedHostId={lobby?.designatedHostId ?? null}
+                    selfId={session?.playerId}
+                    onRename={(playerId, name) => act({ type: "renamePlayer", playerId, name })}
+                    onSetDesignatedHost={(playerId) => patchLobby({ designatedHostId: playerId })}
+                  />
+                </Collapsible.DefaultPanel>
+              </Collapsible.Root>
             </div>
           )}
 
@@ -370,28 +579,28 @@ export default function PlayPage() {
               </div>
             )}
 
-            {playerView.you.canUseSlayer && (
-              <SlayerPanel
-                seats={playerView.seats}
-                onShoot={(targetId) => void act({ type: "slayerShot", targetId })}
+            {playerView.you.canNominate && (
+              <NominatePanel
+                seats={playerView.seats.filter((s) => !s.beenNominatedToday)}
+                onNominate={(targetId) => void act({ type: "nominate", targetId }).catch(() => undefined)}
               />
             )}
 
-            {playerView.you.canNominate && (
-              <TargetSelect
-                label="Nominate"
-                seats={playerView.seats.filter((s) => !s.beenNominatedToday)}
-                onPick={(targetId) => void act({ type: "nominate", targetId })}
+            {playerView.you.canUseSlayer && (
+              <SlayerPanel
+                seats={playerView.seats}
+                onShoot={(targetId) => void act({ type: "slayerShot", targetId }).catch(() => undefined)}
               />
             )}
 
             {playerView.you.canSkipPhase && (
               <Button
+                className="mobile-action-btn w-full"
                 variant={playerView.you.hasSkippedPhase ? "secondary" : "outline"}
                 size="lg"
-                onClick={() => void act({ type: "skipPhase" })}
+                onClick={() => void act({ type: "skipPhase" }).catch(() => undefined)}
               >
-                <FastForward size={18} aria-hidden />
+                <FastForward size={20} weight="bold" aria-hidden />
                 {playerView.you.hasSkippedPhase
                   ? `Waiting to skip (${playerView.skipCount}/${playerView.skipThreshold}) · Tap to undo`
                   : playerView.phase === "discussion"
@@ -401,7 +610,7 @@ export default function PlayPage() {
             )}
 
             {playerView.phase === "voting" && playerView.currentNomination && (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2.5">
                 <div className="text-center text-sm">
                   <strong>{playerView.currentNomination.nominatorName}</strong> nominates{" "}
                   <strong>{playerView.currentNomination.nomineeName}</strong> ·{" "}
@@ -409,7 +618,7 @@ export default function PlayPage() {
                 </div>
                 {playerView.you.hasVoted ? (
                   <div className="ready-done" role="status">
-                    <CheckCircle size={20} weight="fill" aria-hidden />
+                    <CheckCircle size={22} weight="fill" aria-hidden />
                     You voted {playerView.you.myVote ? "Yes" : "No"}
                   </div>
                 ) : (
@@ -419,38 +628,87 @@ export default function PlayPage() {
                         Butler: wait for {playerView.you.masterName} to vote Yes before you can vote Yes.
                       </p>
                     )}
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button
-                        variant="primary"
-                        size="lg"
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        className="vote-btn vote-btn-yes"
                         disabled={!playerView.you.canVoteYes}
-                        onClick={() => void act({ type: "vote", yes: true })}
+                        onClick={() => void act({ type: "vote", yes: true }).catch(() => undefined)}
                       >
-                        Vote yes
-                      </Button>
-                      <Button
-                        size="lg"
+                        <CheckCircle size={22} weight="bold" aria-hidden />
+                        <span>Vote Yes</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="vote-btn vote-btn-no"
                         disabled={!playerView.you.canVote}
-                        onClick={() => void act({ type: "vote", yes: false })}
+                        onClick={() => void act({ type: "vote", yes: false }).catch(() => undefined)}
                       >
-                        Vote no
-                      </Button>
+                        <XCircle size={22} weight="bold" aria-hidden />
+                        <span>Vote No</span>
+                      </button>
                     </div>
                   </>
                 )}
               </div>
             )}
 
-            {playerView.phase === "gameover" && (
-              <p className="text-center">
-                {playerView.winner === "good" ? "Good wins" : "Evil wins"}. {playerView.winReason}
-              </p>
-            )}
             {(error || roomError) && <p className="text-kumo-danger">{error ?? roomError}</p>}
           </div>
         </>
       )}
     </main>
+  );
+}
+
+function PlayerPickerGrid({
+  seats,
+  selectedIds,
+  accent = "brand",
+  onToggle,
+}: {
+  seats: PlayerView["seats"];
+  selectedIds: string[];
+  accent?: "brand" | "danger";
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <div className="picker-grid">
+      {seats.map((seat, index) => {
+        const color = seatColor(seat.seat ?? index);
+        const selected = selectedIds.includes(seat.id);
+        const selectedStyle =
+          accent === "danger"
+            ? { borderColor: "#ef4444", backgroundColor: "rgba(239, 68, 68, 0.22)" }
+            : { borderColor: color.fg, backgroundColor: color.bg };
+        return (
+          <button
+            key={seat.id}
+            type="button"
+            className={`picker-chip ${selected ? `is-selected is-accent-${accent}` : ""} ${seat.alive ? "" : "is-dead"}`}
+            style={
+              selected
+                ? selectedStyle
+                : { borderColor: color.border, backgroundColor: color.bg }
+            }
+            onClick={() => onToggle(seat.id)}
+          >
+            <span className="picker-chip-dot" style={{ backgroundColor: color.fg }} />
+            <span className="truncate" style={{ color: seat.alive ? color.fg : undefined }}>
+              {seat.name}
+              {!seat.alive ? " †" : ""}
+            </span>
+            {selected && (
+              accent === "danger" ? (
+                <Crosshair size={16} weight="bold" className="ml-auto shrink-0 text-kumo-danger" aria-hidden />
+              ) : (
+                <Check size={16} weight="bold" className="ml-auto shrink-0" style={{ color: color.fg }} aria-hidden />
+              )
+            )}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -534,36 +792,14 @@ function NightPanel({
             </Collapsible.DefaultPanel>
           </Collapsible.Root>
         )}
-        {!ready && prompt.kind === "choose" && chooseCount === 1 && (
-          <Select
-            className="w-full"
-            size="lg"
-            label="Choose a player"
-            placeholder="Select a player"
-            value={picks[0] ?? null}
-            renderValue={(id) => targets.find((seat) => seat.id === id)?.name ?? "Choose a player"}
-            onValueChange={(value) => {
-              if (typeof value === "string" && picks[0] !== value) onPick(value);
-            }}
-          >
-            {targets.map((seat) => (
-              <Select.Option key={seat.id} value={seat.id}>
-                {seat.name}
-              </Select.Option>
-            ))}
-          </Select>
-        )}
-        {!ready && prompt.kind === "choose" && chooseCount !== 1 && (
-          <div className="mb-2 grid grid-cols-2 gap-2">
-            {targets.map((seat) => (
-              <Button
-                key={seat.id}
-                variant={picks.includes(seat.id) ? "primary" : "secondary"}
-                onClick={() => onPick(seat.id)}
-              >
-                {seat.name}
-              </Button>
-            ))}
+        {!ready && prompt.kind === "choose" && (
+          <div className="mb-2 flex flex-col gap-1.5">
+            <div className="text-xs font-medium text-kumo-subtle">
+              {chooseCount === 1
+                ? "Tap a player to choose"
+                : `Tap ${chooseCount} players (${picks.length}/${chooseCount} selected)`}
+            </div>
+            <PlayerPickerGrid seats={targets} selectedIds={picks} onToggle={onPick} />
           </div>
         )}
         <ReadyButton
@@ -579,58 +815,92 @@ function NightPanel({
   );
 }
 
-function TargetSelect({
-  label,
+function NominatePanel({
   seats,
-  onPick,
-  onCancel,
+  onNominate,
 }: {
-  label: string;
   seats: PlayerView["seats"];
-  onPick: (id: string) => void;
-  onCancel?: () => void;
+  onNominate: (id: string) => void;
 }) {
-  const [value, setValue] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [targetId, setTargetId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (value && !seats.some((s) => s.id === value)) {
-      setValue(null);
+    if (targetId && !seats.some((s) => s.id === targetId)) {
+      setTargetId(null);
     }
-  }, [seats, value]);
+  }, [seats, targetId]);
+
+  if (!open) {
+    return (
+      <Button
+        className="mobile-cta-btn w-full"
+        variant="primary"
+        size="lg"
+        disabled={seats.length === 0}
+        onClick={() => setOpen(true)}
+      >
+        <Hand size={20} weight="bold" aria-hidden />
+        Nominate a player
+      </Button>
+    );
+  }
+
+  const chosen = seats.find((s) => s.id === targetId) ?? null;
 
   return (
-    <div className="flex flex-col gap-2">
-      <Select
-        className="w-full"
-        size="lg"
-        label={label}
-        placeholder="Choose a player"
-        value={value}
-        renderValue={(id) => seats.find((seat) => seat.id === id)?.name ?? "Choose a player"}
-        onValueChange={(next) => {
-          if (typeof next === "string") setValue(next);
-        }}
-      >
-        {seats.map((seat) => (
-          <Select.Option key={seat.id} value={seat.id}>
-            {seat.name}
-          </Select.Option>
-        ))}
-      </Select>
+    <div className="nominate-panel">
+      <div className="slayer-panel-head">
+        <div className="min-w-0 flex-1">
+          <div className="slayer-panel-title">Nominate for execution</div>
+          <div className="slayer-panel-sub">Tap a player to put them up for a town vote.</div>
+        </div>
+        <button
+          type="button"
+          className="slayer-panel-close"
+          aria-label="Cancel nomination"
+          onClick={() => {
+            setOpen(false);
+            setTargetId(null);
+          }}
+        >
+          <X size={18} />
+        </button>
+      </div>
+
+      <PlayerPickerGrid
+        seats={seats}
+        selectedIds={targetId ? [targetId] : []}
+        onToggle={(id) => setTargetId((cur) => (cur === id ? null : id))}
+      />
+
       <div className="flex gap-2">
         <Button
-          className="flex-1"
+          className="mobile-cta-btn flex-1"
           variant="primary"
-          disabled={!value}
-          onClick={() => value && onPick(value)}
+          size="lg"
+          disabled={!chosen}
+          onClick={() => {
+            if (!chosen) return;
+            setOpen(false);
+            setTargetId(null);
+            onNominate(chosen.id);
+          }}
         >
-          Confirm {label.toLowerCase()}
+          <Hand size={19} weight="bold" aria-hidden />
+          {chosen ? `Nominate ${chosen.name}` : "Tap a player"}
         </Button>
-        {onCancel && (
-          <Button variant="secondary" onClick={onCancel}>
-            Cancel
-          </Button>
-        )}
+        <Button
+          className="mobile-action-btn"
+          variant="secondary"
+          size="lg"
+          onClick={() => {
+            setOpen(false);
+            setTargetId(null);
+          }}
+        >
+          Cancel
+        </Button>
       </div>
     </div>
   );
@@ -659,7 +929,7 @@ function SlayerPanel({
         className="slayer-trigger"
         onClick={() => setOpen(true)}
       >
-        <Crosshair size={18} weight="bold" aria-hidden />
+        <Crosshair size={20} weight="bold" aria-hidden />
         <span>Claim Slayer &amp; shoot</span>
       </button>
     );
@@ -684,36 +954,16 @@ function SlayerPanel({
             setTargetId(null);
           }}
         >
-          <X size={16} />
+          <X size={18} />
         </button>
       </div>
 
-      <div className="slayer-target-grid">
-        {seats.map((seat, index) => {
-          const color = seatColor(seat.seat ?? index);
-          const selected = seat.id === targetId;
-          return (
-            <button
-              key={seat.id}
-              type="button"
-              className={`slayer-target-chip ${selected ? "is-selected" : ""} ${seat.alive ? "" : "is-dead"}`}
-              style={
-                selected
-                  ? { borderColor: "#ef4444", backgroundColor: "rgba(239, 68, 68, 0.2)" }
-                  : { borderColor: color.border, backgroundColor: color.bg }
-              }
-              onClick={() => setTargetId(selected ? null : seat.id)}
-            >
-              <span className="slayer-chip-dot" style={{ backgroundColor: color.fg }} />
-              <span className="truncate" style={{ color: seat.alive ? color.fg : undefined }}>
-                {seat.name}
-                {!seat.alive ? " †" : ""}
-              </span>
-              {selected && <Crosshair size={15} weight="bold" className="ml-auto shrink-0 text-kumo-danger" aria-hidden />}
-            </button>
-          );
-        })}
-      </div>
+      <PlayerPickerGrid
+        seats={seats}
+        selectedIds={targetId ? [targetId] : []}
+        accent="danger"
+        onToggle={(id) => setTargetId((cur) => (cur === id ? null : id))}
+      />
 
       <div className="flex gap-2">
         <button
@@ -727,11 +977,13 @@ function SlayerPanel({
             onShoot(chosen.id);
           }}
         >
-          <Crosshair size={18} weight="bold" aria-hidden />
+          <Crosshair size={20} weight="bold" aria-hidden />
           {chosen ? `Shoot ${chosen.name}` : "Tap a player to target"}
         </button>
         <Button
+          className="mobile-action-btn"
           variant="secondary"
+          size="lg"
           onClick={() => {
             setOpen(false);
             setTargetId(null);

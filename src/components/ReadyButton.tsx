@@ -40,7 +40,14 @@ export function ReadyButton({
     );
   }
   return (
-    <Button variant="primary" size="lg" className="mt-3 w-full" disabled={disabled} onClick={onConfirm}>
+    <Button
+      variant="primary"
+      size="lg"
+      className="mobile-cta-btn mt-3 w-full"
+      disabled={disabled}
+      onClick={onConfirm}
+    >
+      <CheckCircle size={20} weight="bold" aria-hidden />
       {LABELS[kind]}
     </Button>
   );

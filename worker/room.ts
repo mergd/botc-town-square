@@ -195,14 +195,15 @@ export class TownSquareRoom extends DurableObject<Env> {
         order?: string[];
         kickId?: string;
         rename?: { playerId: string; name: string };
+        designatedHostId?: string | null;
       };
-      updateLobby(room, hostToken ?? "", body);
+      updateLobby(room, { hostToken, playerToken }, body);
       return json({ lobby: lobbySnapshot(room) });
     }
 
     if (request.method === "POST" && rest === "start") {
-      startRoom(room, hostToken ?? "");
-      return json({ lobby: lobbySnapshot(room), view: viewFor(room, { hostToken }) });
+      startRoom(room, { hostToken, playerToken });
+      return json({ lobby: lobbySnapshot(room), view: viewFor(room, { hostToken, playerToken }) });
     }
 
     if (request.method === "POST" && rest === "action") {

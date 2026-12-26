@@ -13,6 +13,7 @@ export interface SeatRecord {
 export interface RoomRecord {
   code: string;
   hostToken: string;
+  designatedHostId?: string | null;
   seats: SeatRecord[];
   settings: RoomSettings;
   game: GameState;
@@ -20,6 +21,8 @@ export interface RoomRecord {
   lastActiveAt: number;
   rev?: number;
 }
+
+export type HostAuth = string | { hostToken?: string; playerToken?: string };
 
 const ROOM_IDLE_MS = 3 * 60 * 60 * 1000;
 const ROOM_MAX_AGE_MS = 8 * 60 * 60 * 1000;
@@ -29,6 +32,7 @@ export function createRoomRecord(code: string): RoomRecord {
   return {
     code: code.toUpperCase(),
     hostToken: makeSecret(),
+    designatedHostId: null,
     seats: [],
     settings: { ...DEFAULT_SETTINGS },
     game: newGame(DEFAULT_SETTINGS),
@@ -92,17 +96,25 @@ export function joinRoom(
 
 export function updateLobby(
   room: RoomRecord,
-  hostToken: string,
+  auth: HostAuth,
   patch: {
     settings?: Partial<RoomSettings>;
     order?: string[];
     kickId?: string;
     rename?: { playerId: string; name: string };
+    designatedHostId?: string | null;
   },
 ): void {
-  requireHost(room, hostToken);
+  requireHost(room, auth);
   if (patch.rename) {
     renameSeat(room, patch.rename.playerId, patch.rename.name);
+  }
+  if ("designatedHostId" in patch) {
+    const nextId = patch.designatedHostId ?? null;
+    if (nextId !== null && !room.seats.some((s) => s.id === nextId)) {
+      throw new Error("Unknown player");
+    }
+    room.designatedHostId = nextId;
   }
   if (patch.settings || patch.kickId || patch.order) {
     if (room.game.phase !== "lobby" && room.game.phase !== "gameover") {
@@ -121,6 +133,9 @@ export function updateLobby(
   }
   if (patch.kickId) {
     room.seats = room.seats.filter((s) => s.id !== patch.kickId);
+    if (room.designatedHostId === patch.kickId) {
+      room.designatedHostId = null;
+    }
   }
   if (patch.order) {
     const map = new Map(room.seats.map((s) => [s.id, s]));
@@ -146,8 +161,8 @@ function renameSeat(room: RoomRecord, playerId: string, name: string): void {
   seat.name = trimmed;
 }
 
-export function startRoom(room: RoomRecord, hostToken: string): void {
-  requireHost(room, hostToken);
+export function startRoom(room: RoomRecord, auth: HostAuth): void {
+  requireHost(room, auth);
   room.game.settings = room.settings;
   room.game = startGame(
     room.game,
@@ -163,7 +178,7 @@ export function act(
   action: ClientAction,
 ): void {
   if (action.type === "playAgain") {
-    requireHost(room, auth.hostToken ?? "");
+    requireHost(room, auth);
     const seats = room.seats;
     room.game = newGame(room.settings);
     room.seats = seats;
@@ -172,7 +187,7 @@ export function act(
     return;
   }
   if (action.type === "restartGame") {
-    requireHost(room, auth.hostToken ?? "");
+    requireHost(room, auth);
     room.game.settings = room.settings;
     room.game = startGame(
       room.game,
@@ -185,13 +200,13 @@ export function act(
     return;
   }
   if (action.type === "renamePlayer") {
-    requireHost(room, auth.hostToken ?? "");
+    requireHost(room, auth);
     renameSeat(room, action.playerId, action.name);
     syncPlayers(room);
     touchRoom(room);
     return;
   }
-  if (secretsMatch(auth.hostToken, room.hostToken) && isHostAction(action)) {
+  if (isHostAction(action) && isAuthorizedHost(room, auth)) {
     room.game = applyAction(room.game, { kind: "host" }, action);
     markDawn(room.game);
     touchRoom(room);
@@ -225,6 +240,7 @@ export function lobbySnapshot(room: RoomRecord) {
     code: room.code,
     rev: room.rev ?? 0,
     phase: room.game.phase,
+    designatedHostId: room.designatedHostId ?? null,
     settings: room.settings,
     seats: room.seats.map((s, index) => ({
       id: s.id,
@@ -283,8 +299,20 @@ function phaseDeadline(game: GameState): number | null {
   }
 }
 
-function requireHost(room: RoomRecord, hostToken: string): void {
-  if (!secretsMatch(room.hostToken, hostToken)) throw new Error("Only the host can do that");
+function isAuthorizedHost(room: RoomRecord, auth: HostAuth): boolean {
+  if (typeof auth === "string") {
+    return secretsMatch(room.hostToken, auth);
+  }
+  if (secretsMatch(room.hostToken, auth.hostToken)) return true;
+  if (room.designatedHostId && auth.playerToken) {
+    const designated = room.seats.find((s) => s.id === room.designatedHostId);
+    if (designated && secretsMatch(designated.token, auth.playerToken)) return true;
+  }
+  return false;
+}
+
+function requireHost(room: RoomRecord, auth: HostAuth): void {
+  if (!isAuthorizedHost(room, auth)) throw new Error("Only the host can do that");
 }
 
 function syncPlayers(room: RoomRecord): void {

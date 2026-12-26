@@ -1,7 +1,16 @@
 const SOUND_KEY = "town-square-sound";
+const DEFAULT_SPEAKER = "draco";
 
 let context: AudioContext | null = null;
 let cachedVoice: SpeechSynthesisVoice | null = null;
+let speechSeq = 0;
+let activeSource: AudioBufferSourceNode | null = null;
+let activeAudioEl: HTMLAudioElement | null = null;
+let activeObjectUrl: string | null = null;
+let activeAbort: AbortController | null = null;
+
+const ttsCache = new Map<string, ArrayBuffer>();
+const ttsInFlight = new Map<string, Promise<ArrayBuffer | null>>();
 
 export function loadSoundEnabled(): boolean {
   return localStorage.getItem(SOUND_KEY) !== "off";
@@ -18,7 +27,7 @@ function audioContext(): AudioContext | null {
   return context;
 }
 
-// Prefer neural/enhanced/natural English storytelling voices over robotic default voices.
+// Fallback voice scoring if the voice API is unreachable (e.g. offline or local dev).
 const VOICE_PREFERENCES: [RegExp, number][] = [
   [/natural|neural|online/i, 120],
   [/enhanced|premium|siri/i, 100],
@@ -37,7 +46,7 @@ function scoreVoice(voice: SpeechSynthesisVoice): number {
   for (const [pattern, weight] of VOICE_PREFERENCES) {
     if (pattern.test(label)) score += weight;
   }
-  if (!voice.localService) score += 10; // cloud/neural voices are usually higher quality
+  if (!voice.localService) score += 10;
   return score;
 }
 
@@ -69,6 +78,146 @@ export async function unlockHostAudio() {
   pickBestVoice();
   const ctx = audioContext();
   if (ctx?.state === "suspended") await ctx.resume();
+}
+
+function normalizeLines(lines: string | string[]): string {
+  const segments = Array.isArray(lines) ? lines : [lines];
+  return segments
+    .map((s) => s.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
+async function fetchTtsAudio(text: string, signal?: AbortSignal): Promise<ArrayBuffer | null> {
+  const cacheKey = `${DEFAULT_SPEAKER}:${text}`;
+  const cached = ttsCache.get(cacheKey);
+  if (cached) return cached;
+
+  let pending = ttsInFlight.get(cacheKey);
+  if (!pending) {
+    const url = `/api/tts?speaker=${encodeURIComponent(DEFAULT_SPEAKER)}&text=${encodeURIComponent(text)}`;
+    pending = fetch(url)
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const type = res.headers.get("content-type") ?? "";
+        if (!type.startsWith("audio/")) return null;
+        const buf = await res.arrayBuffer();
+        if (buf.byteLength === 0) return null;
+        if (ttsCache.size > 48) {
+          const oldest = ttsCache.keys().next().value;
+          if (oldest) ttsCache.delete(oldest);
+        }
+        ttsCache.set(cacheKey, buf);
+        return buf;
+      })
+      .catch(() => null)
+      .finally(() => {
+        ttsInFlight.delete(cacheKey);
+      });
+    ttsInFlight.set(cacheKey, pending);
+  }
+
+  const buf = await pending;
+  if (signal?.aborted) return null;
+  return buf;
+}
+
+export function prefetchHostLines(linesList: (string | string[])[]) {
+  if (typeof window === "undefined") return;
+  for (const lines of linesList) {
+    const text = normalizeLines(lines);
+    if (text) void fetchTtsAudio(text);
+  }
+}
+
+export function stopHostSpeech() {
+  speechSeq += 1;
+  activeAbort?.abort();
+  activeAbort = null;
+  if (activeSource) {
+    try {
+      activeSource.stop();
+      activeSource.disconnect();
+    } catch {
+      // ignore if already stopped
+    }
+    activeSource = null;
+  }
+  if (activeAudioEl) {
+    activeAudioEl.pause();
+    activeAudioEl.src = "";
+    activeAudioEl = null;
+  }
+  if (activeObjectUrl) {
+    URL.revokeObjectURL(activeObjectUrl);
+    activeObjectUrl = null;
+  }
+  if (typeof window !== "undefined") {
+    window.speechSynthesis?.cancel();
+  }
+}
+
+function speakWithBrowserFallback(lines: string | string[]) {
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const voice = pickBestVoice();
+  const segments = Array.isArray(lines) ? lines : [lines];
+  for (const segment of segments) {
+    const trimmed = segment.trim();
+    if (!trimmed) continue;
+    const utterance = new SpeechSynthesisUtterance(trimmed);
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice?.lang ?? "en-US";
+    utterance.rate = 0.98;
+    utterance.pitch = 1.0;
+    utterance.volume = 0.95;
+    window.speechSynthesis.speak(utterance);
+  }
+}
+
+async function playAudioBuffer(buffer: ArrayBuffer, token: number): Promise<boolean> {
+  const ctx = audioContext();
+  if (ctx) {
+    try {
+      if (ctx.state === "suspended") await ctx.resume();
+      const decoded = await ctx.decodeAudioData(buffer.slice(0));
+      if (token !== speechSeq) return true;
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      gain.gain.value = 1.0;
+      source.buffer = decoded;
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      activeSource = source;
+      source.onended = () => {
+        if (activeSource === source) activeSource = null;
+      };
+      source.start(0);
+      return true;
+    } catch {
+      // Fall through to HTMLAudioElement
+    }
+  }
+
+  if (token !== speechSeq) return true;
+  try {
+    const url = URL.createObjectURL(new Blob([buffer], { type: "audio/mpeg" }));
+    const audio = new Audio(url);
+    audio.volume = 0.95;
+    activeObjectUrl = url;
+    activeAudioEl = audio;
+    audio.onended = () => {
+      if (activeAudioEl === audio) activeAudioEl = null;
+      if (activeObjectUrl === url) {
+        URL.revokeObjectURL(url);
+        activeObjectUrl = null;
+      }
+    };
+    await audio.play();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function bellStrike(
@@ -138,21 +287,24 @@ export function playClocktowerChime(kind: "night" | "dawn" | "subtle" | "slayer"
 }
 
 export function speakHostLine(lines: string | string[]) {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  const voice = pickBestVoice();
-  const segments = Array.isArray(lines) ? lines : [lines];
-  for (const segment of segments) {
-    const trimmed = segment.trim();
-    if (!trimmed) continue;
-    const utterance = new SpeechSynthesisUtterance(trimmed);
-    if (voice) utterance.voice = voice;
-    utterance.lang = voice?.lang ?? "en-US";
-    utterance.rate = 0.98;
-    utterance.pitch = 1.0;
-    utterance.volume = 0.95;
-    window.speechSynthesis.speak(utterance);
-  }
+  if (typeof window === "undefined") return;
+  const text = normalizeLines(lines);
+  if (!text) return;
+
+  stopHostSpeech();
+  const token = speechSeq;
+  const controller = new AbortController();
+  activeAbort = controller;
+
+  void (async () => {
+    const buffer = await fetchTtsAudio(text, controller.signal);
+    if (token !== speechSeq) return;
+    if (buffer) {
+      const played = await playAudioBuffer(buffer, token);
+      if (played || token !== speechSeq) return;
+    }
+    speakWithBrowserFallback(lines);
+  })();
 }
 
 declare global {

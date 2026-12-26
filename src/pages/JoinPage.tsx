@@ -62,7 +62,7 @@ export default function JoinPage() {
               placeholder="Ada"
               autoComplete="nickname"
             />
-            <Button type="submit" className="w-full" variant="primary" size="lg" loading={busy} disabled={!name.trim()}>
+            <Button type="submit" className="mobile-cta-btn w-full" variant="primary" size="lg" loading={busy} disabled={!name.trim()}>
               Take a seat
             </Button>
             {error && <p className="text-kumo-danger">{error}</p>}
