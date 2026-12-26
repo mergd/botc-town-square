@@ -43,6 +43,8 @@ export function createLobbyState(settings: RoomSettings, seed: number): GameStat
     redHerringId: null,
     demonBluffs: [],
     nightQueue: [],
+    nightWaves: [],
+    nightWaveSteps: {},
     nightIndex: 0,
     nightActions: emptyNightActions(),
     nightReadyIds: [],

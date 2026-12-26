@@ -211,6 +211,8 @@ export interface GameState {
   redHerringId: string | null;
   demonBluffs: RoleId[];
   nightQueue: NightStepId[];
+  nightWaves?: NightStepId[][];
+  nightWaveSteps?: Record<string, NightStepId>;
   nightIndex: number;
   nightActions: NightActionState;
   nightReadyIds: string[];

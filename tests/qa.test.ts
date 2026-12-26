@@ -143,17 +143,17 @@ describe("player skip phase", () => {
 });
 
 describe("engine QA fixes", () => {
-  it("skipNightWait only skips one step even when everyone else is ready", () => {
+  it("skipNightWait only skips one wave even when everyone else is ready", () => {
     const { room } = seatedRoom(12);
     room.game.rngSeed = 42;
     startRoom(room, room.hostToken);
     let tested = false;
     for (let guard = 0; guard < 15 && room.game.phase === "night"; guard += 1) {
-      const step = currentNightStep(room.game);
-      if (step && (step === "poisoner" || step === "butler" || step === "fortuneTeller")) {
+      const hasChoose = Object.values(room.game.nightPrompts).some((p) => p.kind === "choose");
+      if (hasChoose) {
         const beforeIndex = room.game.nightIndex;
         for (const p of room.game.players) {
-          if (room.game.nightPrompts[p.id]?.kind === "sleep") {
+          if (room.game.nightPrompts[p.id]?.kind !== "choose") {
             room.game.nightReadyIds.push(p.id);
           }
         }
@@ -350,5 +350,66 @@ describe("engine QA fixes", () => {
     }
     // Step must have advanced without waiting for the ghost!
     expect(room.game.phase !== "night" || room.game.nightRound !== startRound).toBe(true);
+  });
+
+  it("batches Night 1 into at most 2 check-ins (1 without Poisoner) and Night 2+ into at most 3", () => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const { room } = seatedRoom(10);
+      room.game.rngSeed = seed * 1337;
+      startRoom(room, room.hostToken);
+      const hasPoisoner = room.game.players.some(
+        (p) => p.role === "poisoner" || (p.role === "drunk" && p.believedRole === "poisoner"),
+      );
+      let night1Rounds = 0;
+      while (room.game.phase === "night") {
+        night1Rounds += 1;
+        act(room, { hostToken: room.hostToken }, { type: "skipNightWait" });
+      }
+      expect(night1Rounds).toBeLessThanOrEqual(hasPoisoner ? 2 : 1);
+
+      // Advance to Night 2
+      act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
+      act(room, { hostToken: room.hostToken }, { type: "endDay" });
+      act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
+      expect(room.game.phase).toBe("night");
+
+      let night2Rounds = 0;
+      while (room.game.phase === "night") {
+        night2Rounds += 1;
+        act(room, { hostToken: room.hostToken }, { type: "skipNightWait" });
+      }
+      expect(night2Rounds).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("does not block voting on dead players with a ghost vote", () => {
+    const { room, tokens } = seatedRoom(5);
+    startRoom(room, room.hostToken);
+    advanceThroughNight(room);
+    act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
+    act(room, { hostToken: room.hostToken }, { type: "openNominations" });
+
+    // Make seat 0 a ghost with an available ghost vote, and avoid Virgin/Butler quirks
+    for (const p of room.game.players) {
+      if (p.role !== "imp") {
+        p.role = "chef";
+        p.believedRole = "chef";
+      }
+    }
+    const ghost = room.game.players.find((p) => p.role !== "imp")!;
+    ghost.alive = false;
+    ghost.ghostVoteAvailable = true;
+
+    const living = room.game.players.filter((p) => p.alive);
+    const tokenOf = (id: string) => tokens.find((t) => t.id === id)!.token;
+    act(room, { playerToken: tokenOf(living[0]!.id) }, { type: "nominate", targetId: living[1]!.id });
+    expect(room.game.phase).toBe("voting");
+
+    // Only living players vote (ghost never votes) -> vote resolves immediately!
+    for (const p of living) {
+      act(room, { playerToken: tokenOf(p.id) }, { type: "vote", yes: false });
+    }
+    expect(room.game.phase).toBe("nominations");
+    expect(ghost.ghostVoteAvailable).toBe(true);
   });
 });

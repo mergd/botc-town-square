@@ -204,14 +204,12 @@ export function handleVote(state: GameState, playerId: string, yes: boolean): vo
 function allEligibleVotesIn(state: GameState): boolean {
   return state.players.every((player) => {
     if (player.hasVotedThisNomination) return true;
-    if (player.alive) {
-      if (player.role === "butler" && !player.poisoned && player.masterId) {
-        const master = state.players.find((p) => p.id === player.masterId);
-        if (master && master.currentVote !== true) return true;
-      }
-      return false;
+    if (!player.alive) return true;
+    if (player.role === "butler" && !player.poisoned && player.masterId) {
+      const master = state.players.find((p) => p.id === player.masterId);
+      if (master && master.currentVote !== true) return true;
     }
-    return !player.ghostVoteAvailable;
+    return false;
   });
 }
 

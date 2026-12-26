@@ -56,11 +56,7 @@ export function publicView(state: GameState): PublicView {
     ? Object.values(nomination.votes).filter((v) => v === false).length
     : 0;
   const pendingCount = nomination
-    ? state.players.filter((p) => {
-        if (p.hasVotedThisNomination) return false;
-        if (p.alive) return true;
-        return p.ghostVoteAvailable;
-      }).length
+    ? state.players.filter((p) => p.alive && !p.hasVotedThisNomination).length
     : 0;
 
   const activeSkipIds = (state.daySkipIds ?? []).filter((id) =>
