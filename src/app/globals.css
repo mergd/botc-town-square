@@ -374,6 +374,14 @@ body {
   background: var(--color-kumo-tint);
 }
 
+.journal-concealed {
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  color: var(--color-kumo-subtle);
+  background: var(--color-kumo-tint);
+}
+
 .lobby-row {
   display: flex;
   align-items: center;
