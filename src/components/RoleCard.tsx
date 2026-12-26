@@ -40,7 +40,6 @@ export function RoleCard({
   const suppressPeek = useRef(false);
   const revealed = !hidden || peeking;
   const revealHint = coarse ? "Tap to reveal" : "Hover or click to reveal";
-  const secretClass = revealed ? undefined : "role-card-secret";
 
   const onPointerEnter = (event: PointerEvent<HTMLButtonElement>) => {
     if (event.pointerType !== "mouse" || !hidden || suppressPeek.current) return;
@@ -68,34 +67,26 @@ export function RoleCard({
       onPointerLeave={onPointerLeave}
     >
       <div className="role-card-head">
-        <span className={secretClass} aria-hidden={!revealed}>
+        {revealed ? (
           <RoleToken role={role} size="md" />
-        </span>
+        ) : (
+          <span className="role-token text-kumo-subtle" aria-hidden>
+            <EyeSlash size={18} />
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <div className="role-card-eyebrow">Your role</div>
-          <div className={`truncate role-card-name ${secretClass ?? ""}`} aria-hidden={!revealed}>
-            {roleName}
+          <div className={`truncate role-card-name${revealed ? "" : " text-kumo-subtle"}`}>
+            {revealed ? roleName : "Hidden"}
           </div>
-          {(!alive || masterName || grandchildName || twinName) && (
+          {(!alive || (revealed && (masterName || grandchildName || twinName))) && (
             <div className="mt-1 flex flex-wrap gap-1">
               {!alive && (
                 <Badge variant="neutral">{ghostVoteAvailable ? "Ghost vote" : "Dead"}</Badge>
               )}
-              {masterName && (
-                <span className={secretClass} aria-hidden={!revealed}>
-                  <Badge variant="info">Master: {masterName}</Badge>
-                </span>
-              )}
-              {grandchildName && (
-                <span className={secretClass} aria-hidden={!revealed}>
-                  <Badge variant="info">Grandchild: {grandchildName}</Badge>
-                </span>
-              )}
-              {twinName && (
-                <span className={secretClass} aria-hidden={!revealed}>
-                  <Badge variant="error">Twin: {twinName}</Badge>
-                </span>
-              )}
+              {revealed && masterName && <Badge variant="info">Master: {masterName}</Badge>}
+              {revealed && grandchildName && <Badge variant="info">Grandchild: {grandchildName}</Badge>}
+              {revealed && twinName && <Badge variant="error">Twin: {twinName}</Badge>}
             </div>
           )}
         </div>
