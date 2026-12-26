@@ -475,11 +475,16 @@ body {
 }
 
 .tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   min-height: 34px;
   border-radius: 9px;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-kumo-subtle);
+  cursor: pointer;
 }
 
 .tab.is-active {
