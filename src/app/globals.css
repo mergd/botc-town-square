@@ -1270,3 +1270,18 @@ body {
   .page-shell-host .seat-ring.is-compact .seat-name { font-size: 1rem; }
   .seat-table-center strong { font-size: 2.5rem; }
 }
+
+/* Tighter circle + clearer vote buttons */
+@media (max-width: 639px) {
+  .seat-ring.is-compact { --seat-width: 54px; --seat-height: 54px; width: min(100%, 280px); height: min(70vw, 250px); margin-top: 0; }
+  .seat-ring.is-compact .seat-avatar, .seat-ring.is-compact .role-token-md { width: 34px; height: 34px; }
+  .seat-ring.is-compact .seat-name { font-size: 0.625rem; max-width: 54px; margin: 0 auto; }
+  .seat-ring.is-compact .seat-table { width: 62%; height: 58%; }
+  .seat-table-center strong { font-size: 1.5rem; }
+}
+.vote-btn { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; min-height: 68px; padding: 0 12px; color: #fff; border-width: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.01em; box-shadow: 0 2px 0 rgb(0 0 0 / 0.35); }
+.vote-btn svg { flex: none; }
+.vote-btn-yes { background: #16a34a; }
+.vote-btn-no { background: #dc2626; }
+.vote-btn:disabled { opacity: 0.4; box-shadow: none; }
+.vote-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
