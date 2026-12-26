@@ -1,7 +1,8 @@
 import { DEFAULT_SETTINGS, applyAction, markDawn, newGame, startGame, tick } from "../engine/engine";
 import { makeId, makeSecret, secretsMatch } from "../engine/ids";
+import { ROLES } from "../engine/roles";
 import { hostView, playerView } from "../engine/view";
-import type { ClientAction, GameState, HostView, PlayerView, RoomSettings } from "../engine/types";
+import type { ClientAction, GameState, HostView, PlayerStanding, PlayerView, RoomSettings } from "../engine/types";
 
 export interface SeatRecord {
   id: string;
@@ -19,6 +20,8 @@ export interface RoomRecord {
   seats: SeatRecord[];
   settings: RoomSettings;
   game: GameState;
+  ratings?: Record<string, PlayerStanding>;
+  lastRatedGameStartedAt?: number | null;
   createdAt: number;
   lastActiveAt: number;
   rev?: number;
@@ -28,6 +31,8 @@ export type HostAuth = string | { hostToken?: string; playerToken?: string };
 
 const ROOM_IDLE_MS = 3 * 60 * 60 * 1000;
 const ROOM_MAX_AGE_MS = 8 * 60 * 60 * 1000;
+const BASE_ELO = 1000;
+const ELO_K = 32;
 
 export function createRoomRecord(code: string): RoomRecord {
   const now = Date.now();
@@ -39,6 +44,8 @@ export function createRoomRecord(code: string): RoomRecord {
     seats: [],
     settings: { ...DEFAULT_SETTINGS },
     game: newGame(DEFAULT_SETTINGS),
+    ratings: {},
+    lastRatedGameStartedAt: null,
     createdAt: now,
     lastActiveAt: now,
   };
@@ -276,6 +283,7 @@ export function act(
   if (isHostAction(action) && isAuthorizedHost(room, auth)) {
     room.game = applyAction(room.game, { kind: "host" }, action);
     markDawn(room.game);
+    recordGameResult(room);
     touchRoom(room);
     return;
   }
@@ -283,6 +291,7 @@ export function act(
   if (!seat) throw new Error("Not authorized");
   room.game = applyAction(room.game, { kind: "player", playerId: seat.id }, action);
   markDawn(room.game);
+  recordGameResult(room);
   touchRoom(room);
 }
 
@@ -317,13 +326,68 @@ export function lobbySnapshot(room: RoomRecord) {
       connected: s.connected,
       isBot: Boolean(s.isBot),
     })),
+    standings: standingsFor(room),
   };
 }
 
 export function tickRoom(room: RoomRecord): boolean {
   const changed = tick(room.game);
-  if (changed) markDawn(room.game);
+  if (changed) {
+    markDawn(room.game);
+    recordGameResult(room);
+  }
   return changed;
+}
+
+function standingsFor(room: RoomRecord): PlayerStanding[] {
+  const ratings = room.ratings;
+  if (!ratings) return [];
+  return Object.values(ratings)
+    .filter((entry) => entry.games > 0)
+    .sort((a, b) => b.rating - a.rating || b.wins - a.wins || a.name.localeCompare(b.name));
+}
+
+function recordGameResult(room: RoomRecord): void {
+  const game = room.game;
+  if (game.phase !== "gameover" || !game.winner || !game.startedAt) return;
+  if (room.lastRatedGameStartedAt === game.startedAt) return;
+
+  room.ratings ??= {};
+  const goodPlayers = game.players.filter((p) => ROLES[p.role].alignment === "good");
+  const evilPlayers = game.players.filter((p) => ROLES[p.role].alignment === "evil");
+  if (goodPlayers.length === 0 || evilPlayers.length === 0) return;
+
+  const ratingOf = (id: string) => room.ratings![id]?.rating ?? BASE_ELO;
+  const avgGood = goodPlayers.reduce((sum, p) => sum + ratingOf(p.id), 0) / goodPlayers.length;
+  const avgEvil = evilPlayers.reduce((sum, p) => sum + ratingOf(p.id), 0) / evilPlayers.length;
+  const expectedGood = 1 / (1 + 10 ** ((avgEvil - avgGood) / 400));
+  const expectedEvil = 1 - expectedGood;
+
+  for (const player of game.players) {
+    const existing = room.ratings[player.id] ?? {
+      playerId: player.id,
+      name: player.name,
+      rating: BASE_ELO,
+      wins: 0,
+      losses: 0,
+      games: 0,
+      lastDelta: 0,
+    };
+    const alignment = ROLES[player.role].alignment;
+    const won = alignment === game.winner;
+    const expected = alignment === "good" ? expectedGood : expectedEvil;
+    const delta = Math.round(ELO_K * ((won ? 1 : 0) - expected));
+    room.ratings[player.id] = {
+      playerId: player.id,
+      name: player.name,
+      rating: existing.rating + delta,
+      wins: existing.wins + (won ? 1 : 0),
+      losses: existing.losses + (won ? 0 : 1),
+      games: existing.games + 1,
+      lastDelta: delta,
+    };
+  }
+  room.lastRatedGameStartedAt = game.startedAt;
 }
 
 export function setConnected(room: RoomRecord, token: string, connected: boolean): void {
@@ -386,6 +450,12 @@ function requireHost(room: RoomRecord, auth: HostAuth): void {
 }
 
 function syncPlayers(room: RoomRecord): void {
+  if (room.ratings) {
+    for (const seat of room.seats) {
+      const entry = room.ratings[seat.id];
+      if (entry) entry.name = seat.name;
+    }
+  }
   if (room.game.phase !== "lobby") {
     for (const player of room.game.players) {
       const seat = room.seats.find((s) => s.id === player.id);

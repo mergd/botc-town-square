@@ -20,6 +20,7 @@ import { LobbySeatList } from "@/components/LobbySeatList";
 import { PhaseDial } from "@/components/PhaseDial";
 import { ReadyStatus } from "@/components/ReadyStatus";
 import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
+import { StandingsBoard } from "@/components/StandingsBoard";
 import { ActionToast } from "@/components/ActionToast";
 import { TownSquare } from "@/components/TownSquare";
 import { getScript } from "@/engine/scripts";
@@ -31,7 +32,7 @@ import { useCountdown } from "@/lib/useCountdown";
 import { useHostCues } from "@/lib/useHostCues";
 import { formatMs, useRoom } from "@/lib/useRoom";
 import { useSeatOrder } from "@/lib/useSeatOrder";
-import type { HostView } from "@/engine/types";
+import type { HostView, PlayerStanding } from "@/engine/types";
 
 export default function HostRoomPage() {
   const { code: raw = "" } = useParams();
@@ -383,6 +384,11 @@ export default function HostRoomPage() {
                 </Button>
               </div>
               <p className="mt-2 text-sm text-kumo-subtle">Need 5 to 15 players. {seats.length} seated.</p>
+              {lobby.standings && lobby.standings.length > 0 && (
+                <div className="mt-4">
+                  <StandingsBoard standings={lobby.standings} />
+                </div>
+              )}
             </LayerCard.Primary>
           </LayerCard>
         </div>
@@ -393,6 +399,7 @@ export default function HostRoomPage() {
           code={code}
           hostToken={hostToken}
           view={hostView}
+          standings={lobby?.standings}
           designatedHostId={designatedHostId}
           activeDrawer={activeDrawer}
           onCloseDrawer={() => setDrawerOverride("none")}
@@ -411,6 +418,7 @@ function HostGame({
   code,
   hostToken,
   view,
+  standings,
   designatedHostId,
   activeDrawer,
   onCloseDrawer,
@@ -421,6 +429,7 @@ function HostGame({
   code: string;
   hostToken: string;
   view: HostView;
+  standings?: PlayerStanding[];
   designatedHostId: string | null;
   activeDrawer: "none" | "host" | "script";
   onCloseDrawer: () => void;
@@ -467,6 +476,7 @@ function HostGame({
                 winReason={view.winReason}
                 seats={view.seats}
                 grimoire={view.grimoire}
+                standings={standings}
                 showRoster
                 wide
                 newGameVoteCount={view.newGameVoteCount}

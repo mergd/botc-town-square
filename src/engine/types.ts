@@ -526,3 +526,13 @@ export interface HostView extends PublicView {
 export interface PlayerView extends PublicView {
   you: PlayerPrivateView;
 }
+
+export interface PlayerStanding {
+  playerId: string;
+  name: string;
+  rating: number;
+  wins: number;
+  losses: number;
+  games: number;
+  lastDelta: number;
+}

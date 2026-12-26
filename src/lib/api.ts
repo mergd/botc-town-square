@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import type { ClientAction, HostView, PlayerView, RoomSettings } from "@/engine/types";
+import type { ClientAction, HostView, PlayerStanding, PlayerView, RoomSettings } from "@/engine/types";
 
 export interface LobbySeat {
   id: string;
@@ -17,6 +17,7 @@ export interface LobbySnapshot {
   designatedHostId: string | null;
   settings: RoomSettings;
   seats: LobbySeat[];
+  standings?: PlayerStanding[];
 }
 
 export interface RoomPayload {

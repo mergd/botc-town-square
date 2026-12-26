@@ -22,6 +22,7 @@ import { ReadyButton } from "@/components/ReadyButton";
 import { ReadyStatus } from "@/components/ReadyStatus";
 import { RoleToken } from "@/components/RoleToken";
 import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
+import { StandingsBoard } from "@/components/StandingsBoard";
 import { ActionToast } from "@/components/ActionToast";
 import { TownSquare } from "@/components/TownSquare";
 import { sendAction, startRoom, updateLobby } from "@/lib/api";
@@ -447,6 +448,9 @@ export default function PlayPage() {
               {(error || roomError) && <p className="mt-2 text-kumo-danger">{error ?? roomError}</p>}
             </LayerCard.Primary>
           </LayerCard>
+          {lobby?.standings && lobby.standings.length > 0 && (
+            <StandingsBoard standings={lobby.standings} selfId={session?.playerId} />
+          )}
         </div>
       )}
 
@@ -475,6 +479,7 @@ export default function PlayPage() {
                   winReason={playerView.winReason}
                   seats={playerView.seats}
                   you={playerView.you}
+                  standings={lobby?.standings}
                   wide={isDesktop}
                   newGameVoteCount={playerView.newGameVoteCount}
                   newGameVoteThreshold={playerView.newGameVoteThreshold}

@@ -2774,6 +2774,129 @@ body {
   align-items: start;
 }
 
+/* Room ELO Standings & deltas */
+.standings-board {
+  border-radius: 13px;
+  border: 1px solid var(--gold-line);
+  background: var(--color-kumo-elevated);
+  padding: 4px 12px 6px;
+}
+
+.standings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-kumo-line);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-kumo-subtle);
+}
+
+.standings-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold-accent);
+}
+
+.standings-cols {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.standings-cols > span:last-child {
+  min-width: 72px;
+  text-align: right;
+}
+
+.standings-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.standings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 3px 0;
+  font-size: 0.85rem;
+}
+
+.standings-row + .standings-row {
+  border-top: 1px solid color-mix(in srgb, var(--color-kumo-line) 50%, transparent);
+}
+
+.standings-row.is-me {
+  background: color-mix(in srgb, var(--color-kumo-brand) 14%, transparent);
+  margin: 0 -12px;
+  padding: 3px 12px;
+}
+
+.standings-rank {
+  width: 18px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-kumo-subtle);
+  flex: none;
+}
+
+.standings-row:first-child .standings-rank {
+  color: var(--gold-accent);
+}
+
+.standings-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.standings-record {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-kumo-subtle);
+  flex: none;
+}
+
+.standings-elo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 72px;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.elo-delta {
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.elo-delta.is-up {
+  background: rgba(21, 128, 61, 0.25);
+  color: #86efac;
+}
+
+.elo-delta.is-down {
+  background: rgba(185, 28, 28, 0.25);
+  color: #fca5a5;
+}
+
+
 
 
 

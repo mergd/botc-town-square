@@ -1,10 +1,11 @@
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { Button } from "@fldr/ui";
 import { RoleToken } from "@/components/RoleToken";
+import { StandingsBoard } from "@/components/StandingsBoard";
 import { ROLES } from "@/engine/roles";
 import { seatColor } from "@/lib/playerColor";
 import { useCoarsePointer } from "@/lib/useCoarsePointer";
-import type { GrimoireSeat, PlayerPrivateView, PublicSeat, Winner } from "@/engine/types";
+import type { GrimoireSeat, PlayerPrivateView, PlayerStanding, PublicSeat, Winner } from "@/engine/types";
 
 interface RosterRow {
   id: string;
@@ -63,6 +64,7 @@ export function GameOverBanner({
   newGameVoteThreshold = 0,
   hasVotedNewGame = false,
   onVoteNewGame,
+  standings,
   showRoster = true,
   wide = false,
 }: {
@@ -77,11 +79,13 @@ export function GameOverBanner({
   newGameVoteThreshold?: number;
   hasVotedNewGame?: boolean;
   onVoteNewGame?: () => void;
+  standings?: PlayerStanding[];
   showRoster?: boolean;
   wide?: boolean;
 }) {
   const coarse = useCoarsePointer();
   if (!winner) return null;
+  const standingById = standings ? new Map(standings.map((s) => [s.playerId, s])) : null;
 
   const isGoodWin = winner === "good";
   const playerWon = you ? you.alignmentHint === winner : null;
@@ -175,6 +179,7 @@ export function GameOverBanner({
                   {group.rows.map((row) => {
                     const isMe = you?.playerId === row.id;
                     const color = seatColor(row.seat);
+                    const standing = standingById?.get(row.id);
                     return (
                       <div key={row.id} className={`go-row ${isMe ? "is-me" : ""} ${row.alive ? "" : "is-dead"}`}>
                         <span className="go-name" style={{ color: color.fg }}>
@@ -182,6 +187,11 @@ export function GameOverBanner({
                           {isMe && <em className="go-you">you</em>}
                         </span>
                         <span className="go-role">
+                          {standing && standing.lastDelta !== 0 && (
+                            <span className={`elo-delta ${standing.lastDelta > 0 ? "is-up" : "is-down"}`}>
+                              {standing.lastDelta > 0 ? `+${standing.lastDelta}` : standing.lastDelta}
+                            </span>
+                          )}
                           {row.note && <small>{row.note}</small>}
                           <span>{row.roleName}</span>
                           {row.role ? <RoleToken role={row.role} size="sm" /> : <span className="go-token-gap" />}
@@ -193,6 +203,10 @@ export function GameOverBanner({
               ),
           )}
         </div>
+      )}
+
+      {showRoster && standings && standings.length > 0 && (
+        <StandingsBoard standings={standings} selfId={you?.playerId} showDelta />
       )}
     </div>
   );
