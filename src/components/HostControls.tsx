@@ -14,6 +14,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { Badge, Button, Collapsible, Input, Select, Switch } from "@fldr/ui";
+import { ROLES } from "@/engine/roles";
 import { getScript, SCRIPT_LIST } from "@/engine/scripts";
 import { seatColor } from "@/lib/playerColor";
 import type { ClientAction, PublicView, RoomSettings, ScriptId } from "@/engine/types";
@@ -115,6 +116,7 @@ export function HostSettingsForm({
           ))}
         </Select>
         <p className="mt-1 text-xs text-kumo-subtle">{activeScript.tagline}</p>
+        <p className="mt-0.5 text-xs text-kumo-subtle">{activeScript.gameplayTip}</p>
       </div>
       <Select
         className="w-full"
@@ -164,11 +166,19 @@ export function HostSettingsForm({
           </Select.Option>
         ))}
       </Select>
-      <Switch
-        label="Teensyville"
-        checked={Boolean(settings.teensyville)}
-        onCheckedChange={(checked) => onChange({ teensyville: checked })}
-      />
+      <div className="flex flex-col gap-1">
+        <Switch
+          label="Teensyville"
+          checked={Boolean(settings.teensyville)}
+          onCheckedChange={(checked) => onChange({ teensyville: checked })}
+        />
+        {activeScript.teensyBannedRoles.length > 0 && (
+          <p className="text-xs text-kumo-subtle">
+            Hides evil team/bluffs and excludes{" "}
+            {activeScript.teensyBannedRoles.map((id) => ROLES[id].name).join(", ")}.
+          </p>
+        )}
+      </div>
       <div className="flex flex-col gap-1">
         <Switch
           label="Skip Outsiders & related roles"
@@ -176,7 +186,11 @@ export function HostSettingsForm({
           onCheckedChange={(checked) => onChange({ skipOutsiders: checked })}
         />
         <p className="text-xs text-kumo-subtle">
-          Excludes Outsiders (Butler, Drunk, Recluse, Saint) plus Baron &amp; Librarian.
+          Excludes Outsiders ({activeScript.outsiders.map((id) => ROLES[id].name).join(", ")})
+          {activeScript.skipOutsiderExcludedRoles.length > 0
+            ? ` plus ${activeScript.skipOutsiderExcludedRoles.map((id) => ROLES[id].name).join(" & ")}`
+            : ""}
+          .
         </p>
       </div>
     </div>

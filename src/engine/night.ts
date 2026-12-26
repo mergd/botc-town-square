@@ -37,65 +37,29 @@ const SLEEP_PROMPT: NightPrompt = {
 };
 
 export function buildNightWaves(state: GameState): NightStepId[][] {
-  const scriptId = state.settings.scriptId ?? "tb";
+  const script = getScript(state.settings.scriptId);
   const first = state.nightNumber === 1;
   const teensy = state.settings.teensyville || state.players.length <= 6;
 
-  if (scriptId !== "tb") {
-    const script = getScript(scriptId);
-    const rawWaves = first ? script.firstNightWaves : script.otherNightWaves;
-    return rawWaves
-      .map((wave) =>
-        wave.filter((step) => {
-          if (teensy && (step === "minionInfo" || step === "demonInfo")) return false;
-          return stepIsRelevant(state, step);
-        }),
-      )
-      .filter((wave) => wave.length > 0);
-  }
+  const filterWave = (wave: NightStepId[]) =>
+    wave.filter((step) => {
+      if (teensy && (step === "minionInfo" || step === "demonInfo")) return false;
+      return stepIsRelevant(state, step);
+    });
 
   if (first) {
-    const hasPoisoner = Boolean(findActingPlayer(state, "poisoner"));
-    const evilSteps: NightStepId[] = !teensy ? ["minionInfo", "demonInfo"] : [];
-    const infoSteps: NightStepId[] = [
-      "spy",
-      "washerwoman",
-      "librarian",
-      "investigator",
-      "chef",
-      "empath",
-      "fortuneTeller",
-    ];
-    if (hasPoisoner) {
-      // Wave 1: Poisoner acts alongside independent Night 1 setup (Demon/Minion info + Butler)
-      // Wave 2: All info roles + Spy Grimoire + Fortune Teller see post-poison state at once
-      const waves: NightStepId[][] = [
-        ["poisoner", ...evilSteps, "butler"],
-        infoSteps,
-      ];
-      return waves
-        .map((wave) => wave.filter((step) => stepIsRelevant(state, step)))
-        .filter((wave) => wave.length > 0);
+    const hasBarrier = script.firstNightBarrierRoles.some((role) => Boolean(findActingPlayer(state, role)));
+    const waves = script.firstNightWaves.map(filterWave).filter((w) => w.length > 0);
+    if (!hasBarrier && waves.length > 1) {
+      // Collapse independent Night 1 waves into one check-in (keep Chambermaid last so it sees who woke)
+      const tail = waves.filter((w) => w.length === 1 && w[0] === "chambermaid");
+      const merged = waves.filter((w) => !(w.length === 1 && w[0] === "chambermaid")).flat();
+      return [...(merged.length > 0 ? [merged] : []), ...tail];
     }
-    // No Poisoner on Night 1: every living role acts in a single simultaneous check-in!
-    const waves: NightStepId[][] = [[...evilSteps, ...infoSteps, "butler"]];
-    return waves
-      .map((wave) => wave.filter((step) => stepIsRelevant(state, step)))
-      .filter((wave) => wave.length > 0);
+    return waves;
   }
 
-  // Night 2+:
-  // Wave 1: Pre-kill choices & Scarlet Woman notice (Poisoner -> Monk resolved in order at wave end)
-  // Wave 2: Imp kill
-  // Wave 3: Post-kill reactions & info all simultaneously
-  const waves: NightStepId[][] = [
-    ["poisoner", "monk", "scarletWoman", "butler"],
-    ["imp"],
-    ["starPass", "ravenkeeper", "undertaker", "empath", "fortuneTeller", "spy"],
-  ];
-  return waves
-    .map((wave) => wave.filter((step) => stepIsRelevant(state, step)))
-    .filter((wave) => wave.length > 0);
+  return script.otherNightWaves.map(filterWave).filter((w) => w.length > 0);
 }
 
 export function buildNightQueue(state: GameState): NightStepId[] {
@@ -854,6 +818,7 @@ export function markReady(state: GameState, playerId: string): void {
 }
 
 function isKnownGhost(state: GameState, player: Player): boolean {
+  if (player.role === "zombuul" && player.zombuulFakeDead) return false;
   return !player.alive && !state.nightActions.deathsTonight.includes(player.id);
 }
 

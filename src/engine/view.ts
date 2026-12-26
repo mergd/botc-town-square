@@ -198,7 +198,8 @@ export function hostView(state: GameState, roomCode: string): HostView {
 export function playerPrivateView(state: GameState, player: Player): PlayerPrivateView {
   const believed = ROLES[player.believedRole];
   const myAlignment = player.alignmentOverride ?? ROLES[player.role].alignment;
-  const hasSlayerOnScript = getScript(state.settings.scriptId).townsfolk.includes("slayer");
+  const script = getScript(state.settings.scriptId);
+  const hasSlayerOnScript = script.dayActions.includes("slayer");
   const teammates =
     state.players.length >= 7 && !state.settings.teensyville && myAlignment === "evil"
       ? state.players
@@ -216,6 +217,18 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
     ROLES[player.role].type === "demon"
       ? state.demonBluffs.map(roleName)
       : [];
+
+  const grandchildName =
+    player.role === "grandmother" && state.grandchildId
+      ? state.players.find((p) => p.id === state.grandchildId)?.name ?? null
+      : null;
+  const evilTwinPlayer = state.players.find((p) => p.role === "eviltwin");
+  const twinName =
+    player.role === "eviltwin" && state.evilTwinGoodId
+      ? state.players.find((p) => p.id === state.evilTwinGoodId)?.name ?? null
+      : state.evilTwinGoodId === player.id && evilTwinPlayer
+        ? evilTwinPlayer.name
+        : null;
 
   return {
     playerId: player.id,
@@ -235,6 +248,8 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
     masterName: player.masterId
       ? state.players.find((p) => p.id === player.masterId)?.name ?? null
       : null,
+    grandchildName,
+    twinName,
     slayerAvailable: hasSlayerOnScript && player.alive && !player.slayerUsed,
     canNominate: canNominate(state, player),
     canVote: canVote(state, player),

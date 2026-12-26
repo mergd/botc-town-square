@@ -145,25 +145,27 @@ export function dealRoles(
   const teensy = Boolean(state.settings.teensyville) || count <= 6;
 
   const demon = script.demons.length === 1 ? script.demons[0]! : pickOne(state, script.demons);
-  const minionPool = script.minions.filter(
-    (id) => !(skipOutsiders && id === "baron") && !(teensy && id === "scarletwoman"),
-  );
+  const banned = new Set<RoleId>([
+    ...(teensy ? script.teensyBannedRoles : []),
+    ...(skipOutsiders ? script.skipOutsiderExcludedRoles : []),
+  ]);
+  const minionPool = script.minions.filter((id) => !banned.has(id));
   const minions = shuffle(state, minionPool).slice(0, minionCount);
 
-  const hasBaron = minions.includes("baron");
   let outsiderDelta = 0;
   if (!skipOutsiders) {
-    if (minions.includes("godfather")) {
-      outsiderDelta += DISTRIBUTION[count]!.outsiders < script.outsiders.length ? 1 : -1;
+    for (const role of [...minions, demon]) {
+      const mod = script.outsiderModifiers[role];
+      if (typeof mod === "number") {
+        outsiderDelta += mod;
+      } else if (mod === "pm1") {
+        outsiderDelta += DISTRIBUTION[count]!.outsiders < script.outsiders.length ? 1 : -1;
+      }
     }
-    if (demon === "fanggu") outsiderDelta += 1;
-    if (demon === "vigormortis") outsiderDelta -= 1;
   }
 
-  const dist = adjustedDistribution(count, hasBaron, skipOutsiders, outsiderDelta, script.outsiders.length);
-  const townsfolkPool = skipOutsiders
-    ? script.townsfolk.filter((id) => id !== "librarian")
-    : script.townsfolk;
+  const dist = adjustedDistribution(count, false, skipOutsiders, outsiderDelta, script.outsiders.length);
+  const townsfolkPool = script.townsfolk.filter((id) => !banned.has(id));
   const townsfolk = shuffle(state, townsfolkPool).slice(0, dist.townsfolk);
   const outsiders = skipOutsiders ? [] : shuffle(state, script.outsiders).slice(0, dist.outsiders);
   const bag = shuffle(state, [...townsfolk, ...outsiders, ...minions, demon]);

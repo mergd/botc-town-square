@@ -15,7 +15,10 @@ export function ScriptList({ scriptId }: { scriptId?: ScriptId }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-xs text-kumo-subtle">{script.tagline}</p>
+      <div className="flex flex-col gap-1">
+        <p className="text-xs text-kumo-subtle">{script.tagline}</p>
+        <p className="text-xs font-medium text-kumo-default">{script.gameplayTip}</p>
+      </div>
       {groups.map((group) => (
         <section key={group.type}>
           <h3 className="mb-2 text-xs uppercase tracking-[0.18em] text-kumo-subtle">{group.type}</h3>

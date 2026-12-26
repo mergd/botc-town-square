@@ -491,6 +491,8 @@ export interface PlayerPrivateView {
   poisoned: boolean;
   masterId: string | null;
   masterName: string | null;
+  grandchildName?: string | null;
+  twinName?: string | null;
   slayerAvailable: boolean;
   canNominate: boolean;
   canVote: boolean;

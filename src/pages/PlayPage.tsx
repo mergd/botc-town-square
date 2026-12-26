@@ -443,7 +443,11 @@ export default function PlayPage() {
               <div className="min-w-0 flex-1">
                 <div className="role-card-eyebrow">Your role</div>
                 <div className="role-card-name truncate">{hidden ? "Hidden" : cardRoleName}</div>
-                {(!playerView.you.alive || (!hidden && playerView.you.masterName)) && (
+                {(!playerView.you.alive ||
+                  (!hidden &&
+                    (playerView.you.masterName ||
+                      playerView.you.grandchildName ||
+                      playerView.you.twinName))) && (
                   <div className="mt-1 flex flex-wrap gap-1">
                     {!playerView.you.alive && (
                       <Badge variant="neutral">
@@ -452,6 +456,12 @@ export default function PlayPage() {
                     )}
                     {!hidden && playerView.you.masterName && (
                       <Badge variant="info">Master: {playerView.you.masterName}</Badge>
+                    )}
+                    {!hidden && playerView.you.grandchildName && (
+                      <Badge variant="info">Grandchild: {playerView.you.grandchildName}</Badge>
+                    )}
+                    {!hidden && playerView.you.twinName && (
+                      <Badge variant="error">Twin: {playerView.you.twinName}</Badge>
                     )}
                   </div>
                 )}

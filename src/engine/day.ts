@@ -485,12 +485,14 @@ function maybeScarletWoman(state: GameState): void {
   if (!demonDead) return;
   const aliveWhenDemonDied = livingCount(state) + 1;
   if (aliveWhenDemonDied < 5) return;
-  const sw = state.players.find((p) => p.alive && p.role === "scarletwoman" && !p.poisoned);
+  const sw = state.players.find((p) => p.alive && p.role === "scarletwoman" && !p.poisoned && !p.drunk);
   if (!sw) return;
-  sw.role = "imp";
-  sw.believedRole = "imp";
+  const deadDemon = state.players.find((p) => ROLES[p.role].type === "demon");
+  const nextDemonRole = deadDemon?.role ?? "imp";
+  sw.role = nextDemonRole;
+  sw.believedRole = nextDemonRole;
   state.pendingScarletWoman = true;
-  addJournal(state, sw.id, "Scarlet Woman: the Demon died. You are now the Imp.");
+  addJournal(state, sw.id, `Scarlet Woman: the Demon died. You are now the ${ROLES[nextDemonRole].name}.`);
 }
 
 function beginNightAfterDay(state: GameState): void {
