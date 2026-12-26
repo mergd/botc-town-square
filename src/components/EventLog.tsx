@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   Crosshair,
   Crown,
@@ -54,15 +55,57 @@ export function EventLog({
   entries,
   maxHeightClass = "log-scroll",
   seats = [],
+  variant = "card",
 }: {
   entries: PublicLogEntry[];
   seats?: { name: string; seat?: number | null }[];
   maxHeightClass?: string;
+  variant?: "card" | "stream";
 }) {
-  const ordered = [...entries].reverse();
-  if (ordered.length === 0) {
-    return <p className="text-sm text-kumo-subtle">No events yet.</p>;
+  const listRef = useRef<HTMLOListElement | null>(null);
+
+  useEffect(() => {
+    if (variant !== "stream") return;
+    const el = listRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [entries.length, variant]);
+
+  if (entries.length === 0) {
+    return (
+      <p className={variant === "stream" ? "tv-chat-empty" : "text-sm text-kumo-subtle"}>
+        Waiting for town events…
+      </p>
+    );
   }
+
+  if (variant === "stream") {
+    const lastIdx = entries.length - 1;
+    return (
+      <ol ref={listRef} className="tv-chat-list">
+        {entries.map((entry, idx) => {
+          const kind = inferKind(entry);
+          const age = lastIdx - idx;
+          return (
+            <li
+              key={entry.id}
+              className={`tv-chat-msg is-${kind} ${age === 0 ? "is-latest" : age > 5 ? "is-older" : ""}`}
+            >
+              <span className="tv-chat-badge">{phaseChip(entry)}</span>
+              <span className="tv-chat-icon">
+                <LogIcon kind={kind} text={entry.text} />
+              </span>
+              <span className="tv-chat-text">
+                <ColoredText text={entry.text} seats={seats} />
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    );
+  }
+
+  const ordered = [...entries].reverse();
   return (
     <ol className={`event-log ${maxHeightClass}`}>
       {ordered.map((entry, idx) => {

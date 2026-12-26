@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
+  BookOpen,
   CornersIn,
   CornersOut,
   Crosshair,
@@ -9,6 +10,7 @@ import {
   Robot,
   SpeakerHigh,
   SpeakerSlash,
+  X,
 } from "@phosphor-icons/react";
 import { Badge, Button, ClipboardText, Collapsible, LayerCard, Text } from "@fldr/ui";
 import { EventLog } from "@/components/EventLog";
@@ -18,7 +20,7 @@ import { LobbySeatList } from "@/components/LobbySeatList";
 import { PhaseDial } from "@/components/PhaseDial";
 import { ReadyStatus } from "@/components/ReadyStatus";
 import { RoleToken } from "@/components/RoleToken";
-import { ScriptSheet } from "@/components/ScriptSheet";
+import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { ActionToast } from "@/components/ActionToast";
 import { TownSquare } from "@/components/TownSquare";
 import { getScript } from "@/engine/scripts";
@@ -42,7 +44,7 @@ export default function HostRoomPage() {
   const [error, setError] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(() => loadSoundEnabled());
   const [fullscreen, setFullscreen] = useState(false);
-  const [hostPanelOverride, setHostPanelOverride] = useState<boolean | null>(null);
+  const [drawerOverride, setDrawerOverride] = useState<"none" | "host" | "script" | null>(null);
 
   useEffect(() => {
     setHostToken(loadHost(code)?.hostToken ?? null);
@@ -104,9 +106,11 @@ export default function HostRoomPage() {
   );
   const hasMobileHost = Boolean(designatedHostId);
   useEffect(() => {
-    setHostPanelOverride(null);
+    setDrawerOverride(null);
   }, [hasMobileHost]);
-  const showHostControls = hostPanelOverride ?? !hasMobileHost;
+  const activeDrawer: "none" | "host" | "script" = drawerOverride ?? (hasMobileHost ? "none" : "host");
+  const toggleDrawer = (target: "host" | "script") =>
+    setDrawerOverride(activeDrawer === target ? "none" : target);
 
   const patchLobby = async (patch: {
     name?: string | null;
@@ -174,44 +178,82 @@ export default function HostRoomPage() {
     );
   }
 
+  const isInGame = Boolean(hostView && hostView.phase !== "lobby");
+  const scriptName = getScript(hostView?.settings.scriptId ?? lobby?.settings.scriptId).name;
+
   return (
     <main
-      className="page-shell page-shell-host flex min-h-dvh flex-col gap-2 sm:gap-3"
+      className={`page-shell ${isInGame ? "page-shell-tv" : "page-shell-host"} flex min-h-dvh flex-col gap-2 sm:gap-3`}
       data-phase={hostView?.phase ?? lobby?.phase ?? "lobby"}
     >
-      <header className="flex flex-wrap items-end justify-between gap-2 sm:gap-3">
-        <div>
-          <Text variant="secondary">{lobby?.name || "Town Square"}</Text>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+      <header className={isInGame ? "tv-hud" : "flex flex-wrap items-end justify-between gap-2 sm:gap-3"}>
+        <div className="min-w-0">
+          {!isInGame && <Text variant="secondary">{lobby?.name || "Town Square"}</Text>}
+          <div className="flex flex-wrap items-baseline gap-2.5 sm:gap-3">
             <h1 className="host-room-code text-2xl font-semibold tracking-tight sm:text-4xl">{code}</h1>
-            <Badge variant="info">{hostView ? phaseName(hostView) : (lobby?.phase ?? "lobby")}</Badge>
-            <Badge variant="neutral">{getScript(hostView?.settings.scriptId ?? lobby?.settings.scriptId).name}</Badge>
-            {designatedHostName && (
-              <Badge variant="neutral">
-                <Crown size={12} weight="fill" aria-hidden />
-                Mobile host: {designatedHostName}
-              </Badge>
+            {isInGame ? (
+              <span className="tv-hud-meta">
+                {lobby?.name && (
+                  <>
+                    <span>{lobby.name}</span>
+                    <span className="tv-hud-dot" aria-hidden>·</span>
+                  </>
+                )}
+                <span>{scriptName}</span>
+                {designatedHostName && (
+                  <>
+                    <span className="tv-hud-dot" aria-hidden>·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Crown size={12} weight="fill" aria-hidden />
+                      {designatedHostName}
+                    </span>
+                  </>
+                )}
+              </span>
+            ) : (
+              <>
+                <Badge variant="info">{hostView ? phaseName(hostView) : (lobby?.phase ?? "lobby")}</Badge>
+                <Badge variant="neutral">{scriptName}</Badge>
+                {designatedHostName && (
+                  <Badge variant="neutral">
+                    <Crown size={12} weight="fill" aria-hidden />
+                    Host: {designatedHostName}
+                  </Badge>
+                )}
+              </>
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-end gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           {hostView && hostView.timer.kind !== "none" && (
-            <div className="text-right">
-              <div className="text-xs capitalize text-kumo-subtle sm:text-sm">{hostView.timer.kind}</div>
-              <div className="timer-xl">{formatMs(remainingMs)}</div>
+            <div className="tv-hud-timer">
+              <span className="tv-hud-timer-kind">{hostView.timer.kind}</span>
+              <span className="tv-hud-timer-val">{formatMs(remainingMs)}</span>
             </div>
           )}
-          {hostView && hostView.phase !== "lobby" && (
-            <Button
-              className="mobile-header-btn"
-              variant={showHostControls ? "primary" : "secondary"}
-              size="sm"
-              aria-pressed={showHostControls}
-              onClick={() => setHostPanelOverride(!showHostControls)}
-            >
-              <Crown size={18} weight={showHostControls ? "fill" : "regular"} aria-hidden />
-              Host
-            </Button>
+          {isInGame && (
+            <>
+              <Button
+                className="mobile-header-btn"
+                variant={activeDrawer === "script" ? "primary" : "secondary"}
+                size="sm"
+                aria-pressed={activeDrawer === "script"}
+                onClick={() => toggleDrawer("script")}
+              >
+                <BookOpen size={17} aria-hidden />
+                Script
+              </Button>
+              <Button
+                className="mobile-header-btn"
+                variant={activeDrawer === "host" ? "primary" : "secondary"}
+                size="sm"
+                aria-pressed={activeDrawer === "host"}
+                onClick={() => toggleDrawer("host")}
+              >
+                <Crown size={17} weight={activeDrawer === "host" ? "fill" : "regular"} aria-hidden />
+                Host
+              </Button>
+            </>
           )}
           <Button
             className="mobile-header-btn"
@@ -220,8 +262,8 @@ export default function HostRoomPage() {
             aria-pressed={soundOn}
             onClick={toggleSound}
           >
-            {soundOn ? <SpeakerHigh size={18} /> : <SpeakerSlash size={18} />}
-            {soundOn ? "Sound on" : "Sound off"}
+            {soundOn ? <SpeakerHigh size={17} /> : <SpeakerSlash size={17} />}
+            {soundOn ? "Sound" : "Muted"}
           </Button>
           {typeof document !== "undefined" && document.fullscreenEnabled && (
             <Button
@@ -231,8 +273,8 @@ export default function HostRoomPage() {
               aria-pressed={fullscreen}
               onClick={toggleFullscreen}
             >
-              {fullscreen ? <CornersIn size={18} /> : <CornersOut size={18} />}
-              {fullscreen ? "Exit TV" : "TV fullscreen"}
+              {fullscreen ? <CornersIn size={17} /> : <CornersOut size={17} />}
+              {fullscreen ? "Exit" : "TV"}
             </Button>
           )}
         </div>
@@ -354,7 +396,8 @@ export default function HostRoomPage() {
           hostToken={hostToken}
           view={hostView}
           designatedHostId={designatedHostId}
-          showHostControls={showHostControls}
+          activeDrawer={activeDrawer}
+          onCloseDrawer={() => setDrawerOverride("none")}
           onSetDesignatedHost={(playerId) => patchLobby({ designatedHostId: playerId })}
           onPayload={applyPayload}
           onError={fail}
@@ -371,7 +414,8 @@ function HostGame({
   hostToken,
   view,
   designatedHostId,
-  showHostControls,
+  activeDrawer,
+  onCloseDrawer,
   onSetDesignatedHost,
   onPayload,
   onError,
@@ -380,7 +424,8 @@ function HostGame({
   hostToken: string;
   view: HostView;
   designatedHostId: string | null;
-  showHostControls: boolean;
+  activeDrawer: "none" | "host" | "script";
+  onCloseDrawer: () => void;
   onSetDesignatedHost: (playerId: string | null) => Promise<void>;
   onPayload: (payload: RoomPayload) => void;
   onError: (error: unknown) => void;
@@ -392,11 +437,12 @@ function HostGame({
     });
 
   return (
-    <div className="host-game-grid">
+    <div className="tv-stage-layout">
       <ActionToast announcement={view.lastAnnouncement} seats={view.seats} />
-      <section className="host-stage-card rounded-3xl border border-kumo-line bg-kumo-base p-3 sm:p-4">
+
+      <section className="tv-center-stage">
         {view.phase === "gameover" ? (
-          <div className="mb-3">
+          <div className="tv-gameover-wrap">
             <GameOverBanner
               winner={view.winner}
               winReason={view.winReason}
@@ -410,7 +456,7 @@ function HostGame({
             />
           </div>
         ) : (
-          <div className="mb-3 text-center">
+          <div className="tv-phase-head">
             <PhaseDial
               phase={view.phase}
               nightNumber={view.nightNumber}
@@ -419,7 +465,7 @@ function HostGame({
               size="lg"
             />
             {view.phase === "dawn" && view.dawnMessage && (
-              <div className="mt-1.5 text-xl font-semibold sm:text-2xl">
+              <div className="tv-callout">
                 <ColoredText text={view.dawnMessage} seats={view.seats} />
               </div>
             )}
@@ -434,116 +480,139 @@ function HostGame({
               </div>
             )}
             {view.currentNomination && (
-              <div className="mt-1.5 text-xl font-semibold sm:text-2xl">
+              <div className="tv-callout">
                 <ColoredText text={view.currentNomination.nominatorName} seats={view.seats} /> nominates{" "}
                 <ColoredText text={view.currentNomination.nomineeName} seats={view.seats} />
-                <div className="text-base text-kumo-subtle sm:text-lg">
+                <div className="tv-callout-sub">
                   {view.currentNomination.yesCount} yes · {view.currentNomination.noCount} no · need {view.voteThreshold}
                 </div>
               </div>
             )}
             {view.onBlock && !view.currentNomination && (
-              <div className="mt-1.5 text-lg sm:text-xl">On the block: <ColoredText text={view.onBlock.name} seats={view.seats} /> ({view.onBlock.votes})</div>
+              <div className="tv-callout-sub">
+                On the block: <ColoredText text={view.onBlock.name} seats={view.seats} /> ({view.onBlock.votes} votes)
+              </div>
             )}
             {(view.phase === "discussion" || (view.phase === "nominations" && !view.currentNomination)) &&
               view.skipCount > 0 && (
-                <div className="mt-1 text-sm text-kumo-subtle">
-                  {view.skipCount} / {view.skipThreshold} players ready to{" "}
+                <div className="tv-callout-sub">
+                  {view.skipCount} / {view.skipThreshold} ready to{" "}
                   {view.phase === "discussion" ? "start nominations" : "end day"}
                 </div>
               )}
             {view.executionMessage && view.phase !== "night" && view.phase !== "dawn" && (
-              <div className="mt-1.5 text-xl font-semibold sm:text-2xl">
+              <div className="tv-callout">
                 <ColoredText text={view.executionMessage} seats={view.seats} />
               </div>
             )}
           </div>
         )}
+
         {view.phase === "night" && <ReadyStatus seats={view.seats} round={view.nightRound} showNames={false} />}
-        <TownSquare
-          seats={view.seats}
-          highlightId={view.currentNomination?.nomineeId ?? view.lastSlayerShot?.targetId}
-        />
+
+        <div className="tv-table-stage">
+          <TownSquare
+            seats={view.seats}
+            highlightId={view.currentNomination?.nomineeId ?? view.lastSlayerShot?.targetId}
+          />
+        </div>
       </section>
-      <aside className="flex flex-col gap-3">
-        {showHostControls && (
-          <LayerCard>
-            <LayerCard.Secondary>Host controls</LayerCard.Secondary>
-            <LayerCard.Primary>
-              <HostGameControls view={view} onAction={act} />
-            </LayerCard.Primary>
-          </LayerCard>
-        )}
-        <LayerCard>
-          <LayerCard.Secondary>Town log · {view.publicLog.length}</LayerCard.Secondary>
-          <LayerCard.Primary>
-            <EventLog entries={view.publicLog} seats={view.seats} />
-          </LayerCard.Primary>
-        </LayerCard>
-        {view.nominationsToday.length > 0 && view.phase !== "night" && view.phase !== "gameover" && (
-          <Collapsible.Root defaultOpen>
-            <Collapsible.DefaultTrigger>Today's votes ({view.nominationsToday.length})</Collapsible.DefaultTrigger>
-            <Collapsible.DefaultPanel>
-              <div className="flex flex-col gap-1 text-sm">
+
+      <aside className="tv-chat-rail" aria-label="Town activity feed">
+        {view.grimoire ? (
+          <div className="tv-grimoire-feed">
+            <div className="tv-chat-head">
+              <span className="tv-chat-title">Grimoire Reveal</span>
+            </div>
+            <div className="tv-grimoire-rows">
+              {view.grimoire.map((seat, index) => (
+                <div key={seat.playerId} className="tv-grimoire-row">
+                  <span className="truncate font-semibold" style={{ color: seatColor(seat.seat ?? index).fg }}>
+                    {seat.name}
+                    {!seat.alive ? " †" : ""}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2 text-xs">
+                    <RoleToken role={seat.role} size="sm" />
+                    <span className="text-kumo-subtle">
+                      <strong className="text-kumo-default">{seat.roleName}</strong>
+                      {seat.isDrunk ? ` (saw ${seat.believedRoleName})` : ""}
+                      {seat.isRedHerring ? " · RH" : ""}
+                      {seat.poisoned ? " · Psn" : ""}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="tv-chat-head">
+              <span className="tv-live-dot" aria-hidden />
+              <span className="tv-chat-title">Town Feed</span>
+              <span className="tv-chat-count">{view.publicLog.length}</span>
+            </div>
+            {view.nominationsToday.length > 0 && view.phase !== "night" && (
+              <div className="tv-votes-strip">
                 {view.nominationsToday.map((rec, i) => (
-                  <div key={`${rec.nominatorName}-${rec.nomineeName}-${i}`} className="flex items-center justify-between gap-2">
+                  <div key={`${rec.nominatorName}-${rec.nomineeName}-${i}`} className="tv-vote-pill">
                     <span className="truncate">
                       {rec.nominatorName} → {rec.nomineeName}
                     </span>
                     <span className="shrink-0 text-kumo-subtle">
                       {rec.tally}/{rec.threshold}
-                      {rec.tied ? " (tied)" : rec.onBlock ? " (block)" : ""}
+                      {rec.tied ? " tied" : rec.onBlock ? " block" : ""}
                     </span>
                   </div>
                 ))}
               </div>
-            </Collapsible.DefaultPanel>
-          </Collapsible.Root>
+            )}
+            <div className="tv-chat-body">
+              <EventLog entries={view.publicLog} seats={view.seats} variant="stream" />
+            </div>
+          </>
         )}
-        {view.grimoire && (
-          <Collapsible.Root defaultOpen>
-            <Collapsible.DefaultTrigger>Grimoire</Collapsible.DefaultTrigger>
-            <Collapsible.DefaultPanel>
-              <div className="flex flex-col gap-2">
-                {view.grimoire.map((seat, index) => (
-                  <div key={seat.playerId} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="truncate font-medium" style={{ color: seatColor(seat.seat ?? index).fg }}>
-                      {seat.name}
-                      {!seat.alive ? " †" : ""}
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2">
-                      <RoleToken role={seat.role} size="sm" />
-                      <span>
-                        {seat.roleName}
-                        {seat.isDrunk ? ` (saw ${seat.believedRoleName})` : ""}
-                        {seat.isRedHerring ? " · Red Herring" : ""}
-                        {seat.poisoned ? " · Poisoned" : ""}
-                      </span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </Collapsible.DefaultPanel>
-          </Collapsible.Root>
-        )}
-        {showHostControls && (
-          <Collapsible.Root>
-            <Collapsible.DefaultTrigger>Players &amp; player host</Collapsible.DefaultTrigger>
-            <Collapsible.DefaultPanel>
-              <p className="mb-2 text-xs text-kumo-subtle">
-                Select the crown to let a player run host controls from their device (without seeing secret roles).
-              </p>
-              <HostPlayerManager
-                seats={view.seats}
-                designatedHostId={designatedHostId}
-                onRename={(playerId, name) => act({ type: "renamePlayer", playerId, name })}
-                onSetDesignatedHost={onSetDesignatedHost}
-              />
-            </Collapsible.DefaultPanel>
-          </Collapsible.Root>
-        )}
-        <ScriptSheet />
       </aside>
+
+      {activeDrawer !== "none" && (
+        <div className="tv-drawer" role="dialog" aria-label={activeDrawer === "host" ? "Host controls" : "Script"}>
+          <div className="tv-drawer-head">
+            <span className="tv-drawer-title">
+              {activeDrawer === "host" ? "Host controls" : getScript(view.settings.scriptId).name}
+            </span>
+            <button
+              type="button"
+              className="slayer-panel-close"
+              aria-label="Close panel"
+              onClick={onCloseDrawer}
+            >
+              <X size={16} />
+            </button>
+          </div>
+          <div className="tv-drawer-body">
+            {activeDrawer === "host" ? (
+              <div className="flex flex-col gap-4">
+                <HostGameControls view={view} onAction={act} />
+                <Collapsible.Root>
+                  <Collapsible.DefaultTrigger>Players &amp; player host</Collapsible.DefaultTrigger>
+                  <Collapsible.DefaultPanel>
+                    <p className="mb-2 text-xs text-kumo-subtle">
+                      Select the crown to let a player run host controls from their device (without seeing secret roles).
+                    </p>
+                    <HostPlayerManager
+                      seats={view.seats}
+                      designatedHostId={designatedHostId}
+                      onRename={(playerId, name) => act({ type: "renamePlayer", playerId, name })}
+                      onSetDesignatedHost={onSetDesignatedHost}
+                    />
+                  </Collapsible.DefaultPanel>
+                </Collapsible.Root>
+              </div>
+            ) : (
+              <ScriptList scriptId={view.settings.scriptId} />
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
