@@ -786,7 +786,7 @@ export default function PlayPage() {
               />
             )}
 
-            {playerView.you.canUseSlayer && !hidden && (
+            {playerView.you.canUseSlayer && (
               <SlayerPanel
                 seats={playerView.seats.filter((seat) => seat.alive)}
                 onShoot={(targetId) => void act({ type: "slayerShot", targetId }).catch(() => undefined)}
@@ -1028,7 +1028,8 @@ function NightPanel({
     prompt.infoLines.length === 0 ||
     prompt.body.trim() !== prompt.infoLines.join(" ").trim();
   const maskToken = hidden || prompt.kind === "sleep";
-  const concealNight = hidden && prompt.kind !== "sleep";
+  // Night actions are always shown; hiding only masks the role token.
+  const concealNight = false as boolean;
 
   return (
     <LayerCard>
