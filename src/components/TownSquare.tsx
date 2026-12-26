@@ -4,6 +4,12 @@ import { RoleToken } from "@/components/RoleToken";
 import { seatColor } from "@/lib/playerColor";
 import type { PublicSeat } from "@/engine/types";
 
+function tableSizeTier(count: number): "sm" | "md" | "lg" {
+  if (count <= 7) return "sm";
+  if (count <= 11) return "md";
+  return "lg";
+}
+
 export function TownSquare({
   seats,
   highlightId,
@@ -15,9 +21,11 @@ export function TownSquare({
 }) {
   const count = Math.max(seats.length, 1);
   const alive = seats.filter((s) => s.alive).length;
+  const tier = tableSizeTier(seats.length);
+
   return (
-    <div className="seat-ring is-compact">
-      <div className="seat-table">
+    <div className={`seat-ring is-compact is-size-${tier}`}>
+      <div className={`seat-table is-size-${tier}`}>
         <div className="seat-table-center">
           {center ?? (
             <>
@@ -29,8 +37,8 @@ export function TownSquare({
       </div>
       {seats.map((seat, index) => {
         const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
-        const left = `calc(50% + ${Math.cos(angle).toFixed(4)} * (50% - var(--seat-width) / 2))`;
-        const top = `calc(50% + ${Math.sin(angle).toFixed(4)} * (50% - var(--seat-height) / 2))`;
+        const left = `calc(50% + ${Math.cos(angle).toFixed(4)} * var(--orbit-r))`;
+        const top = `calc(50% + ${Math.sin(angle).toFixed(4)} * var(--orbit-r))`;
         const color = seatColor(seat.seat ?? index);
         const onBlock = seat.isOnBlock || highlightId === seat.id;
         return (

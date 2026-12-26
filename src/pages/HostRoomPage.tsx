@@ -12,7 +12,7 @@ import {
 import { Badge, Button, ClipboardText, Collapsible, LayerCard, Text } from "@fldr/ui";
 import { EventLog } from "@/components/EventLog";
 import { GameOverBanner } from "@/components/GameOverBanner";
-import { HostGameControls, HostPlayerManager, HostSettingsForm } from "@/components/HostControls";
+import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
 import { LobbySeatList } from "@/components/LobbySeatList";
 import { ReadyStatus } from "@/components/ReadyStatus";
 import { RoleToken } from "@/components/RoleToken";
@@ -100,6 +100,7 @@ export default function HostRoomPage() {
   );
 
   const patchLobby = async (patch: {
+    name?: string | null;
     settings?: Partial<NonNullable<typeof lobby>["settings"]>;
     kickId?: string;
     rename?: { playerId: string; name: string };
@@ -108,6 +109,10 @@ export default function HostRoomPage() {
     if (!hostToken || !lobby) return;
     const previous = lobby;
     let nextLobby = lobby;
+    if ("name" in patch) {
+      const trimmed = (patch.name ?? "").trim().slice(0, 32);
+      nextLobby = { ...nextLobby, name: trimmed || null };
+    }
     if (patch.kickId) {
       nextLobby = {
         ...nextLobby,
@@ -165,9 +170,9 @@ export default function HostRoomPage() {
     >
       <header className="flex flex-wrap items-end justify-between gap-2 sm:gap-3">
         <div>
-          <Text variant="secondary">Town Square</Text>
+          <Text variant="secondary">{lobby?.name || "Town Square"}</Text>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">{code}</h1>
+            <h1 className="host-room-code text-2xl font-semibold tracking-tight sm:text-4xl">{code}</h1>
             <Badge variant="info">{hostView ? phaseName(hostView) : (lobby?.phase ?? "lobby")}</Badge>
             {designatedHostName && (
               <Badge variant="neutral">
@@ -230,6 +235,12 @@ export default function HostRoomPage() {
               {qr && <img src={qr} alt="Join QR code" className="qr-box" />}
               <ClipboardText text={code} />
               <div className="mt-2 break-all text-xs text-kumo-subtle sm:text-sm">{joinUrl}</div>
+              <div className="mt-4">
+                <LobbyNameForm
+                  value={lobby.name}
+                  onSave={(name) => patchLobby({ name }).then(() => undefined, () => undefined)}
+                />
+              </div>
             </LayerCard.Primary>
           </LayerCard>
           <LayerCard>
@@ -348,7 +359,7 @@ function HostGame({
                 <img src="/ui/moon-night.webp" alt="" className="phase-emblem" aria-hidden="true" />
               )}
               {view.phase === "dawn" && (
-                <img src="/ui/dawn-sun.webp" alt="" className="phase-emblem" aria-hidden="true" />
+                <img src="/ui/dawn-sun.svg" alt="" className="phase-emblem" aria-hidden="true" />
               )}
               <div className="phase-banner">{phaseLabel}</div>
             </div>

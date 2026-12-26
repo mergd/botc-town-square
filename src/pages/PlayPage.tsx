@@ -15,7 +15,7 @@ import {
 } from "@phosphor-icons/react";
 import { Badge, Button, Collapsible, LayerCard, Text } from "@fldr/ui";
 import { GameOverBanner } from "@/components/GameOverBanner";
-import { HostGameControls, HostPlayerManager, HostSettingsForm } from "@/components/HostControls";
+import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
 import { LobbySeatList } from "@/components/LobbySeatList";
 import { ReadyButton } from "@/components/ReadyButton";
 import { ReadyStatus } from "@/components/ReadyStatus";
@@ -87,6 +87,7 @@ export default function PlayPage() {
   const canStart = lobbySeats.length >= 5 && lobbySeats.length <= 15;
 
   const patchLobby = async (patch: {
+    name?: string | null;
     settings?: Partial<NonNullable<typeof lobby>["settings"]>;
     kickId?: string;
     rename?: { playerId: string; name: string };
@@ -95,6 +96,10 @@ export default function PlayPage() {
     if (!playerAuth || !lobby) return;
     const previous = lobby;
     let nextLobby = lobby;
+    if ("name" in patch) {
+      const trimmed = (patch.name ?? "").trim().slice(0, 32);
+      nextLobby = { ...nextLobby, name: trimmed || null };
+    }
     if (patch.kickId) {
       nextLobby = {
         ...nextLobby,
@@ -264,7 +269,7 @@ export default function PlayPage() {
     >
       <header className="flex items-center justify-between gap-3 py-1">
         <div className="min-w-0">
-          <Text variant="secondary">{code}</Text>
+          <Text variant="secondary">{lobby?.name ? `${lobby.name} · ${code}` : code}</Text>
           <div className="flex items-center gap-1.5">
             <span
               className="truncate font-semibold"
@@ -298,6 +303,12 @@ export default function PlayPage() {
                   <p className="mb-2 text-sm text-kumo-subtle">
                     You have mobile host controls. Reorder seats, adjust settings, and start when ready.
                   </p>
+                  <div className="mb-3">
+                    <LobbyNameForm
+                      value={lobby.name}
+                      onSave={(name) => patchLobby({ name }).then(() => undefined, () => undefined)}
+                    />
+                  </div>
                   <LobbySeatList
                     seats={lobbySeats}
                     designatedHostId={lobby.designatedHostId ?? null}
@@ -596,7 +607,7 @@ export default function PlayPage() {
 
             {playerView.phase === "dawn" && (
               <div className="dawn-banner" role="status">
-                <img src="/ui/dawn-sun.webp" alt="" className="phase-emblem" aria-hidden="true" />
+                <img src="/ui/dawn-sun.svg" alt="" className="phase-emblem" aria-hidden="true" />
                 <span>Night complete — look up</span>
               </div>
             )}

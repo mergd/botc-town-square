@@ -1544,44 +1544,93 @@ body {
   color: #1c0a00;
 }
 
-/* Compact Town Square table with cobblestone & brass art */
+/* Lobby nickname form */
+.lobby-name-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.host-room-code {
+  font-family: var(--font-display);
+  letter-spacing: 0.1em;
+}
+
+/* Compact Town Square table — true 1:1 circular orbit + 3 medieval table sizes */
 .seat-ring.is-compact {
   --seat-width: 58px;
-  --seat-height: 58px;
-  width: min(100%, 306px);
-  height: min(76vw, 276px);
-  margin: 0 auto;
+  --orbit-r: 40.5%;
+  position: relative;
+  width: min(100%, 296px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 2px auto;
+}
+
+.seat-ring.is-compact.is-size-sm {
+  --orbit-r: 39.5%;
+}
+
+.seat-ring.is-compact.is-size-lg {
+  --seat-width: 50px;
+  --orbit-r: 42.5%;
 }
 
 .seat-ring.is-compact .seat-table {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 68%;
-  height: 68%;
+  width: 60%;
+  height: 60%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 1.5px solid var(--gold-line);
-  background:
-    radial-gradient(circle at center, rgba(12, 14, 19, 0.72) 0%, rgba(12, 14, 19, 0.45) 48%, rgba(12, 14, 19, 0.25) 100%),
-    url("/ui/town-square-table.webp") center / cover no-repeat;
+  border: 1.5px solid rgba(185, 147, 82, 0.42);
+  background-color: #0e1015;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   box-shadow:
-    inset 0 0 26px rgba(0, 0, 0, 0.65),
-    0 8px 26px rgba(0, 0, 0, 0.45);
+    inset 0 0 28px rgba(0, 0, 0, 0.72),
+    0 10px 30px rgba(0, 0, 0, 0.6);
   display: grid;
   place-items: center;
+}
+
+.seat-ring.is-compact .seat-table.is-size-sm {
+  width: 58%;
+  height: 58%;
+  background-image:
+    radial-gradient(circle at center, rgba(10, 11, 14, 0.62) 0%, rgba(10, 11, 14, 0.22) 55%, rgba(10, 11, 14, 0.1) 100%),
+    url("/ui/table-sm.webp");
+}
+
+.seat-ring.is-compact .seat-table.is-size-md {
+  width: 60%;
+  height: 60%;
+  background-image:
+    radial-gradient(circle at center, rgba(10, 11, 14, 0.64) 0%, rgba(10, 11, 14, 0.24) 55%, rgba(10, 11, 14, 0.12) 100%),
+    url("/ui/table-md.webp");
+}
+
+.seat-ring.is-compact .seat-table.is-size-lg {
+  width: 64%;
+  height: 64%;
+  background-image:
+    radial-gradient(circle at center, rgba(10, 11, 14, 0.68) 0%, rgba(10, 11, 14, 0.26) 55%, rgba(10, 11, 14, 0.14) 100%),
+    url("/ui/table-lg.webp");
 }
 
 .seat-table-center {
   display: flex;
   flex-direction: column;
   align-items: center;
-  line-height: 1.1;
+  line-height: 1.08;
   text-align: center;
-  color: rgba(236, 232, 224, 0.78);
+  color: rgba(232, 224, 210, 0.76);
   font-size: 0.6875rem;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
 }
 
 .seat-table-center strong {
@@ -1597,7 +1646,14 @@ body {
   height: 36px;
   margin: 0 auto 2px;
   font-size: 0.7rem;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
+}
+
+.seat-ring.is-compact.is-size-lg .seat-avatar,
+.seat-ring.is-compact.is-size-lg .role-token-md {
+  width: 30px;
+  height: 30px;
+  font-size: 0.625rem;
 }
 
 .seat-avatar-wrap {
@@ -1667,23 +1723,26 @@ body {
 @media (max-width: 639px) {
   .seat-ring.is-compact {
     --seat-width: 52px;
-    --seat-height: 52px;
-    width: min(100%, 272px);
-    height: min(68vw, 246px);
+    width: min(100%, 276px);
+  }
+  .seat-ring.is-compact.is-size-lg {
+    --seat-width: 46px;
+    width: min(100%, 292px);
   }
   .seat-ring.is-compact .seat-avatar,
   .seat-ring.is-compact .role-token-md {
     width: 34px;
     height: 34px;
   }
+  .seat-ring.is-compact.is-size-lg .seat-avatar,
+  .seat-ring.is-compact.is-size-lg .role-token-md {
+    width: 28px;
+    height: 28px;
+  }
   .seat-ring.is-compact .seat-name {
     font-size: 0.625rem;
-    max-width: 52px;
+    max-width: 54px;
     margin: 0 auto;
-  }
-  .seat-ring.is-compact .seat-table {
-    width: 64%;
-    height: 64%;
   }
   .seat-table-center strong {
     font-size: 1.45rem;
@@ -1693,9 +1752,7 @@ body {
 @media (min-width: 640px) {
   .seat-ring.is-compact {
     --seat-width: 82px;
-    --seat-height: 82px;
-    width: min(100%, 62vmin, 540px);
-    height: min(56vmin, 480px);
+    width: min(100%, 58vmin, 480px);
   }
   .seat-ring.is-compact .seat-avatar,
   .seat-ring.is-compact .role-token-md {
@@ -1703,35 +1760,43 @@ body {
     height: 48px;
     font-size: 0.875rem;
   }
+  .seat-ring.is-compact.is-size-lg .seat-avatar,
+  .seat-ring.is-compact.is-size-lg .role-token-md {
+    width: 40px;
+    height: 40px;
+    font-size: 0.78rem;
+  }
   .seat-ring.is-compact .seat-name {
     font-size: 0.8125rem;
   }
   .page-shell-host .seat-ring.is-compact {
-    --seat-width: 102px;
-    --seat-height: 94px;
-    width: min(100%, 62dvh, 700px);
-    height: min(56dvh, 590px);
+    --seat-width: 100px;
+    width: min(100%, 58dvh, 620px);
   }
 }
 
 @media (min-width: 1440px) {
   .page-shell-host .seat-ring.is-compact {
-    --seat-width: 120px;
-    --seat-height: 106px;
-    width: min(100%, 68dvh, 820px);
-    height: min(60dvh, 660px);
+    --seat-width: 118px;
+    width: min(100%, 64dvh, 720px);
   }
   .page-shell-host .seat-ring.is-compact .seat-avatar,
   .page-shell-host .seat-ring.is-compact .role-token-md {
-    width: 62px;
-    height: 62px;
+    width: 60px;
+    height: 60px;
     font-size: 1.05rem;
+  }
+  .page-shell-host .seat-ring.is-compact.is-size-lg .seat-avatar,
+  .page-shell-host .seat-ring.is-compact.is-size-lg .role-token-md {
+    width: 52px;
+    height: 52px;
+    font-size: 0.9rem;
   }
   .page-shell-host .seat-ring.is-compact .seat-name {
     font-size: 0.95rem;
   }
   .seat-table-center strong {
-    font-size: 2.4rem;
+    font-size: 2.35rem;
   }
 }
 

@@ -12,6 +12,7 @@ export interface SeatRecord {
 
 export interface RoomRecord {
   code: string;
+  name?: string | null;
   hostToken: string;
   designatedHostId?: string | null;
   seats: SeatRecord[];
@@ -31,6 +32,7 @@ export function createRoomRecord(code: string): RoomRecord {
   const now = Date.now();
   return {
     code: code.toUpperCase(),
+    name: null,
     hostToken: makeSecret(),
     designatedHostId: null,
     seats: [],
@@ -98,6 +100,7 @@ export function updateLobby(
   room: RoomRecord,
   auth: HostAuth,
   patch: {
+    name?: string | null;
     settings?: Partial<RoomSettings>;
     order?: string[];
     kickId?: string;
@@ -106,6 +109,10 @@ export function updateLobby(
   },
 ): void {
   requireHost(room, auth);
+  if ("name" in patch) {
+    const trimmed = (patch.name ?? "").trim().slice(0, 32);
+    room.name = trimmed || null;
+  }
   if (patch.rename) {
     renameSeat(room, patch.rename.playerId, patch.rename.name);
   }
@@ -238,6 +245,7 @@ export function viewFor(
 export function lobbySnapshot(room: RoomRecord) {
   return {
     code: room.code,
+    name: room.name ?? null,
     rev: room.rev ?? 0,
     phase: room.game.phase,
     designatedHostId: room.designatedHostId ?? null,

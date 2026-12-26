@@ -10,6 +10,7 @@ export interface LobbySeat {
 
 export interface LobbySnapshot {
   code: string;
+  name: string | null;
   rev: number;
   phase: string;
   designatedHostId: string | null;
@@ -68,6 +69,7 @@ export async function updateLobby(
   code: string,
   auth: AuthInput,
   patch: {
+    name?: string | null;
     settings?: Partial<RoomSettings>;
     order?: string[];
     kickId?: string;

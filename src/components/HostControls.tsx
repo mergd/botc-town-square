@@ -13,7 +13,7 @@ import {
   Sun,
   X,
 } from "@phosphor-icons/react";
-import { Badge, Button, Collapsible, Select, Switch } from "@fldr/ui";
+import { Badge, Button, Collapsible, Input, Select, Switch } from "@fldr/ui";
 import { seatColor } from "@/lib/playerColor";
 import type { ClientAction, PublicView, RoomSettings } from "@/engine/types";
 
@@ -25,6 +25,65 @@ function formatSeconds(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
   const minutes = seconds / 60;
   return Number.isInteger(minutes) ? `${minutes} min` : `${seconds}s`;
+}
+
+export function LobbyNameForm({
+  value,
+  onSave,
+}: {
+  value: string | null;
+  onSave: (name: string | null) => Promise<void> | void;
+}) {
+  const [draft, setDraft] = useState(value ?? "");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setDraft(value ?? "");
+  }, [value]);
+
+  const trimmed = draft.trim().slice(0, 32);
+  const current = (value ?? "").trim();
+  const dirty = trimmed !== current;
+
+  const submit = async () => {
+    if (!dirty || saving) return;
+    setSaving(true);
+    try {
+      await onSave(trimmed || null);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      className="lobby-name-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <div className="min-w-0 flex-1">
+        <Input
+          label="Lobby nickname"
+          value={draft}
+          maxLength={32}
+          placeholder="e.g. Friday Night Bluff"
+          onChange={(e) => setDraft(e.target.value)}
+        />
+      </div>
+      <Button
+        type="submit"
+        className="mobile-action-btn shrink-0"
+        variant={dirty ? "primary" : "secondary"}
+        size="base"
+        loading={saving}
+        disabled={!dirty}
+      >
+        Save
+      </Button>
+    </form>
+  );
 }
 
 export function HostSettingsForm({

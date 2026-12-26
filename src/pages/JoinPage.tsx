@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button, Input, LayerCard } from "@fldr/ui";
-import { joinRoom } from "@/lib/api";
+import { fetchRoom, joinRoom } from "@/lib/api";
 import { loadPlayer, savePlayer } from "@/lib/session";
 
 export default function JoinPage() {
@@ -9,12 +9,26 @@ export default function JoinPage() {
   const roomCode = code.toUpperCase();
   const navigate = useNavigate();
   const [name, setName] = useState(() => loadPlayer(roomCode)?.name ?? "");
+  const [lobbyName, setLobbyName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const saved = loadPlayer(roomCode)?.name;
     if (saved) setName(saved);
+  }, [roomCode]);
+
+  useEffect(() => {
+    if (roomCode.length !== 4) return;
+    let active = true;
+    void fetchRoom(roomCode, {})
+      .then((payload) => {
+        if (active) setLobbyName(payload.lobby?.name ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, [roomCode]);
 
   const join = async () => {
@@ -45,7 +59,7 @@ export default function JoinPage() {
         <img src="/ui/hero-banner.webp" alt="" className="join-hero-img" aria-hidden="true" />
         <div className="join-hero-scrim" aria-hidden="true" />
         <div className="join-hero-content">
-          <p className="join-hero-eyebrow">Joining Town Square</p>
+          <p className="join-hero-eyebrow">{lobbyName ? `Joining ${lobbyName}` : "Joining Town Square"}</p>
           <h1 className="join-hero-code">{roomCode}</h1>
         </div>
       </div>

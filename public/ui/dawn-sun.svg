@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" fill="#0d0f14"/>
+  <circle cx="64" cy="64" r="54" fill="none" stroke="#b99352" stroke-width="1.5" opacity="0.65"/>
+  <circle cx="64" cy="64" r="46" fill="none" stroke="#b99352" stroke-width="1" stroke-dasharray="2 5" opacity="0.5"/>
+  <g stroke="#d4a853" stroke-linecap="round" opacity="0.8">
+    <line x1="64" y1="16" x2="64" y2="30" stroke-width="1.5"/>
+    <line x1="34" y1="28" x2="43" y2="39" stroke-width="1.2"/>
+    <line x1="94" y1="28" x2="85" y2="39" stroke-width="1.2"/>
+    <line x1="20" y1="54" x2="33" y2="57" stroke-width="1.2"/>
+    <line x1="108" y1="54" x2="95" y2="57" stroke-width="1.2"/>
+  </g>
+  <path d="M 32 76 A 32 32 0 0 1 96 76" fill="rgba(212,168,83,0.14)" stroke="#e4c27a" stroke-width="2"/>
+  <path d="M 44 76 A 20 20 0 0 1 84 76" fill="none" stroke="#b99352" stroke-width="1.2" opacity="0.7"/>
+  <line x1="16" y1="76" x2="112" y2="76" stroke="#d4a853" stroke-width="1.75"/>
+  <line x1="28" y1="86" x2="100" y2="86" stroke="#8a7248" stroke-width="1" opacity="0.55"/>
+  <line x1="42" y1="95" x2="86" y2="95" stroke="#8a7248" stroke-width="1" opacity="0.35"/>
+</svg>
