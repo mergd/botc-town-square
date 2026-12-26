@@ -115,29 +115,35 @@ describe("skipOutsiders option", () => {
 });
 
 describe("player skip phase", () => {
-  it("advances discussion to nominations and nominations to execution once majority skips", () => {
+  it("advances discussion to nominations and nominations to execution once 2/3 of living players skip", () => {
     const { room, tokens } = seatedRoom(5);
     startRoom(room, room.hostToken);
     advanceThroughNight(room);
     act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
     expect(room.game.phase).toBe("discussion");
 
-    // 5 living -> threshold is 3
+    const discussionView = viewFor(room, { playerToken: tokens[0]!.token }) as PlayerView;
+    // 5 living -> ceil(2/3 * 5) = 4
+    expect(discussionView.skipThreshold).toBe(4);
+
     act(room, { playerToken: tokens[0]!.token }, { type: "skipPhase" });
     act(room, { playerToken: tokens[1]!.token }, { type: "skipPhase" });
+    act(room, { playerToken: tokens[2]!.token }, { type: "skipPhase" });
     expect(room.game.phase).toBe("discussion");
     // Toggle off and back on
-    act(room, { playerToken: tokens[1]!.token }, { type: "skipPhase" });
-    expect((viewFor(room, { playerToken: tokens[1]!.token }) as PlayerView).skipCount).toBe(1);
-    act(room, { playerToken: tokens[1]!.token }, { type: "skipPhase" });
     act(room, { playerToken: tokens[2]!.token }, { type: "skipPhase" });
+    expect((viewFor(room, { playerToken: tokens[2]!.token }) as PlayerView).skipCount).toBe(2);
+    act(room, { playerToken: tokens[2]!.token }, { type: "skipPhase" });
+    expect(room.game.phase).toBe("discussion");
+    act(room, { playerToken: tokens[3]!.token }, { type: "skipPhase" });
     expect(room.game.phase).toBe("nominations");
 
-    // Now majority skips nominations -> ends day
+    // 2/3 skip nominations -> ends day
     act(room, { playerToken: tokens[0]!.token }, { type: "skipPhase" });
     act(room, { playerToken: tokens[1]!.token }, { type: "skipPhase" });
-    expect(room.game.phase).toBe("nominations");
     act(room, { playerToken: tokens[2]!.token }, { type: "skipPhase" });
+    expect(room.game.phase).toBe("nominations");
+    act(room, { playerToken: tokens[3]!.token }, { type: "skipPhase" });
     expect(room.game.phase).toBe("execution");
   });
 });
