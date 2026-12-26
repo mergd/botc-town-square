@@ -9,12 +9,18 @@ export function TownSquareList({
   grimoire,
   selfId,
   showReady = false,
+  selectableIds,
+  selectedIds,
+  onSeatClick,
 }: {
   seats: PublicSeat[];
   highlightId?: string | null;
   grimoire?: GrimoireSeat[] | null;
   selfId?: string | null;
   showReady?: boolean;
+  selectableIds?: string[];
+  selectedIds?: string[];
+  onSeatClick?: (seatId: string) => void;
 }) {
   const grimById = grimoire ? new Map(grimoire.map((g) => [g.playerId, g])) : null;
   const alive = seats.filter((s) => s.alive).length;
@@ -34,11 +40,26 @@ export function TownSquareList({
           const displayRoleName = seat.revealedRoleName ?? grim?.roleName ?? null;
           const isSelf = selfId === seat.id;
           const seatNumber = (seat.seat ?? index) + 1;
+          const selectable = Boolean(onSeatClick && selectableIds?.includes(seat.id));
+          const selected = Boolean(selectedIds?.includes(seat.id));
 
           return (
             <li
               key={seat.id}
-              className={`town-list-row ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${onBlock ? "is-block" : ""} ${isSelf ? "is-self" : ""} ${grim?.alignment === "evil" ? "is-grim-evil" : ""}`}
+              className={`town-list-row ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${onBlock ? "is-block" : ""} ${isSelf ? "is-self" : ""} ${grim?.alignment === "evil" ? "is-grim-evil" : ""} ${selectable ? "is-selectable" : ""} ${selected ? "is-picked" : ""}`}
+              role={selectable ? "button" : undefined}
+              tabIndex={selectable ? 0 : undefined}
+              onClick={selectable ? () => onSeatClick?.(seat.id) : undefined}
+              onKeyDown={
+                selectable
+                  ? (event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        onSeatClick?.(seat.id);
+                      }
+                    }
+                  : undefined
+              }
             >
               <span className="town-list-seat" aria-label={`Seat ${seatNumber}`}>
                 {seatNumber}

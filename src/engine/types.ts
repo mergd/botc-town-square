@@ -199,9 +199,15 @@ export interface RoomSettings {
   discussionSeconds: number;
   voteSeconds: number;
   nominationSeconds: number;
+  nightSeconds?: number;
   teensyville: boolean;
   skipOutsiders?: boolean;
   nightAutoAdvance?: boolean;
+}
+
+export interface NightPendingPick {
+  targetIds: string[];
+  skipped: boolean;
 }
 
 export interface JournalEntry {
@@ -354,6 +360,10 @@ export interface GameState {
   nightRound?: number;
   nightStepEndsAt?: number | null;
   nightPrompts: Record<string, NightPrompt>;
+  nightPendingPicks?: Record<string, NightPendingPick>;
+  nightChoosePrompts?: Record<string, NightPrompt>;
+  nightExtendMs?: number;
+  nightExtendIds?: string[];
   spySnapshot?: { night: number; seats: GrimoireSeat[] } | null;
   discussionEndsAt: number | null;
   discussionPaused: boolean;
@@ -401,6 +411,7 @@ export type ClientAction =
   | { type: "nightChoose"; targetIds: string[] }
   | { type: "nightConfirm" }
   | { type: "nightReady" }
+  | { type: "nightExtend" }
   | { type: "slayerShot"; targetId: string }
   | { type: "nominate"; targetId: string }
   | { type: "vote"; yes: boolean }
@@ -516,6 +527,8 @@ export interface PlayerPrivateView {
   hasVotedNewGame: boolean;
   canUseSlayer: boolean;
   nightPrompt: NightPrompt | null;
+  nightPick: NightPendingPick | null;
+  canExtendNight: boolean;
   spyGrimoire: { night: number; seats: GrimoireSeat[] } | null;
   journal: JournalEntry[];
   teammates: { id: string; name: string; roleName?: string; roleType: "demon" | "minion" }[];

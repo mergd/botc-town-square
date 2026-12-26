@@ -9,6 +9,7 @@ import {
   FastForward,
   Hand,
   Play,
+  Plus,
   Robot,
   X,
   XCircle,
@@ -20,8 +21,6 @@ import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } 
 import { LobbySeatList } from "@/components/LobbySeatList";
 import { isDevMode } from "@/lib/devMode";
 import { PhaseDial } from "@/components/PhaseDial";
-import { ReadyButton } from "@/components/ReadyButton";
-import { ReadyStatus } from "@/components/ReadyStatus";
 import { GameTimer } from "@/components/GameTimer";
 import { RoleCard } from "@/components/RoleCard";
 import { RoleToken } from "@/components/RoleToken";
@@ -38,7 +37,6 @@ import { playClocktowerChime } from "@/lib/hostAudio";
 import { seatColor } from "@/lib/playerColor";
 import { clearPlayer, loadPlayer } from "@/lib/session";
 import { useCoarsePointer, useIsDesktop } from "@/lib/useCoarsePointer";
-import { useCompletedRound } from "@/lib/useCompletedRound";
 import { useCountdown } from "@/lib/useCountdown";
 import { useRoom } from "@/lib/useRoom";
 import { useSeatOrder } from "@/lib/useSeatOrder";
@@ -78,12 +76,12 @@ export default function PlayPage() {
 
   const fail = (err: unknown) => setError(err instanceof Error ? err.message : "Action failed");
 
-  const act = async (action: Parameters<typeof sendAction>[2]) => {
+  const act = async (action: Parameters<typeof sendAction>[2], keepPicks = false) => {
     if (!token) return;
     try {
       const payload = await sendAction(code, { playerToken: token }, action);
       applyPayload(payload);
-      setPicks([]);
+      if (!keepPicks) setPicks([]);
       setError(null);
     } catch (err) {
       fail(err);
@@ -155,20 +153,23 @@ export default function PlayPage() {
 
   const prompt = playerView?.you.nightPrompt;
   const chooseCount = prompt?.chooseCount ?? 1;
-  const completedRound = useCompletedRound(playerView?.nightRound ?? null);
+  const nightPick = playerView?.you.nightPick ?? null;
 
   // Keyed to this exact prompt, so a pending tap never carries over to the next one.
-  const promptKey = prompt ? `${playerView?.nightNumber}:${playerView?.nightRound}:${prompt.kind}` : null;
-  const tapped = promptKey !== null && pendingKey === promptKey;
-  const seats =
-    playerView?.seats.map((seat) =>
-      tapped && seat.id === playerView.you.playerId ? { ...seat, ready: true } : seat,
-    ) ?? [];
+  const promptKey = prompt ? `${playerView?.nightNumber}:${playerView?.nightRound}:${prompt.kind}:${prompt.title}` : null;
+  const seats = playerView?.seats ?? [];
 
-  // Clear stale picks whenever the night prompt changes
   useEffect(() => {
-    setPicks([]);
-  }, [promptKey]);
+    if (prompt?.kind !== "choose") {
+      setPicks([]);
+      return;
+    }
+    if (nightPick?.skipped) {
+      setPicks([]);
+      return;
+    }
+    setPicks(nightPick?.targetIds ?? []);
+  }, [promptKey, prompt?.kind, nightPick?.skipped, nightPick?.targetIds.join(",")]);
 
   // Reset per-game local UI state when returning to lobby or starting a fresh game
   useEffect(() => {
@@ -200,15 +201,29 @@ export default function PlayPage() {
     }
   }, [isDesignatedHost, tab]);
 
-  const confirmNight = async (action: Parameters<typeof sendAction>[2]) => {
+  const saveNightPick = async (targetIds: string[]) => {
     setPendingKey(promptKey);
+    setPicks(targetIds);
     try {
-      await act(action);
+      await act({ type: "nightChoose", targetIds }, true);
     } catch {
       // error already shown
     } finally {
       setPendingKey(null);
     }
+  };
+
+  const tapNightSeat = (seatId: string) => {
+    if (!prompt || prompt.kind !== "choose" || hidden) return;
+    if (!livingTargets.some((seat) => seat.id === seatId)) return;
+    if (chooseCount === 1) {
+      void saveNightPick([seatId]);
+      return;
+    }
+    const selected = picks.includes(seatId) ? picks.filter((id) => id !== seatId) : [...picks, seatId];
+    const next = selected.length > chooseCount ? selected.slice(selected.length - chooseCount) : selected;
+    setPicks(next);
+    void saveNightPick(next);
   };
 
   const activeGrimoire =
@@ -328,11 +343,25 @@ export default function PlayPage() {
       </header>
 
       {playerView && playerView.timer.kind !== "none" && (
-        <GameTimer
-          kind={playerView.timer.kind}
-          remainingMs={remainingMs}
-          paused={playerView.timer.paused}
-        />
+        <div className="night-timer-row">
+          <GameTimer
+            kind={playerView.timer.kind}
+            remainingMs={remainingMs}
+            paused={playerView.timer.paused}
+          />
+          {playerView.phase === "night" && playerView.you.canExtendNight && (
+            <Button
+              type="button"
+              className="night-extend-btn"
+              variant="secondary"
+              size="sm"
+              onClick={() => void act({ type: "nightExtend" }, true).catch(() => undefined)}
+            >
+              <Plus size={14} weight="bold" aria-hidden />
+              +5s
+            </Button>
+          )}
+        </div>
       )}
 
       {(!playerView || playerView.phase === "lobby") && (
@@ -569,9 +598,6 @@ export default function PlayPage() {
                 cycleId={playerView.startedAt}
               />
             </div>
-            {playerView.phase === "night" && (
-              <ReadyStatus seats={seats} round={playerView.nightRound} showNames={false} />
-            )}
             {activeGrimoire && (
               <div className="grimoire-bar">
                 <span className="grimoire-bar-label">
@@ -600,7 +626,15 @@ export default function PlayPage() {
               highlightId={playerView.currentNomination?.nomineeId}
               grimoire={visibleGrimoire}
               selfId={playerView.you.playerId}
-              showReady={playerView.phase === "night"}
+              selectableIds={
+                playerView.phase === "night" && prompt?.kind === "choose" && !hidden
+                  ? livingTargets.map((seat) => seat.id)
+                  : undefined
+              }
+              selectedIds={picks}
+              onSeatClick={
+                playerView.phase === "night" && prompt?.kind === "choose" && !hidden ? tapNightSeat : undefined
+              }
             />
             {visibleGrimoire && <GrimoireNotes seats={visibleGrimoire} />}
             {playerView.onBlock && !playerView.currentNomination && (
@@ -707,7 +741,7 @@ export default function PlayPage() {
                 <LayerCard.Secondary>Night {playerView.nightNumber}</LayerCard.Secondary>
                 <LayerCard.Primary>
                   <p className="text-sm text-kumo-subtle">
-                    You are a ghost — no check-in needed. Waiting for the living to finish the night.
+                    You are a ghost — no check-in needed. Night resolves when the timer ends.
                   </p>
                 </LayerCard.Primary>
               </LayerCard>
@@ -717,23 +751,17 @@ export default function PlayPage() {
               <NightPanel
                 prompt={prompt}
                 picks={picks}
+                skipped={Boolean(nightPick?.skipped) || (Boolean(prompt.allowSkip) && picks.length === 0)}
                 targets={livingTargets}
-                seats={seats}
-                completedRound={completedRound}
-                ready={seats.some((seat) => seat.id === playerView.you.playerId && seat.ready)}
                 chooseCount={chooseCount}
                 believedRole={playerView.you.believedRole}
                 hidden={hidden}
+                saving={pendingKey === promptKey}
                 onViewTable={!isDesktop && activeTab !== "table" ? () => setTab("table") : undefined}
-                onSetPicks={setPicks}
-                onConfirm={() => {
-                  if (prompt.kind === "choose") void confirmNight({ type: "nightChoose", targetIds: picks });
-                  else if (prompt.kind === "sleep") void confirmNight({ type: "nightReady" });
-                  else void confirmNight({ type: "nightConfirm" });
-                }}
+                onPickSeat={tapNightSeat}
                 onSkip={
                   prompt.kind === "choose" && prompt.allowSkip
-                    ? () => void confirmNight({ type: "nightChoose", targetIds: [] })
+                    ? () => void saveNightPick([])
                     : undefined
                 }
               />
@@ -923,30 +951,26 @@ function GrimoireNotes({ seats }: { seats: GrimoireSeat[] }) {
 function NightPanel({
   prompt,
   picks,
+  skipped,
   targets,
-  seats,
-  completedRound,
-  ready,
   chooseCount,
   believedRole,
   hidden,
+  saving,
   onViewTable,
-  onSetPicks,
-  onConfirm,
+  onPickSeat,
   onSkip,
 }: {
   prompt: NonNullable<PlayerView["you"]["nightPrompt"]>;
   picks: string[];
+  skipped: boolean;
   targets: PlayerView["seats"];
-  seats: PlayerView["seats"];
-  completedRound: number | null;
-  ready: boolean;
   chooseCount: number;
   believedRole: PlayerView["you"]["believedRole"];
   hidden: boolean;
+  saving: boolean;
   onViewTable?: () => void;
-  onSetPicks: (ids: string[]) => void;
-  onConfirm: () => void;
+  onPickSeat: (seatId: string) => void;
   onSkip?: () => void;
 }) {
   const showBody =
@@ -955,6 +979,10 @@ function NightPanel({
     prompt.body.trim() !== prompt.infoLines.join(" ").trim();
   const maskToken = hidden || prompt.kind === "sleep";
   const concealNight = hidden && prompt.kind !== "sleep";
+  const complete = prompt.kind === "choose" && picks.length === chooseCount;
+  const selectedNames = picks
+    .map((id) => targets.find((seat) => seat.id === id)?.name)
+    .filter((name): name is string => Boolean(name));
 
   return (
     <LayerCard>
@@ -1014,50 +1042,52 @@ function NightPanel({
             </Button>
           </div>
         )}
-        {!concealNight && !ready && prompt.kind === "choose" && (
+        {!concealNight && prompt.kind === "choose" && (
           <div className="mb-2 flex flex-col gap-2">
             {chooseCount === 1 ? (
               <PlayerSelect
                 seats={targets}
                 value={picks[0] ?? null}
-                placeholder="Choose a player…"
-                onChange={(id) => onSetPicks(id ? [id] : [])}
+                placeholder="Tap a seat or choose a player…"
+                onChange={(id) => {
+                  if (id) onPickSeat(id);
+                }}
               />
             ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <PlayerSelect
-                  seats={targets.filter((s) => s.id !== picks[1])}
-                  value={picks[0] ?? null}
-                  placeholder="First player…"
-                  onChange={(id) => {
-                    const second = picks[1];
-                    onSetPicks([id, second].filter((x): x is string => Boolean(x)));
-                  }}
-                />
-                <PlayerSelect
-                  seats={targets.filter((s) => s.id !== picks[0])}
-                  value={picks[1] ?? null}
-                  placeholder="Second player…"
-                  onChange={(id) => {
-                    const first = picks[0];
-                    onSetPicks([first, id].filter((x): x is string => Boolean(x)));
-                  }}
-                />
+              <div className={`grid gap-2 ${chooseCount === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+                {Array.from({ length: chooseCount }, (_, index) => (
+                  <PlayerSelect
+                    key={index}
+                    seats={targets.filter((seat) => !picks.includes(seat.id) || picks[index] === seat.id)}
+                    value={picks[index] ?? null}
+                    placeholder={index === 0 ? "First player…" : index === 1 ? "Second player…" : "Third player…"}
+                    onChange={(id) => {
+                      if (id) onPickSeat(id);
+                    }}
+                  />
+                ))}
               </div>
             )}
           </div>
         )}
-        {prompt.kind !== "sleep" && (!concealNight || ready) && (
-          <ReadyButton
-            kind={prompt.kind}
-            ready={ready}
-            completedRound={completedRound}
-            waitingCount={seats.filter((seat) => seat.alive && !seat.ready).length}
-            disabled={prompt.kind === "choose" && picks.length !== chooseCount}
-            onConfirm={onConfirm}
-          />
+        {!concealNight && prompt.kind === "choose" && (
+          <div className="night-pick-status" role="status">
+            {skipped
+              ? "Skipping · locks at 0:00"
+              : complete
+                ? `Selected ${selectedNames.join(" · ")} · locks at 0:00`
+                : picks.length > 0
+                  ? `Choose ${chooseCount - picks.length} more · locks at 0:00`
+                  : "Tap a seat to choose · locks at 0:00"}
+            {saving ? " · saving" : ""}
+          </div>
         )}
-        {!concealNight && !ready && onSkip && (
+        {!concealNight && prompt.kind !== "choose" && prompt.kind !== "sleep" && (
+          <div className="night-pick-status" role="status">
+            Night locks at 0:00
+          </div>
+        )}
+        {!concealNight && onSkip && (
           <Button
             type="button"
             className="mobile-action-btn mt-2 w-full"
@@ -1065,7 +1095,7 @@ function NightPanel({
             size="lg"
             onClick={onSkip}
           >
-            Skip tonight
+            {skipped ? "Clear / Skip" : "Clear / Skip"}
           </Button>
         )}
       </LayerCard.Primary>

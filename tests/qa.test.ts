@@ -356,7 +356,10 @@ describe("engine QA fixes", () => {
         act(room, { playerToken: tokenOf(p.id) }, { type: "nightConfirm" });
       }
     }
-    // Step must have advanced without waiting for the ghost!
+    // Night stays open until the shared timer ends, even if the ghost never taps.
+    expect(room.game.phase).toBe("night");
+    expect(room.game.nightRound).toBe(startRound);
+    act(room, { hostToken: room.hostToken }, { type: "skipNightWait" });
     expect(room.game.phase !== "night" || room.game.nightRound !== startRound).toBe(true);
   });
 

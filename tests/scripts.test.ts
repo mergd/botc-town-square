@@ -109,7 +109,7 @@ describe("Multi-script support (TB, BMR, S&V)", () => {
     expect(state.phase).toBe("night");
     for (const p of state.players) {
       const prompt = state.nightPrompts[p.id];
-      if (!prompt || prompt.kind === "sleep") {
+      if (!prompt || prompt.kind === "sleep" || prompt.kind !== "choose") {
         expect(state.nightReadyIds).toContain(p.id);
       } else {
         expect(state.nightReadyIds).not.toContain(p.id);

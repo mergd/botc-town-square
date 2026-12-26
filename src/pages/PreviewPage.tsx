@@ -22,7 +22,7 @@ const seats: PublicSeat[] = NAMES.map((name, i) => ({
 export default function PreviewPage() {
   return (
     <main className="page-shell">
-      <TownBoard seats={seats} selfId="0" showReady />
+      <TownBoard seats={seats} selfId="0" />
     </main>
   );
 }

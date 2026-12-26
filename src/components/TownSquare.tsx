@@ -17,6 +17,9 @@ export function TownSquare({
   grimoire,
   selfId,
   showReady = false,
+  selectableIds,
+  selectedIds,
+  onSeatClick,
 }: {
   seats: PublicSeat[];
   highlightId?: string | null;
@@ -24,6 +27,9 @@ export function TownSquare({
   grimoire?: GrimoireSeat[] | null;
   selfId?: string | null;
   showReady?: boolean;
+  selectableIds?: string[];
+  selectedIds?: string[];
+  onSeatClick?: (seatId: string) => void;
 }) {
   const count = Math.max(seats.length, 1);
   const alive = seats.filter((s) => s.alive).length;
@@ -53,13 +59,28 @@ export function TownSquare({
         const displayRoleName = seat.revealedRoleName ?? grim?.roleName ?? null;
         const isGrimEvil = grim?.alignment === "evil";
         const isSelf = selfId === seat.id;
+        const selectable = Boolean(onSeatClick && selectableIds?.includes(seat.id));
+        const selected = Boolean(selectedIds?.includes(seat.id));
 
         return (
           <div
             key={seat.id}
-            className={`seat-node ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${isGrimEvil ? "is-grim-evil" : ""} ${isSelf ? "is-self" : ""}`}
+            className={`seat-node ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${isGrimEvil ? "is-grim-evil" : ""} ${isSelf ? "is-self" : ""} ${selectable ? "is-selectable" : ""} ${selected ? "is-picked" : ""}`}
             style={{ left, top }}
             title={seat.name}
+            role={selectable ? "button" : undefined}
+            tabIndex={selectable ? 0 : undefined}
+            onClick={selectable ? () => onSeatClick?.(seat.id) : undefined}
+            onKeyDown={
+              selectable
+                ? (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onSeatClick?.(seat.id);
+                    }
+                  }
+                : undefined
+            }
           >
             <div className="seat-avatar-wrap">
               {displayRole ? (

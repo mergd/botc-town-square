@@ -166,6 +166,7 @@ export function updateLobby(
       discussionSeconds: clamp(patch.settings.discussionSeconds ?? room.settings.discussionSeconds, 30, 600),
       voteSeconds: clamp(patch.settings.voteSeconds ?? room.settings.voteSeconds, 15, 120),
       nominationSeconds: clamp(patch.settings.nominationSeconds ?? room.settings.nominationSeconds, 30, 600),
+      nightSeconds: clamp(patch.settings.nightSeconds ?? room.settings.nightSeconds ?? 18, 10, 60),
       teensyville: patch.settings.teensyville ?? room.settings.teensyville,
       skipOutsiders: patch.settings.skipOutsiders ?? room.settings.skipOutsiders ?? false,
       nightAutoAdvance: patch.settings.nightAutoAdvance ?? room.settings.nightAutoAdvance ?? true,
@@ -523,6 +524,7 @@ function isHostAction(action: ClientAction): boolean {
     case "nightChoose":
     case "nightConfirm":
     case "nightReady":
+    case "nightExtend":
     case "slayerShot":
     case "nominate":
     case "vote":

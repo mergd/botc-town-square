@@ -1,5 +1,6 @@
 import { canNominate, canVote, canVoteYes } from "./day";
 import { livingCount, seatedPlayers, skipThreshold, voteThreshold } from "./helpers";
+import { canExtendNight } from "./night";
 import { ROLES, roleName } from "./roles";
 import { getScript } from "./scripts";
 import type {
@@ -41,7 +42,7 @@ export function publicSeats(state: GameState): PublicSeat[] {
       beenNominatedToday: player.beenNominatedToday,
       isOnBlock: showBlock && state.onBlockId === player.id,
       currentVote: player.currentVote,
-      ready: state.phase === "night" && state.nightReadyIds.includes(player.id),
+      ready: false,
       revealedRole: state.phase === "gameover" ? player.role : null,
       revealedRoleName: state.phase === "gameover" ? roleName(player.role) : null,
     }));
@@ -234,6 +235,10 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
       ? state.demonBluffs.map(roleName)
       : [];
 
+  const pendingMasterId =
+    state.phase === "night" ? state.nightPendingPicks?.[player.id]?.targetIds[0] ?? null : null;
+  const masterId =
+    player.believedRole === "butler" && pendingMasterId ? pendingMasterId : player.masterId;
   const grandchildName =
     player.role === "grandmother" && state.grandchildId
       ? state.players.find((p) => p.id === state.grandchildId)?.name ?? null
@@ -260,9 +265,9 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
     actualRoleName: state.phase === "gameover" ? roleName(player.role) : null,
     isDrunk: state.phase === "gameover" ? player.role === "drunk" : false,
     poisoned: false,
-    masterId: player.masterId,
-    masterName: player.masterId
-      ? state.players.find((p) => p.id === player.masterId)?.name ?? null
+    masterId,
+    masterName: masterId
+      ? state.players.find((p) => p.id === masterId)?.name ?? null
       : null,
     grandchildName,
     twinName,
@@ -285,6 +290,8 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
       !player.slayerUsed &&
       (state.phase === "discussion" || state.phase === "nominations"),
     nightPrompt: state.phase === "night" ? state.nightPrompts[player.id] ?? null : null,
+    nightPick: state.phase === "night" ? state.nightPendingPicks?.[player.id] ?? null : null,
+    canExtendNight: canExtendNight(state, player),
     spyGrimoire:
       player.alive && player.role === "spy" && state.spySnapshot ? state.spySnapshot : null,
     journal: state.journals[player.id] ?? [],

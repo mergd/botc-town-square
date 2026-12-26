@@ -72,6 +72,43 @@ body {
   text-align: center;
 }
 
+.seat-node.is-selectable {
+  cursor: pointer;
+}
+
+.seat-node.is-picked .seat-avatar,
+.seat-node.is-picked .seat-token-wrap,
+.town-list-row.is-picked {
+  outline: 2px solid var(--color-kumo-brand, #7dd3fc);
+  outline-offset: 2px;
+}
+
+.town-list-row.is-selectable {
+  cursor: pointer;
+}
+
+.night-pick-status {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-kumo-elevated) 80%, transparent);
+  color: var(--color-kumo-subtle);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.night-timer-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.night-extend-btn {
+  flex-shrink: 0;
+}
+
 .seat-name {
   overflow: hidden;
   text-overflow: ellipsis;

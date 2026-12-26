@@ -27,16 +27,35 @@ import {
   extraHandleNightChoose,
   extraPromptFor,
   extraStepIsRelevant,
+  previewArtistInfo,
 } from "./nightExtras";
 import { emptyNightActions } from "./setup";
 import type { GameState, NightPrompt, NightStepId, Player, RoleId } from "./types";
 import { checkWinCondition, maybeScarletWoman } from "./win";
 
+function nightWindowMs(state: GameState): number {
+  const value = state.settings.nightSeconds ?? 18;
+  return Math.max(10, Math.min(60, Math.round(value))) * 1000;
+}
+
+function holdsNightWindow(state: GameState): boolean {
+  return state.players.some((player) => !player.isBot);
+}
+
 const SLEEP_PROMPT: NightPrompt = {
   kind: "sleep",
   title: "Night falls",
-  body: "No action for you right now — waiting for active roles to finish.",
+  body: "No action for you right now — wait for the night timer to finish.",
 };
+
+const INFO_AFTER_CHOOSE = new Set<NightStepId>([
+  "fortuneTeller",
+  "ravenkeeper",
+  "chambermaid",
+  "dreamer",
+  "seamstress",
+  "artist",
+]);
 
 export function buildNightWaves(state: GameState): NightStepId[][] {
   const script = getScript(state.settings.scriptId);
@@ -134,6 +153,10 @@ export function beginNight(state: GameState): void {
   state.nightIndex = 0;
   state.nightRound = 0;
   state.nightReadyIds = [];
+  state.nightPendingPicks = {};
+  state.nightChoosePrompts = {};
+  state.nightExtendMs = 0;
+  state.nightExtendIds = [];
   state.dawnDeaths = [];
   state.dawnMessage = "";
   state.onBlockId = null;
@@ -164,6 +187,8 @@ export function openCurrentNightStep(state: GameState): void {
   state.nightReadyIds = [];
   state.nightPrompts = {};
   state.nightWaveSteps = {};
+  state.nightPendingPicks = {};
+  state.nightChoosePrompts = {};
   state.nightStepEndsAt = null;
   if (!wave || wave.length === 0) {
     finishNight(state);
@@ -185,7 +210,14 @@ export function openCurrentNightStep(state: GameState): void {
     for (const actor of actors) {
       if (state.nightWaveSteps[actor.id]) continue;
       state.nightWaveSteps[actor.id] = step;
-      state.nightPrompts[actor.id] = promptFor(state, actor, step);
+      const prompt = promptFor(state, actor, step);
+      state.nightPrompts[actor.id] = prompt;
+      if (prompt.kind === "choose") {
+        state.nightChoosePrompts[actor.id] = prompt;
+        if (prompt.allowSkip) {
+          state.nightPendingPicks[actor.id] = { targetIds: [], skipped: true };
+        }
+      }
       hasAnyActor = true;
     }
   }
@@ -201,7 +233,12 @@ export function openCurrentNightStep(state: GameState): void {
     if (!state.nightPrompts[player.id]) {
       state.nightPrompts[player.id] = SLEEP_PROMPT;
       state.nightReadyIds.push(player.id);
+    } else if (state.nightPrompts[player.id]?.kind !== "choose") {
+      state.nightReadyIds.push(player.id);
     }
+  }
+  if (holdsNightWindow(state)) {
+    state.nightStepEndsAt = Date.now() + nightWindowMs(state);
   }
   autoActBots(state);
 }
@@ -210,8 +247,8 @@ function autoActBots(state: GameState): void {
   const round = state.nightRound;
   for (const player of state.players) {
     if (state.phase !== "night" || state.nightRound !== round) return;
-    if (!player.isBot || state.nightReadyIds.includes(player.id)) continue;
-    const prompt = state.nightPrompts[player.id];
+    if (!player.isBot) continue;
+    const prompt = state.nightChoosePrompts?.[player.id] ?? state.nightPrompts[player.id];
     if (!prompt || prompt.kind === "sleep" || prompt.kind === "ready") {
       if (!state.nightReadyIds.includes(player.id)) state.nightReadyIds.push(player.id);
       continue;
@@ -225,19 +262,13 @@ function autoActBots(state: GameState): void {
         const picks = shuffle(state, candidates).slice(0, needed);
         handleNightChoose(state, player.id, picks.map((p) => p.id));
       }
-      if (
-        state.phase === "night" &&
-        state.nightRound === round &&
-        state.nightPrompts[player.id]?.kind === "info"
-      ) {
-        handleNightConfirm(state, player.id);
-      }
       continue;
     }
-    handleNightConfirm(state, player.id);
+    if (!state.nightReadyIds.includes(player.id)) state.nightReadyIds.push(player.id);
   }
   if (state.phase === "night" && state.nightRound === round) {
-    maybeAdvanceNight(state);
+    if (!holdsNightWindow(state)) resolveNightWindow(state);
+    else maybeAdvanceNight(state);
   }
 }
 
@@ -659,10 +690,86 @@ function scarletWomanJustTurned(state: GameState): boolean {
 }
 
 export function handleNightChoose(state: GameState, playerId: string, targetIds: string[]): void {
+  if (state.phase !== "night") throw new Error("It is not night");
+  if (state.nightStepEndsAt && Date.now() >= state.nightStepEndsAt && holdsNightWindow(state)) {
+    throw new Error("Night actions are locked");
+  }
   const step = state.nightWaveSteps?.[playerId] ?? currentNightStep(state);
   if (!step) throw new Error("No night step");
   const actor = playerById(state, playerId);
-  const prompt = state.nightPrompts[playerId];
+  const prompt = state.nightChoosePrompts?.[playerId] ?? state.nightPrompts[playerId];
+  if (!actor || !prompt || prompt.kind !== "choose") {
+    throw new Error("It is not your night action");
+  }
+  const unique = [...new Set(targetIds)];
+  const needed = prompt.chooseCount ?? 1;
+  if (unique.length > needed) throw new Error(`Choose ${needed} player${needed === 1 ? "" : "s"}`);
+  assertLegalNightChoice(state, actor, prompt, unique);
+  saveNightPick(state, actor, step, prompt, unique);
+  markReady(state, playerId);
+}
+
+function saveNightPick(
+  state: GameState,
+  actor: Player,
+  step: NightStepId,
+  prompt: NightPrompt,
+  targetIds: string[],
+): void {
+  const skipped = targetIds.length === 0 && Boolean(prompt.allowSkip);
+  const needed = prompt.chooseCount ?? 1;
+  state.nightPendingPicks ??= {};
+  state.nightPendingPicks[actor.id] = { targetIds, skipped };
+  state.nightChoosePrompts ??= {};
+  state.nightChoosePrompts[actor.id] = prompt;
+
+  if (step === "fortuneTeller") {
+    state.nightActions.fortuneTellerPicks = targetIds.length === 2 ? targetIds : [];
+  } else if (step === "ravenkeeper") {
+    state.nightActions.ravenkeeperTargetId = targetIds[0] ?? null;
+  } else if (step === "poisoner") {
+    state.nightActions.poisonTargetId = targetIds[0] ?? null;
+  } else if (step === "monk") {
+    state.nightActions.monkTargetId = targetIds[0] ?? null;
+  } else if (step === "butler") {
+    state.nightActions.butlerMasterId = targetIds[0] ?? null;
+  } else if (step === "imp") {
+    state.nightActions.impTargetId = targetIds[0] ?? null;
+  } else if (step === "chambermaid") {
+    state.nightActions.chambermaidPicks = targetIds.length === 2 ? targetIds : [];
+  } else if (step === "dreamer") {
+    state.nightActions.dreamerTargetId = targetIds[0] ?? null;
+  } else if (step === "seamstress") {
+    state.nightActions.seamstressPicks = targetIds.length === 2 ? targetIds : [];
+  }
+
+  if (!skipped && targetIds.length === needed && INFO_AFTER_CHOOSE.has(step)) {
+    previewChooseInfo(state, actor, step, prompt);
+    return;
+  }
+  state.nightPrompts[actor.id] = prompt;
+}
+
+function previewChooseInfo(state: GameState, actor: Player, step: NightStepId, prompt: NightPrompt): void {
+  const journal = state.journals[actor.id] ?? [];
+  const before = journal.length;
+  let infoLines: string[] | undefined;
+  if (step === "artist") {
+    const targetId = state.nightPendingPicks?.[actor.id]?.targetIds[0];
+    if (targetId) infoLines = previewArtistInfo(state, actor, targetId);
+  } else {
+    const next = promptFor(state, actor, step);
+    if (next.kind === "info") infoLines = next.infoLines;
+  }
+  state.journals[actor.id] = (state.journals[actor.id] ?? []).slice(0, before);
+  state.nightPrompts[actor.id] = infoLines ? { ...prompt, infoLines, body: infoLines.join(" ") } : prompt;
+}
+
+function applySavedNightChoice(state: GameState, playerId: string, targetIds: string[]): void {
+  const step = state.nightWaveSteps?.[playerId] ?? currentNightStep(state);
+  if (!step) throw new Error("No night step");
+  const actor = playerById(state, playerId);
+  const prompt = state.nightChoosePrompts?.[playerId] ?? state.nightPrompts[playerId];
   if (!actor || !prompt || prompt.kind !== "choose") {
     throw new Error("It is not your night action");
   }
@@ -679,14 +786,9 @@ export function handleNightChoose(state: GameState, playerId: string, targetIds:
     if (unique.length !== 1) throw new Error("Choose one player");
     const target = requirePlayer(state, unique[0]!);
     applyNightChoice(state, step, actor, target);
-    if (step === "ravenkeeper") return;
-    markReady(state, playerId);
     return;
   }
-  const outcome = extraHandleNightChoose(state, step, actor, unique, killPlayer);
-  if (outcome === "done") {
-    markReady(state, playerId);
-  }
+  extraHandleNightChoose(state, step, actor, unique, killPlayer);
 }
 
 function assertLegalNightChoice(
@@ -696,6 +798,7 @@ function assertLegalNightChoice(
   targetIds: string[],
 ): void {
   if (targetIds.length === 0 && prompt.allowSkip) return;
+  if (targetIds.length === 0) return;
   for (const id of targetIds) {
     const target = requirePlayer(state, id);
     if (!isLegalNightTarget(prompt, actor.id, target)) {
@@ -828,26 +931,35 @@ function applyDeathAbilities(state: GameState, player: Player): void {
 }
 
 export function handleNightConfirm(state: GameState, playerId: string): void {
-  const step = state.nightWaveSteps?.[playerId] ?? currentNightStep(state);
-  if (!step) throw new Error("No night step");
   const prompt = state.nightPrompts[playerId];
   if (!prompt) throw new Error("No prompt");
-  if (prompt.kind === "choose") throw new Error("Choose a target first");
-  if (step === "fortuneTeller" && state.nightActions.fortuneTellerPicks.length < 2) {
-    throw new Error("Choose two players first");
-  }
-  if (step === "ravenkeeper" && !state.nightActions.ravenkeeperTargetId) {
-    throw new Error("Choose a player first");
-  }
   markReady(state, playerId);
 }
 
 export function handleNightReady(state: GameState, playerId: string): void {
-  const prompt = state.nightPrompts[playerId];
-  if (prompt && prompt.kind !== "sleep" && prompt.kind !== "ready") {
-    throw new Error("Finish your night action first");
-  }
   markReady(state, playerId);
+}
+
+export const NIGHT_EXTEND_MS = 5_000;
+export const NIGHT_EXTEND_CAP_MS = 10_000;
+
+export function canExtendNight(state: GameState, player: Player): boolean {
+  if (state.phase !== "night" || !player.alive || !state.nightStepEndsAt) return false;
+  if ((state.nightExtendMs ?? 0) >= NIGHT_EXTEND_CAP_MS) return false;
+  if ((state.nightExtendIds ?? []).includes(player.id)) return false;
+  return true;
+}
+
+export function handleNightExtend(state: GameState, playerId: string): void {
+  const player = requirePlayer(state, playerId);
+  if (!canExtendNight(state, player)) {
+    throw new Error("Night timer cannot be extended");
+  }
+  const remainingCap = NIGHT_EXTEND_CAP_MS - (state.nightExtendMs ?? 0);
+  const added = Math.min(NIGHT_EXTEND_MS, remainingCap);
+  state.nightStepEndsAt = (state.nightStepEndsAt ?? Date.now()) + added;
+  state.nightExtendMs = (state.nightExtendMs ?? 0) + added;
+  state.nightExtendIds = [...(state.nightExtendIds ?? []), playerId];
 }
 
 export function markReady(state: GameState, playerId: string): void {
@@ -866,45 +978,23 @@ export function maybeAdvanceNight(state: GameState): void {
   for (const player of state.players) {
     const prompt = state.nightPrompts[player.id];
     const isSleeping = !prompt || prompt.kind === "sleep" || prompt.kind === "ready";
-    if ((isSleeping || !player.connected || isKnownGhost(state, player)) && !state.nightReadyIds.includes(player.id)) {
-      if (isSleeping) {
-        state.nightReadyIds.push(player.id);
-      }
+    if ((isSleeping || isKnownGhost(state, player)) && !state.nightReadyIds.includes(player.id)) {
+      state.nightReadyIds.push(player.id);
     }
   }
-  const waveSteps = state.nightWaveSteps ?? {};
-  for (const [playerId, step] of Object.entries(waveSteps)) {
-    const actor = playerById(state, playerId);
-    if (!actor) continue;
-    if (step === "fortuneTeller" && state.nightActions.fortuneTellerPicks.length === 2) {
-      if (state.nightPrompts[actor.id]?.kind === "choose") {
-        state.nightPrompts[actor.id] = promptFor(state, actor, step);
-        state.nightReadyIds = state.nightReadyIds.filter((id) => id !== actor.id);
-        return;
-      }
-    }
-    if (step === "ravenkeeper" && state.nightActions.ravenkeeperTargetId) {
-      if (state.nightPrompts[actor.id]?.kind === "choose") {
-        state.nightPrompts[actor.id] = promptFor(state, actor, step);
-        state.nightReadyIds = state.nightReadyIds.filter((id) => id !== actor.id);
-        return;
-      }
-    }
-  }
-  const waiting = state.players
-    .filter((p) => !isKnownGhost(state, p) && !state.nightReadyIds.includes(p.id))
-    .map((p) => p.id);
+  if (holdsNightWindow(state)) return;
+  const waiting = state.players.filter((p) => !state.nightReadyIds.includes(p.id));
   if (waiting.length === 0) {
-    state.nightStepEndsAt = null;
-    advanceNightStep(state);
-    return;
-  }
-  if (state.settings.nightAutoAdvance !== false && waiting.length <= 2 && !state.nightStepEndsAt) {
-    state.nightStepEndsAt = Date.now() + 20_000;
+    resolveNightWindow(state);
   }
 }
 
 export function skipNightWait(state: GameState): void {
+  if (state.phase !== "night") return;
+  resolveNightWindow(state);
+}
+
+function resolveNightWindow(state: GameState): void {
   if (state.phase !== "night") return;
   const wave = currentNightWave(state);
   const round = state.nightRound;
@@ -912,40 +1002,56 @@ export function skipNightWait(state: GameState): void {
     finishNight(state);
     return;
   }
-  autoResolveCurrentStep(state, round);
-  if (state.phase !== "night" || state.nightRound !== round) {
-    return;
-  }
+  autoFillNightPicks(state);
+  commitNightPicks(state);
+  if (state.phase !== "night" || state.nightRound !== round) return;
   for (const player of state.players) {
     if (!state.nightReadyIds.includes(player.id)) state.nightReadyIds.push(player.id);
   }
-  maybeAdvanceNight(state);
-  if (state.phase === "night" && state.nightRound === round) {
-    advanceNightStep(state);
+  state.nightStepEndsAt = null;
+  advanceNightStep(state);
+}
+
+function autoFillNightPicks(state: GameState): void {
+  for (const [playerId, prompt] of Object.entries(state.nightChoosePrompts ?? {})) {
+    const pending = state.nightPendingPicks?.[playerId];
+    const needed = prompt.chooseCount ?? 1;
+    if (pending?.skipped || (pending && pending.targetIds.length === needed)) continue;
+    if (prompt.allowSkip && (!pending || pending.targetIds.length === 0)) {
+      saveNightPick(state, requirePlayer(state, playerId), state.nightWaveSteps![playerId]!, prompt, []);
+      continue;
+    }
+    const kept = (pending?.targetIds ?? []).filter((id) => {
+      const target = playerById(state, id);
+      return Boolean(target && isLegalNightTarget(prompt, playerId, target));
+    });
+    const candidates = shuffle(
+      state,
+      state.players.filter(
+        (p) => isLegalNightTarget(prompt, playerId, p) && !kept.includes(p.id),
+      ),
+    );
+    const filled = [...kept, ...candidates.map((p) => p.id)].slice(0, needed);
+    if (filled.length < needed) {
+      if (prompt.allowSkip) {
+        saveNightPick(state, requirePlayer(state, playerId), state.nightWaveSteps![playerId]!, prompt, []);
+      }
+      continue;
+    }
+    saveNightPick(state, requirePlayer(state, playerId), state.nightWaveSteps![playerId]!, prompt, filled);
   }
 }
 
-function autoResolveCurrentStep(state: GameState, round: number | undefined): void {
-  const entries = Object.entries(state.nightWaveSteps ?? {});
-  for (const [playerId, step] of entries) {
-    if (state.phase !== "night" || state.nightRound !== round) return;
-    const prompt = state.nightPrompts[playerId];
-    if (!prompt || prompt.kind !== "choose") continue;
-    const candidates = state.players.filter((p) => isLegalNightTarget(prompt, playerId, p));
-    const needed = prompt.chooseCount ?? 1;
-    if (candidates.length < needed && prompt.allowSkip) {
-      handleNightChoose(state, playerId, []);
-      continue;
-    }
-    const picks = shuffle(state, candidates).slice(0, needed);
-    if (picks.length < needed) continue;
-    handleNightChoose(state, playerId, picks.map((p) => p.id));
-    if (
-      state.phase === "night" &&
-      state.nightRound === round &&
-      state.nightPrompts[playerId]?.kind === "info"
-    ) {
-      handleNightConfirm(state, playerId);
+function commitNightPicks(state: GameState): void {
+  const wave = currentNightWave(state) ?? [];
+  for (const step of wave) {
+    for (const [playerId, actorStep] of Object.entries(state.nightWaveSteps ?? {})) {
+      if (actorStep !== step) continue;
+      const prompt = state.nightChoosePrompts?.[playerId];
+      if (!prompt) continue;
+      const pending = state.nightPendingPicks?.[playerId];
+      const targetIds = pending?.skipped ? [] : pending?.targetIds ?? [];
+      applySavedNightChoice(state, playerId, targetIds);
     }
   }
 }

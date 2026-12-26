@@ -20,7 +20,6 @@ import { GameTimer } from "@/components/GameTimer";
 import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
 import { LobbySeatList } from "@/components/LobbySeatList";
 import { PhaseDial } from "@/components/PhaseDial";
-import { ReadyStatus } from "@/components/ReadyStatus";
 import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { StandingsBoard } from "@/components/StandingsBoard";
 import { ActionToast } from "@/components/ActionToast";
@@ -561,13 +560,10 @@ function HostGame({
               )}
             </div>
 
-            {view.phase === "night" && <ReadyStatus seats={view.seats} round={view.nightRound} showNames={false} />}
-
             <div className="tv-table-stage">
               <TownSquare
                 seats={view.seats}
                 highlightId={view.currentNomination?.nomineeId ?? view.lastSlayerShot?.targetId}
-                showReady={view.phase === "night"}
               />
             </div>
           </section>

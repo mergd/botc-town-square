@@ -756,6 +756,13 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
   }
 }
 
+export function previewArtistInfo(state: GameState, actor: Player, targetId: string): string[] {
+  const target = requirePlayer(state, targetId);
+  let isEvil = playerAlignment(target) === "evil";
+  if (shouldLieToTownsfolk(state, actor)) isEvil = !isEvil;
+  return [`Artist: ${target.name} is ${isEvil ? "EVIL" : "GOOD"}.`];
+}
+
 export function extraHandleNightChoose(
   state: GameState,
   step: NightStepId,

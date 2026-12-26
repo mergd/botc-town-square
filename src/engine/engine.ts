@@ -18,6 +18,7 @@ import {
   beginNight,
   handleNightChoose,
   handleNightConfirm,
+  handleNightExtend,
   handleNightReady,
   skipNightWait,
 } from "./night";
@@ -26,15 +27,25 @@ import { freshSeed } from "./rng";
 import type { ClientAction, GameState, RoomSettings } from "./types";
 import { checkWinCondition } from "./win";
 
+export const NIGHT_SECONDS_MIN = 10;
+export const NIGHT_SECONDS_MAX = 60;
+export const DEFAULT_NIGHT_SECONDS = 18;
+
 export const DEFAULT_SETTINGS: RoomSettings = {
   scriptId: "tb",
   discussionSeconds: 180,
   voteSeconds: 45,
   nominationSeconds: 180,
+  nightSeconds: DEFAULT_NIGHT_SECONDS,
   teensyville: false,
   skipOutsiders: false,
   nightAutoAdvance: true,
 };
+
+export function nightSecondsOf(settings: RoomSettings): number {
+  const value = settings.nightSeconds ?? DEFAULT_NIGHT_SECONDS;
+  return Math.max(NIGHT_SECONDS_MIN, Math.min(NIGHT_SECONDS_MAX, Math.round(value)));
+}
 
 export function newGame(settings: RoomSettings = DEFAULT_SETTINGS, seed = freshSeed()): GameState {
   return createLobbyState(settings, seed);
@@ -83,6 +94,10 @@ export function applyAction(
     case "nightReady":
       requirePlayerActor(actor);
       handleNightReady(next, actor.playerId);
+      break;
+    case "nightExtend":
+      requirePlayerActor(actor);
+      handleNightExtend(next, actor.playerId);
       break;
     case "slayerShot":
       requirePlayerActor(actor);

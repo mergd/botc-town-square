@@ -22,6 +22,7 @@ import type { ClientAction, PublicView, RoomSettings, ScriptId } from "@/engine/
 const DISCUSSION_OPTIONS = [60, 90, 120, 180, 240, 300, 420, 600];
 const VOTE_OPTIONS = [15, 30, 45, 60, 90, 120];
 const NOMINATION_OPTIONS = [60, 90, 120, 180, 240, 300, 420, 600];
+const NIGHT_OPTIONS = [10, 12, 15, 18, 20, 25, 30, 45, 60];
 
 function formatSeconds(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
@@ -153,6 +154,22 @@ export function HostSettingsForm({
       <Select
         className="w-full"
         size="lg"
+        label="Night window"
+        value={String(settings.nightSeconds ?? 18)}
+        renderValue={(value) => formatSeconds(Number(value))}
+        side="bottom"
+        collisionPadding={12}
+        onValueChange={(value) => value && onChange({ nightSeconds: Number(value) })}
+      >
+        {NIGHT_OPTIONS.map((seconds) => (
+          <Select.Option key={seconds} value={String(seconds)}>
+            {formatSeconds(seconds)}
+          </Select.Option>
+        ))}
+      </Select>
+      <Select
+        className="w-full"
+        size="lg"
         label="Vote"
         value={String(settings.voteSeconds ?? 45)}
         renderValue={(value) => formatSeconds(Number(value))}
@@ -195,12 +212,12 @@ export function HostSettingsForm({
       </div>
       <div className="flex flex-col gap-1">
         <Switch
-          label="Auto-advance stragglers"
+          label="Auto-advance vote stragglers"
           checked={settings.nightAutoAdvance !== false}
           onCheckedChange={(checked) => onChange({ nightAutoAdvance: checked })}
         />
         <p className="text-xs text-kumo-subtle">
-          Starts a 20s night timer (and 12s vote timer) when 1–2 players remain, auto-acting or readying on timeout.
+          Night always uses the shared night window. This switch still shortens the vote timer when 1–2 players remain.
         </p>
       </div>
     </div>
@@ -287,7 +304,7 @@ export function HostGameControls({
       {view.phase === "night" && (
         <Button className="mobile-cta-btn w-full" variant="primary" size="lg" onClick={() => fire({ type: "skipNightWait" })}>
           <FastForward size={20} weight="bold" aria-hidden />
-          Skip waiting players
+          Resolve night now
         </Button>
       )}
       {view.phase === "gameover" ? (
