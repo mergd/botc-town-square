@@ -315,7 +315,18 @@ export default function PlayPage() {
           )}
 
           <div className="phone-dock mt-auto flex flex-col gap-2">
-            {playerView.phase === "night" && prompt && (
+            {playerView.phase === "night" && prompt && !playerView.you.alive && prompt.kind === "sleep" && (
+              <LayerCard>
+                <LayerCard.Secondary>Night {playerView.nightNumber}</LayerCard.Secondary>
+                <LayerCard.Primary>
+                  <p className="text-sm text-kumo-subtle">
+                    You are a ghost — no check-in needed. Waiting for the living to finish the night.
+                  </p>
+                </LayerCard.Primary>
+              </LayerCard>
+            )}
+
+            {playerView.phase === "night" && prompt && (playerView.you.alive || prompt.kind !== "sleep") && (
               <NightPanel
                 prompt={prompt}
                 picks={picks}
@@ -548,7 +559,7 @@ function NightPanel({
           kind={prompt.kind}
           ready={ready}
           completedRound={completedRound}
-          waitingCount={seats.filter((seat) => !seat.ready).length}
+          waitingCount={seats.filter((seat) => seat.alive && !seat.ready).length}
           disabled={prompt.kind === "choose" && picks.length !== chooseCount}
           onConfirm={onConfirm}
         />

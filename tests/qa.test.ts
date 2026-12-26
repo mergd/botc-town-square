@@ -312,4 +312,43 @@ describe("engine QA fixes", () => {
     expect(hvDawn.seats.find((s) => s.id === victim.id)?.ghostVoteAvailable).toBe(true);
     expect(hvDawn.livingCount).toBe(5);
   });
+
+  it("ignores known ghosts when advancing night ready check-ins", () => {
+    const { room, tokens } = seatedRoom(6);
+    room.game.rngSeed = 7;
+    startRoom(room, room.hostToken);
+    advanceThroughNight(room);
+    act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
+    // Kill a non-demon player on Day 1 so Night 2 has a known ghost
+    const ghost = room.game.players.find((p) => p.role !== "imp")!;
+    ghost.alive = false;
+    ghost.ghostVoteAvailable = true;
+    act(room, { hostToken: room.hostToken }, { type: "endDay" });
+    act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
+    expect(room.game.phase).toBe("night");
+    expect(room.game.nightNumber).toBe(2);
+
+    const startRound = room.game.nightRound;
+    const tokenOf = (id: string) => tokens.find((t) => t.id === id)!.token;
+    // Have only living players ready/act on this step (ghost never taps Ready)
+    const living = room.game.players.filter((p) => p.alive);
+    for (const p of living) {
+      if (room.game.phase !== "night" || room.game.nightRound !== startRound) break;
+      const prompt = room.game.nightPrompts[p.id];
+      if (!prompt || prompt.kind === "sleep" || prompt.kind === "ready") {
+        act(room, { playerToken: tokenOf(p.id) }, { type: "nightReady" });
+      } else if (prompt.kind === "choose") {
+        const candidates = room.game.players.filter((c) => !(prompt.forbiddenIds ?? []).includes(c.id));
+        const pickIds = candidates.slice(0, prompt.chooseCount ?? 1).map((c) => c.id);
+        act(room, { playerToken: tokenOf(p.id) }, { type: "nightChoose", targetIds: pickIds });
+        if (room.game.phase === "night" && room.game.nightPrompts[p.id]?.kind === "info") {
+          act(room, { playerToken: tokenOf(p.id) }, { type: "nightConfirm" });
+        }
+      } else {
+        act(room, { playerToken: tokenOf(p.id) }, { type: "nightConfirm" });
+      }
+    }
+    // Step must have advanced without waiting for the ghost!
+    expect(room.game.phase !== "night" || room.game.nightRound !== startRound).toBe(true);
+  });
 });

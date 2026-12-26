@@ -684,10 +684,14 @@ export function markReady(state: GameState, playerId: string): void {
   maybeAdvanceNight(state);
 }
 
+function isKnownGhost(state: GameState, player: Player): boolean {
+  return !player.alive && !state.nightActions.deathsTonight.includes(player.id);
+}
+
 export function maybeAdvanceNight(state: GameState): void {
   if (state.phase !== "night") return;
   for (const player of state.players) {
-    if (!player.connected && !state.nightReadyIds.includes(player.id)) {
+    if ((!player.connected || isKnownGhost(state, player)) && !state.nightReadyIds.includes(player.id)) {
       const prompt = state.nightPrompts[player.id];
       if (!prompt || prompt.kind === "sleep" || prompt.kind === "ready") {
         state.nightReadyIds.push(player.id);
@@ -695,7 +699,7 @@ export function maybeAdvanceNight(state: GameState): void {
     }
   }
   const waiting = state.players
-    .filter((p) => !state.nightReadyIds.includes(p.id))
+    .filter((p) => !isKnownGhost(state, p) && !state.nightReadyIds.includes(p.id))
     .map((p) => p.id);
   const step = currentNightStep(state);
   if (step === "fortuneTeller" && state.nightActions.fortuneTellerPicks.length === 2) {

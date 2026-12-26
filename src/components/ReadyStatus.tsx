@@ -10,21 +10,22 @@ export function ReadyStatus({
   round: number | null;
   showNames: boolean;
 }) {
-  const readyCount = seats.filter((seat) => seat.ready).length;
+  const activeSeats = seats.filter((seat) => seat.alive);
+  const readyCount = activeSeats.filter((seat) => seat.ready).length;
   return (
     <div className="ready-status">
       <div className="ready-count">
         <strong>
-          {readyCount} / {seats.length} ready
+          {readyCount} / {activeSeats.length} ready
         </strong>
         {round !== null && <span>Check-in {round}</span>}
       </div>
       <div className="ready-track">
-        <div style={{ width: `${(readyCount / Math.max(seats.length, 1)) * 100}%` }} />
+        <div style={{ width: `${(readyCount / Math.max(activeSeats.length, 1)) * 100}%` }} />
       </div>
       {showNames && (
         <ul className="ready-list">
-          {seats.map((seat) => (
+          {activeSeats.map((seat) => (
             <li key={seat.id} className={seat.ready ? "ready-chip is-ready" : "ready-chip"}>
               {seat.ready ? (
                 <CheckCircle weight="fill" aria-label="Ready" />
