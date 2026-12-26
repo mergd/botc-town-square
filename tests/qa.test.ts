@@ -344,7 +344,9 @@ describe("engine QA fixes", () => {
       if (!prompt || prompt.kind === "sleep" || prompt.kind === "ready") {
         act(room, { playerToken: tokenOf(p.id) }, { type: "nightReady" });
       } else if (prompt.kind === "choose") {
-        const candidates = room.game.players.filter((c) => !(prompt.forbiddenIds ?? []).includes(c.id));
+        const candidates = room.game.players.filter((c) =>
+          !(prompt.forbiddenIds ?? []).includes(c.id) && (prompt.allowDead || c.alive) && (prompt.allowSelf !== false || c.id !== p.id),
+        );
         const pickIds = candidates.slice(0, prompt.chooseCount ?? 1).map((c) => c.id);
         act(room, { playerToken: tokenOf(p.id) }, { type: "nightChoose", targetIds: pickIds });
         if (room.game.phase === "night" && room.game.nightPrompts[p.id]?.kind === "info") {

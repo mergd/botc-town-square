@@ -40,6 +40,7 @@ import { useCompletedRound } from "@/lib/useCompletedRound";
 import { useCountdown } from "@/lib/useCountdown";
 import { formatMs, useRoom } from "@/lib/useRoom";
 import { useSeatOrder } from "@/lib/useSeatOrder";
+import { isLegalNightTarget } from "@/engine/helpers";
 import type { GrimoireSeat, PlayerView } from "@/engine/types";
 
 export default function PlayPage() {
@@ -215,10 +216,10 @@ export default function PlayPage() {
   const grimoireNight = prompt?.grimoire ? playerView?.nightNumber : playerView?.you.spyGrimoire?.night;
   const visibleGrimoire = activeGrimoire && showGrimoire && !hidden ? activeGrimoire : null;
 
-  const livingTargets = useMemo(
-    () => playerView?.seats.filter((s) => !(prompt?.forbiddenIds ?? []).includes(s.id)) ?? [],
-    [playerView, prompt],
-  );
+  const livingTargets = useMemo(() => {
+    if (!playerView || !prompt) return [];
+    return playerView.seats.filter((seat) => isLegalNightTarget(prompt, playerView.you.playerId, seat));
+  }, [playerView, prompt]);
 
   const myLobbySeat = useMemo(
     () => (session ? lobby?.seats.find((s) => s.id === session.playerId) ?? null : null),
@@ -743,7 +744,7 @@ export default function PlayPage() {
 
             {playerView.you.canUseSlayer && !hidden && (
               <SlayerPanel
-                seats={playerView.seats}
+                seats={playerView.seats.filter((seat) => seat.alive)}
                 onShoot={(targetId) => void act({ type: "slayerShot", targetId }).catch(() => undefined)}
               />
             )}

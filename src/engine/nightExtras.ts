@@ -1,6 +1,7 @@
 import {
   aliveNeighbours,
   findActingPlayer,
+  isImpaired,
   livingPlayers,
   playerById,
   requirePlayer,
@@ -11,10 +12,6 @@ import { chance, pickOne, shuffle } from "./rng";
 import { ROLES, roleName } from "./roles";
 import { getScript } from "./scripts";
 import type { GameState, NightPrompt, NightStepId, Player, RoleId } from "./types";
-
-function isImpaired(player: Player): boolean {
-  return player.poisoned || Boolean(player.drunk) || player.role === "drunk";
-}
 
 function playerAlignment(player: Player): "good" | "evil" {
   return player.alignmentOverride ?? ROLES[player.role].alignment;
@@ -105,14 +102,6 @@ function killNightTarget(
     }
   }
 
-  // Sweetheart: when Sweetheart dies, 1 random alive player becomes drunk
-  if (target.role === "sweetheart") {
-    const others = livingPlayers(state).filter((p) => p.id !== target.id);
-    if (others.length > 0) {
-      pickOne(state, others).drunk = true;
-    }
-  }
-
   return true;
 }
 
@@ -130,21 +119,32 @@ export function extraBeginNightReset(
     if (state.courtierDrunkNights <= 0) state.courtierDrunkId = null;
   }
 
+  const keepMinstrelDrunk = Boolean(state.minstrelDrunkDay);
   for (const p of state.players) {
     if (p.role === "goon") p.onceUsed = false;
-    if (state.minstrelDrunkDay || p.id !== state.courtierDrunkId) {
+    if (
+      !keepMinstrelDrunk &&
+      p.id !== state.courtierDrunkId &&
+      p.id !== state.sweetheartDrunkId
+    ) {
       if (p.role !== "drunk") p.drunk = false;
     }
   }
-  state.minstrelDrunkDay = false;
+  if (keepMinstrelDrunk) {
+    state.minstrelDrunkDay = false;
+  }
 
   if (state.courtierDrunkId) {
     const cTarget = playerById(state, state.courtierDrunkId);
     if (cTarget) cTarget.drunk = true;
   }
+  if (state.sweetheartDrunkId) {
+    const sTarget = playerById(state, state.sweetheartDrunkId);
+    if (sTarget) sTarget.drunk = true;
+  }
 
   // Re-apply No Dashii permanent poison on 2 nearest Townsfolk neighbours
-  const nd = state.players.find((p) => p.alive && p.role === "nodashii");
+  const nd = state.players.find((p) => p.alive && p.role === "nodashii" && !isImpaired(p));
   if (nd) {
     const seats = seatedPlayers(state);
     const idx = seats.findIndex((p) => p.id === nd.id);
@@ -157,6 +157,11 @@ export function extraBeginNightReset(
         }
       }
     }
+  }
+
+  for (const id of state.vigormortisPoisonIds ?? []) {
+    const poisoned = playerById(state, id);
+    if (poisoned) poisoned.poisoned = true;
   }
 
   // Pukka: previously poisoned player dies at night start (Night 2+)
@@ -196,8 +201,10 @@ export function extraStepIsRelevant(state: GameState, step: NightStepId): boolea
       const gf = findActingPlayer(state, "godfather");
       if (!gf) return false;
       if (state.nightNumber === 1) return true;
-      const execRole = state.nightActions.executedTodayRole;
-      return Boolean(execRole && ROLES[execRole].type === "outsider");
+      return (state.nightActions.diedTodayIds ?? []).some((id) => {
+        const dead = playerById(state, id);
+        return Boolean(dead && ROLES[dead.role].type === "outsider");
+      });
     }
     case "devilsAdvocate":
       return Boolean(findActingPlayer(state, "devilsadvocate"));
@@ -221,7 +228,7 @@ export function extraStepIsRelevant(state: GameState, step: NightStepId): boolea
       return Boolean(findActingPlayer(state, "chambermaid"));
     case "zombuul": {
       const z = state.players.find((p) => p.role === "zombuul" && (p.alive || p.zombuulFakeDead));
-      return Boolean(z && !state.nightActions.executedTodayId);
+      return Boolean(z && (state.nightActions.diedTodayIds ?? []).length === 0);
     }
     case "pukka":
       return Boolean(state.players.find((p) => p.alive && p.role === "pukka"));
@@ -289,7 +296,7 @@ export function extraActorsForStep(state: GameState, step: NightStepId): Player[
     return [et, gt].filter((p): p is Player => Boolean(p && p.alive));
   }
   if (step === "zombuul") {
-    if (state.nightActions.demonExorcised || state.nightActions.executedTodayId) return [];
+    if (state.nightActions.demonExorcised || (state.nightActions.diedTodayIds ?? []).length > 0) return [];
     const z = state.players.find((p) => p.role === "zombuul" && (p.alive || p.zombuulFakeDead));
     return z ? [z] : [];
   }
@@ -377,6 +384,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Once per game, choose a player to make drunk for 3 nights & 3 days — or skip.",
         chooseCount: 1,
         allowSelf: false,
+        allowDead: true,
         allowSkip: true,
         forbiddenIds: [player.id],
       };
@@ -391,9 +399,10 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
       return {
         kind: "choose",
         title: "Godfather",
-        body: "An Outsider was executed today. Choose a player to kill tonight.",
+        body: "An Outsider died today. Choose a player to kill tonight.",
         chooseCount: 1,
         allowSelf: true,
+        allowDead: true,
       };
     }
     case "devilsAdvocate":
@@ -427,6 +436,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Choose a player to attack tonight.",
         chooseCount: 1,
         allowSelf: true,
+        allowDead: true,
       };
     }
     case "exorcist":
@@ -436,6 +446,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Choose a player (different from last night). If it's the Demon, they don't wake tonight.",
         chooseCount: 1,
         allowSelf: false,
+        allowDead: true,
         forbiddenIds: [player.id, ...(state.lastExorcistTargetId ? [state.lastExorcistTargetId] : [])],
       };
     case "innkeeper":
@@ -445,6 +456,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Choose 2 players to protect tonight. One of them will become drunk until dusk.",
         chooseCount: 2,
         allowSelf: true,
+        allowDead: true,
       };
     case "gambler":
       return {
@@ -453,6 +465,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Choose a player to gamble is Good. If they are Evil, you die.",
         chooseCount: 1,
         allowSelf: false,
+        allowDead: true,
         forbiddenIds: [player.id],
       };
     case "assassin":
@@ -462,6 +475,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Once per game, choose a player to kill (ignores protection) — or skip.",
         chooseCount: 1,
         allowSelf: true,
+        allowDead: true,
         allowSkip: true,
       };
     case "professor":
@@ -501,6 +515,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "No one died today. Choose a player to kill.",
         chooseCount: 1,
         allowSelf: true,
+        allowDead: true,
       };
     case "pukka":
       return {
@@ -509,6 +524,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Choose a player to poison tonight. They will die on the following night.",
         chooseCount: 1,
         allowSelf: true,
+        allowDead: true,
       };
     case "shabaloth":
       return {
@@ -517,6 +533,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Choose 2 players to kill tonight.",
         chooseCount: 2,
         allowSelf: true,
+        allowDead: true,
       };
     case "po":
       return state.poCharged
@@ -526,6 +543,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
             body: "You charged last night. Choose 3 players to kill tonight.",
             chooseCount: 3,
             allowSelf: true,
+            allowDead: true,
           }
         : {
             kind: "choose",
@@ -533,6 +551,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
             body: "Choose 1 player to kill, or skip to charge for 3 kills next night.",
             chooseCount: 1,
             allowSelf: true,
+            allowDead: true,
             allowSkip: true,
           };
 
@@ -563,6 +582,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
           body: "Choose a player (not yourself) to learn 1 Good & 1 Evil character.",
           chooseCount: 1,
           allowSelf: false,
+          allowDead: true,
           forbiddenIds: [player.id],
         };
       }
@@ -635,6 +655,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
           body: "Once per game, choose 2 players (not yourself) to learn if they share an alignment — or skip.",
           chooseCount: 2,
           allowSelf: false,
+          allowDead: true,
           allowSkip: true,
           forbiddenIds: [player.id],
         };
@@ -655,6 +676,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Once per game, choose any player to gain a random out-of-play Townsfolk role — or skip.",
         chooseCount: 1,
         allowSelf: true,
+        allowDead: true,
         allowSkip: true,
       };
     case "artist":
@@ -664,6 +686,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Once per game, choose a player to ask if they are evil — or skip.",
         chooseCount: 1,
         allowSelf: false,
+        allowDead: true,
         allowSkip: true,
         forbiddenIds: [player.id],
       };
@@ -696,6 +719,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Choose a player to curse. If they nominate tomorrow, they die.",
         chooseCount: 1,
         allowSelf: true,
+        allowDead: true,
       };
     case "cerenovus":
       return {
@@ -704,6 +728,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Choose a player to make 'mad' that they are a different good character tomorrow.",
         chooseCount: 1,
         allowSelf: true,
+        allowDead: true,
       };
     case "pitHag":
       return {
@@ -712,6 +737,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Choose a player to transform into a different out-of-play character of the same alignment.",
         chooseCount: 1,
         allowSelf: true,
+        allowDead: true,
       };
     case "fangGu":
     case "vigormortis":
@@ -723,6 +749,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
         body: "Choose a player to kill tonight.",
         chooseCount: 1,
         allowSelf: true,
+        allowDead: true,
       };
     default:
       return info(roleName(player.believedRole), ["Keep a straight face. Confirm when you are ready."]);
@@ -1006,10 +1033,18 @@ export function extraHandleNightChoose(
     case "vigormortis": {
       const target = targets[0]!;
       if (!isImpaired(actor)) {
-        killNightTarget(state, target, killFn, true);
-        if (ROLES[target.role].type === "minion") {
+        const killed = killNightTarget(state, target, killFn, true);
+        if (killed && ROLES[target.role].type === "minion") {
+          target.keptAbility = true;
           const nbrs = aliveNeighbours(state, target).filter((n) => ROLES[n.role].type === "townsfolk");
-          if (nbrs.length > 0) pickOne(state, nbrs).poisoned = true;
+          if (nbrs.length > 0) {
+            const poisoned = pickOne(state, nbrs);
+            poisoned.poisoned = true;
+            state.vigormortisPoisonIds ??= [];
+            if (!state.vigormortisPoisonIds.includes(poisoned.id)) {
+              state.vigormortisPoisonIds.push(poisoned.id);
+            }
+          }
         }
       }
       addJournal(state, actor.id, `Vigormortis: You attacked ${target.name}.`);
