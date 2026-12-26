@@ -31,7 +31,7 @@ import { useCompletedRound } from "@/lib/useCompletedRound";
 import { useCountdown } from "@/lib/useCountdown";
 import { formatMs, useRoom } from "@/lib/useRoom";
 import { useSeatOrder } from "@/lib/useSeatOrder";
-import type { PlayerView } from "@/engine/types";
+import type { GrimoireSeat, PlayerView } from "@/engine/types";
 
 export default function PlayPage() {
   const { code: raw = "" } = useParams();
@@ -579,6 +579,15 @@ export default function PlayPage() {
               />
             )}
 
+            {playerView.you.spyGrimoire && !prompt?.grimoire && (
+              <LayerCard>
+                <LayerCard.Secondary>Spy grimoire · Night {playerView.you.spyGrimoire.night}</LayerCard.Secondary>
+                <LayerCard.Primary>
+                  <SpyGrimoireList seats={playerView.you.spyGrimoire.seats} />
+                </LayerCard.Primary>
+              </LayerCard>
+            )}
+
             {playerView.phase === "dawn" && (
               <div className="ready-done" role="status">
                 <CheckCircle size={24} weight="fill" aria-hidden />
@@ -719,6 +728,25 @@ function PlayerPickerGrid({
   );
 }
 
+function SpyGrimoireList({ seats }: { seats: GrimoireSeat[] }) {
+  return (
+    <div className="max-h-56 overflow-auto text-sm">
+      {seats.map((seat) => (
+        <div key={seat.playerId} className="flex items-center gap-2 py-1">
+          <RoleToken role={seat.role} size="sm" />
+          <span className="truncate">
+            {seat.name}
+            {!seat.alive ? " †" : ""}: {seat.roleName}
+            {seat.isDrunk ? ` (saw ${seat.believedRoleName})` : ""}
+            {seat.poisoned ? " · Poisoned" : ""}
+            {seat.isRedHerring ? " · Red Herring" : ""}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function NightPanel({
   prompt,
   picks,
@@ -793,20 +821,7 @@ function NightPanel({
           <Collapsible.Root className="mb-2" defaultOpen>
             <Collapsible.DefaultTrigger>Grimoire</Collapsible.DefaultTrigger>
             <Collapsible.DefaultPanel>
-              <div className="max-h-40 overflow-auto text-sm">
-                {prompt.grimoire.map((seat) => (
-                  <div key={seat.playerId} className="flex items-center gap-2 py-1">
-                    <RoleToken role={seat.role} size="sm" />
-                    <span className="truncate">
-                      {seat.name}
-                      {!seat.alive ? " †" : ""}: {seat.roleName}
-                      {seat.isDrunk ? ` (saw ${seat.believedRoleName})` : ""}
-                      {seat.poisoned ? " · Poisoned" : ""}
-                      {seat.isRedHerring ? " · Red Herring" : ""}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <SpyGrimoireList seats={prompt.grimoire} />
             </Collapsible.DefaultPanel>
           </Collapsible.Root>
         )}

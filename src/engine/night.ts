@@ -275,6 +275,7 @@ function promptFor(state: GameState, player: Player, step: NightStepId): NightPr
       };
     case "spy": {
       const evilInfo = firstNightMinionEvilInfo(state, player);
+      state.spySnapshot = { night: state.nightNumber, seats: grimoireForSpy(state) };
       return {
         kind: "grimoire",
         title: "Spy",

@@ -247,6 +247,8 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
       !player.slayerUsed &&
       (state.phase === "discussion" || state.phase === "nominations"),
     nightPrompt: state.phase === "night" ? state.nightPrompts[player.id] ?? null : null,
+    spyGrimoire:
+      player.alive && player.role === "spy" && state.spySnapshot ? state.spySnapshot : null,
     journal: state.journals[player.id] ?? [],
     teammates,
     bluffs,

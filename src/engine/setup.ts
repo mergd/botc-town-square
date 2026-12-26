@@ -49,6 +49,7 @@ export function createLobbyState(settings: RoomSettings, seed: number): GameStat
     nightActions: emptyNightActions(),
     nightReadyIds: [],
     nightPrompts: {},
+    spySnapshot: null,
     discussionEndsAt: null,
     discussionPaused: false,
     discussionRemainingMs: null,

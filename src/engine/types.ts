@@ -218,6 +218,7 @@ export interface GameState {
   nightReadyIds: string[];
   nightRound?: number;
   nightPrompts: Record<string, NightPrompt>;
+  spySnapshot?: { night: number; seats: GrimoireSeat[] } | null;
   discussionEndsAt: number | null;
   discussionPaused: boolean;
   discussionRemainingMs: number | null;
@@ -351,6 +352,7 @@ export interface PlayerPrivateView {
   hasSkippedPhase: boolean;
   canUseSlayer: boolean;
   nightPrompt: NightPrompt | null;
+  spyGrimoire: { night: number; seats: GrimoireSeat[] } | null;
   journal: JournalEntry[];
   teammates: { id: string; name: string; roleName?: string; roleType: "demon" | "minion" }[];
   bluffs: string[];
