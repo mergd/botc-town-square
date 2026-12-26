@@ -1,4 +1,4 @@
-import { TownSquare } from "@/components/TownSquare";
+import { TownBoard } from "@/components/TownBoard";
 import type { PublicSeat } from "@/engine/types";
 
 const NAMES = ["Alice", "Bob", "Charlotte", "Dmitri", "Eve", "Frank", "Grace", "Hiro", "Imani"];
@@ -22,7 +22,7 @@ const seats: PublicSeat[] = NAMES.map((name, i) => ({
 export default function PreviewPage() {
   return (
     <main className="page-shell">
-      <TownSquare seats={seats} />
+      <TownBoard seats={seats} selfId="0" showReady />
     </main>
   );
 }

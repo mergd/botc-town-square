@@ -25,7 +25,8 @@ import { RoleToken } from "@/components/RoleToken";
 import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { StandingsBoard } from "@/components/StandingsBoard";
 import { ActionToast } from "@/components/ActionToast";
-import { TownSquare } from "@/components/TownSquare";
+import { DawnBanner } from "@/components/DawnBanner";
+import { TownBoard } from "@/components/TownBoard";
 import { sendAction, startRoom, updateLobby } from "@/lib/api";
 import { ColoredText } from "@/components/ColoredText";
 import { playClocktowerChime } from "@/lib/hostAudio";
@@ -507,7 +508,7 @@ export default function PlayPage() {
 
               {gameOverView === "table" && (
                 <div className="play-gameover-subview">
-                  <TownSquare seats={seats} />
+                  <TownBoard seats={seats} selfId={playerView.you.playerId} />
                 </div>
               )}
 
@@ -605,6 +606,7 @@ export default function PlayPage() {
                 nightNumber={playerView.nightNumber}
                 dayNumber={playerView.dayNumber}
                 size={isDesktop ? "lg" : "sm"}
+                cycleId={playerView.startedAt}
               />
             </div>
             {playerView.phase === "night" && (
@@ -633,10 +635,12 @@ export default function PlayPage() {
                 </button>
               </div>
             )}
-            <TownSquare
+            <TownBoard
               seats={seats}
               highlightId={playerView.currentNomination?.nomineeId}
               grimoire={visibleGrimoire}
+              selfId={playerView.you.playerId}
+              showReady={playerView.phase === "night"}
             />
             {visibleGrimoire && <GrimoireNotes seats={visibleGrimoire} />}
             {playerView.onBlock && !playerView.currentNomination && (
@@ -686,7 +690,11 @@ export default function PlayPage() {
               ))}
             </div>
 
-            {!isDesktop && activeTab === "table" && tableEl}
+            {!isDesktop && (
+              <div hidden={activeTab !== "table"} aria-hidden={activeTab !== "table"}>
+                {tableEl}
+              </div>
+            )}
 
             {activeTab === "journal" && (
               <div className="flex flex-col gap-2 py-2">
@@ -775,10 +783,7 @@ export default function PlayPage() {
             )}
 
             {playerView.phase === "dawn" && (
-              <div className="dawn-banner" role="status">
-                <img src="/ui/dawn-sun.svg" alt="" className="phase-emblem" aria-hidden="true" />
-                <span>Night complete — look up</span>
-              </div>
+              <DawnBanner nightNumber={playerView.nightNumber} cycleId={playerView.startedAt} />
             )}
 
             {playerView.you.canNominate && (
