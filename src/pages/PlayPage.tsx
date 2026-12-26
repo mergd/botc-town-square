@@ -166,12 +166,12 @@ export default function PlayPage() {
       </header>
 
       {(!playerView || playerView.phase === "lobby") && (
-        <div className="py-3">
+        <div className="py-2">
           <LayerCard>
             <LayerCard.Secondary>Lobby</LayerCard.Secondary>
             <LayerCard.Primary>
-              <p className="text-kumo-subtle">Waiting for the host to start. Stay on this screen.</p>
-              <div className="mt-3 flex flex-col gap-1">
+              <p className="text-sm text-kumo-subtle">Waiting for the host to start. Stay on this screen.</p>
+              <div className="mt-2 flex flex-col gap-1">
                 {lobby?.seats.map((seat) => (
                   <div key={seat.id} className="lobby-row">
                     <span>
@@ -197,19 +197,21 @@ export default function PlayPage() {
             onClick={() => setHidden((v) => !v)}
           >
             <div className="role-card-head">
-              <RoleToken role={cardRole} size="lg" />
-              <div className="min-w-0">
+              {hidden ? (
+                <span className="role-token role-token-lg text-kumo-subtle" aria-hidden>
+                  <EyeSlash size={24} />
+                </span>
+              ) : (
+                <RoleToken role={cardRole} size="lg" />
+              )}
+              <div className="min-w-0 flex-1">
                 <div className="role-card-eyebrow">Your role</div>
-                <div className="role-card-name">{hidden ? "Hidden" : cardRoleName}</div>
-                <div className="role-card-hint">
-                  {hidden ? <Eye size={14} aria-hidden /> : <EyeSlash size={14} aria-hidden />}
-                  {hidden ? "Tap to reveal" : "Tap to hide"}
-                </div>
-                {(!playerView.you.alive || playerView.you.masterName) && (
-                  <div className="mt-2 flex flex-wrap gap-1">
+                <div className="role-card-name truncate">{hidden ? "Hidden" : cardRoleName}</div>
+                {(!playerView.you.alive || (!hidden && playerView.you.masterName)) && (
+                  <div className="mt-1 flex flex-wrap gap-1">
                     {!playerView.you.alive && (
                       <Badge variant="neutral">
-                        {playerView.you.ghostVoteAvailable ? "Dead · Ghost vote ready" : "Dead · Ghost vote used"}
+                        {playerView.you.ghostVoteAvailable ? "Ghost vote" : "Dead"}
                       </Badge>
                     )}
                     {!hidden && playerView.you.masterName && (
@@ -218,12 +220,16 @@ export default function PlayPage() {
                   </div>
                 )}
               </div>
+              <span className="role-card-toggle">
+                {hidden ? <Eye size={16} aria-hidden /> : <EyeSlash size={16} aria-hidden />}
+                {hidden ? "Show" : "Hide"}
+              </span>
             </div>
             {!hidden && (
               <div className="role-card-body">
                 <p className="text-kumo-subtle">{playerView.you.believedAbility}</p>
                 {playerView.you.teammates.length > 0 && (
-                  <p className="mt-2 text-sm">
+                  <p className="mt-1 text-sm">
                     Evil: {playerView.you.teammates.map((t) => t.name).join(", ")}
                   </p>
                 )}
@@ -231,7 +237,7 @@ export default function PlayPage() {
                   <p className="mt-1 text-sm">Bluffs: {playerView.you.bluffs.join(", ")}</p>
                 )}
                 {playerView.phase === "gameover" && playerView.you.isDrunk && (
-                  <p className="mt-2 text-sm">
+                  <p className="mt-1 text-sm">
                     You were the Drunk (thought you were {playerView.you.believedRoleName}).
                   </p>
                 )}
@@ -255,7 +261,7 @@ export default function PlayPage() {
           </div>
 
           {tab === "table" && (
-            <div className="py-3">
+            <div className="py-2">
               {playerView.phase === "night" && (
                 <ReadyStatus seats={seats} round={playerView.nightRound} showNames={false} />
               )}
@@ -272,9 +278,9 @@ export default function PlayPage() {
                   </p>
                 )}
               {playerView.phase === "gameover" && (
-                <div className="mt-3 flex flex-col gap-2">
+                <div className="mt-2 flex flex-col gap-1">
                   {playerView.seats.map((seat) => (
-                    <div key={seat.id} className="flex items-center justify-between gap-2 rounded-xl bg-kumo-tint px-3 py-2 text-sm">
+                    <div key={seat.id} className="flex items-center justify-between gap-2 rounded-xl bg-kumo-tint px-2.5 py-1.5 text-sm">
                       <span className="truncate">
                         {seat.name}
                         {!seat.alive ? " †" : ""}
@@ -291,7 +297,7 @@ export default function PlayPage() {
           )}
 
           {tab === "journal" && (
-            <div className="flex flex-col gap-2 py-3">
+            <div className="flex flex-col gap-2 py-2">
               {[...playerView.you.journal].reverse().map((entry) => (
                 <div key={entry.id} className="journal-entry">
                   {entry.text}
@@ -301,7 +307,7 @@ export default function PlayPage() {
           )}
 
           {tab === "script" && (
-            <div className="py-3">
+            <div className="py-2">
               <ScriptList />
             </div>
           )}
@@ -317,6 +323,7 @@ export default function PlayPage() {
                 ready={seats.some((seat) => seat.id === playerView.you.playerId && seat.ready)}
                 chooseCount={chooseCount}
                 believedRole={playerView.you.believedRole}
+                hidden={hidden}
                 onPick={(id) =>
                   setPicks((current) =>
                     current.includes(id)
@@ -432,6 +439,7 @@ function NightPanel({
   ready,
   chooseCount,
   believedRole,
+  hidden,
   onPick,
   onConfirm,
 }: {
@@ -443,6 +451,7 @@ function NightPanel({
   ready: boolean;
   chooseCount: number;
   believedRole: PlayerView["you"]["believedRole"];
+  hidden: boolean;
   onPick: (id: string) => void;
   onConfirm: () => void;
 }) {
@@ -450,13 +459,20 @@ function NightPanel({
     !prompt.infoLines ||
     prompt.infoLines.length === 0 ||
     prompt.body.trim() !== prompt.infoLines.join(" ").trim();
+  const maskToken = hidden || prompt.kind === "sleep";
 
   return (
     <LayerCard>
       <LayerCard.Secondary>{prompt.title}</LayerCard.Secondary>
       <LayerCard.Primary>
-        <div className="mb-3 flex items-start gap-3">
-          <RoleToken role={believedRole} size="sm" />
+        <div className="mb-2 flex items-start gap-2.5">
+          {maskToken ? (
+            <span className="role-token role-token-sm text-kumo-subtle" aria-hidden>
+              <EyeSlash size={16} />
+            </span>
+          ) : (
+            <RoleToken role={believedRole} size="sm" />
+          )}
           <div className="min-w-0 flex-1">
             {showBody && <p className="text-sm text-kumo-subtle">{prompt.body}</p>}
             {prompt.infoLines?.map((line) => (

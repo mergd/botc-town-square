@@ -145,19 +145,19 @@ export default function HostRoomPage() {
   }
 
   return (
-    <main className="page-shell page-shell-host flex min-h-dvh flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <main className="page-shell page-shell-host flex min-h-dvh flex-col gap-2 sm:gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-2 sm:gap-3">
         <div>
           <Text variant="secondary">Town Square</Text>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{code}</h1>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">{code}</h1>
             <Badge variant="info">{hostView ? phaseName(hostView) : (lobby?.phase ?? "lobby")}</Badge>
           </div>
         </div>
         <div className="flex items-end gap-2 sm:gap-3">
           {hostView && hostView.timer.kind !== "none" && (
             <div className="text-right">
-              <div className="text-sm capitalize text-kumo-subtle">{hostView.timer.kind}</div>
+              <div className="text-xs capitalize text-kumo-subtle sm:text-sm">{hostView.timer.kind}</div>
               <div className="timer-xl">{formatMs(remainingMs)}</div>
             </div>
           )}
@@ -202,9 +202,9 @@ export default function HostRoomPage() {
           <LayerCard>
             <LayerCard.Secondary>Join</LayerCard.Secondary>
             <LayerCard.Primary>
-              {qr && <img src={qr} alt="Join QR code" className="mb-3 w-full rounded-xl bg-white p-2" />}
+              {qr && <img src={qr} alt="Join QR code" className="qr-box" />}
               <ClipboardText text={code} />
-              <div className="mt-2 break-all text-sm text-kumo-subtle">{joinUrl}</div>
+              <div className="mt-2 break-all text-xs text-kumo-subtle sm:text-sm">{joinUrl}</div>
             </LayerCard.Primary>
           </LayerCard>
           <LayerCard>

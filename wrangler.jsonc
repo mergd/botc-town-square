@@ -3,7 +3,7 @@
   "name": "botc-town-square",
   "account_id": "24d3bab86b3b44170195747d8f330d4e",
   "main": "./worker/index.ts",
-  "build": { "command": "npm run build" },
+  "build": { "command": "bun run build" },
   "compatibility_date": "2025-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "routes": [
