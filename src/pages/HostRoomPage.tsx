@@ -41,6 +41,7 @@ export default function HostRoomPage() {
   const [error, setError] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(() => loadSoundEnabled());
   const [fullscreen, setFullscreen] = useState(false);
+  const [hostPanelOverride, setHostPanelOverride] = useState<boolean | null>(null);
 
   useEffect(() => {
     setHostToken(loadHost(code)?.hostToken ?? null);
@@ -100,6 +101,11 @@ export default function HostRoomPage() {
     () => lobby?.seats.find((s) => s.id === designatedHostId)?.name ?? null,
     [lobby?.seats, designatedHostId],
   );
+  const hasMobileHost = Boolean(designatedHostId);
+  useEffect(() => {
+    setHostPanelOverride(null);
+  }, [hasMobileHost]);
+  const showHostControls = hostPanelOverride ?? !hasMobileHost;
 
   const patchLobby = async (patch: {
     name?: string | null;
@@ -193,6 +199,18 @@ export default function HostRoomPage() {
               <div className="text-xs capitalize text-kumo-subtle sm:text-sm">{hostView.timer.kind}</div>
               <div className="timer-xl">{formatMs(remainingMs)}</div>
             </div>
+          )}
+          {hostView && hostView.phase !== "lobby" && (
+            <Button
+              className="mobile-header-btn"
+              variant={showHostControls ? "primary" : "secondary"}
+              size="sm"
+              aria-pressed={showHostControls}
+              onClick={() => setHostPanelOverride(!showHostControls)}
+            >
+              <Crown size={18} weight={showHostControls ? "fill" : "regular"} aria-hidden />
+              Host
+            </Button>
           )}
           <Button
             className="mobile-header-btn"
@@ -335,6 +353,7 @@ export default function HostRoomPage() {
           hostToken={hostToken}
           view={hostView}
           designatedHostId={designatedHostId}
+          showHostControls={showHostControls}
           onSetDesignatedHost={(playerId) => patchLobby({ designatedHostId: playerId })}
           onPayload={applyPayload}
           onError={fail}
@@ -351,6 +370,7 @@ function HostGame({
   hostToken,
   view,
   designatedHostId,
+  showHostControls,
   onSetDesignatedHost,
   onPayload,
   onError,
@@ -359,6 +379,7 @@ function HostGame({
   hostToken: string;
   view: HostView;
   designatedHostId: string | null;
+  showHostControls: boolean;
   onSetDesignatedHost: (playerId: string | null) => Promise<void>;
   onPayload: (payload: RoomPayload) => void;
   onError: (error: unknown) => void;
@@ -454,12 +475,14 @@ function HostGame({
         />
       </section>
       <aside className="flex flex-col gap-3">
-        <LayerCard>
-          <LayerCard.Secondary>Host controls</LayerCard.Secondary>
-          <LayerCard.Primary>
-            <HostGameControls view={view} onAction={act} />
-          </LayerCard.Primary>
-        </LayerCard>
+        {showHostControls && (
+          <LayerCard>
+            <LayerCard.Secondary>Host controls</LayerCard.Secondary>
+            <LayerCard.Primary>
+              <HostGameControls view={view} onAction={act} />
+            </LayerCard.Primary>
+          </LayerCard>
+        )}
         <LayerCard>
           <LayerCard.Secondary>Town log · {view.publicLog.length}</LayerCard.Secondary>
           <LayerCard.Primary>
@@ -512,20 +535,22 @@ function HostGame({
             </Collapsible.DefaultPanel>
           </Collapsible.Root>
         )}
-        <Collapsible.Root>
-          <Collapsible.DefaultTrigger>Players &amp; mobile host</Collapsible.DefaultTrigger>
-          <Collapsible.DefaultPanel>
-            <p className="mb-2 text-xs text-kumo-subtle">
-              Tap the crown to let a player run host controls from their phone (without seeing secret roles).
-            </p>
-            <HostPlayerManager
-              seats={view.seats}
-              designatedHostId={designatedHostId}
-              onRename={(playerId, name) => act({ type: "renamePlayer", playerId, name })}
-              onSetDesignatedHost={onSetDesignatedHost}
-            />
-          </Collapsible.DefaultPanel>
-        </Collapsible.Root>
+        {showHostControls && (
+          <Collapsible.Root>
+            <Collapsible.DefaultTrigger>Players &amp; mobile host</Collapsible.DefaultTrigger>
+            <Collapsible.DefaultPanel>
+              <p className="mb-2 text-xs text-kumo-subtle">
+                Tap the crown to let a player run host controls from their phone (without seeing secret roles).
+              </p>
+              <HostPlayerManager
+                seats={view.seats}
+                designatedHostId={designatedHostId}
+                onRename={(playerId, name) => act({ type: "renamePlayer", playerId, name })}
+                onSetDesignatedHost={onSetDesignatedHost}
+              />
+            </Collapsible.DefaultPanel>
+          </Collapsible.Root>
+        )}
         <ScriptSheet />
       </aside>
     </div>
