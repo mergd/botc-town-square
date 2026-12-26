@@ -92,6 +92,7 @@ export function publicView(state: GameState): PublicView {
     dawnMessage: state.dawnMessage,
     executionMessage: state.executionMessage,
     lastSlayerShot: state.lastSlayerShot ?? null,
+    lastAnnouncement: state.lastAnnouncement ?? null,
     currentNomination:
       nomination && nominee && nominator
         ? {

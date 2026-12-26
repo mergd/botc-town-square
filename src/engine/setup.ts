@@ -68,6 +68,7 @@ export function createLobbyState(settings: RoomSettings, seed: number): GameStat
     dawnMessage: "",
     executionMessage: null,
     lastSlayerShot: null,
+    lastAnnouncement: null,
     pendingScarletWoman: false,
     grandchildId: null,
     evilTwinGoodId: null,

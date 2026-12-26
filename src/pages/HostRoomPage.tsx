@@ -18,7 +18,7 @@ import { LobbySeatList } from "@/components/LobbySeatList";
 import { ReadyStatus } from "@/components/ReadyStatus";
 import { RoleToken } from "@/components/RoleToken";
 import { ScriptSheet } from "@/components/ScriptSheet";
-import { SlayerAnnouncement } from "@/components/SlayerAnnouncement";
+import { ActionToast } from "@/components/ActionToast";
 import { TownSquare } from "@/components/TownSquare";
 import { getScript } from "@/engine/scripts";
 import { fetchQr, sendAction, startRoom, updateLobby, type RoomPayload } from "@/lib/api";
@@ -379,7 +379,7 @@ function HostGame({
 
   return (
     <div className="host-game-grid">
-      <SlayerAnnouncement shot={view.lastSlayerShot} seats={view.seats} />
+      <ActionToast announcement={view.lastAnnouncement} seats={view.seats} />
       <section className="rounded-3xl border border-kumo-line bg-kumo-base p-3 sm:p-4">
         {view.phase === "gameover" ? (
           <div className="mb-3">

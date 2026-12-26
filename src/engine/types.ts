@@ -239,6 +239,23 @@ export interface SlayerShotEvent {
   at: number;
 }
 
+export type AnnouncementKind =
+  | "slayer-hit"
+  | "slayer-miss"
+  | "virgin"
+  | "witch"
+  | "execution"
+  | "survived";
+
+export interface PublicAnnouncement {
+  id: string;
+  kind: AnnouncementKind;
+  title: string;
+  detail: string;
+  role?: RoleId;
+  at: number;
+}
+
 export interface NightPrompt {
   kind: PromptKind;
   title: string;
@@ -347,6 +364,7 @@ export interface GameState {
   dawnMessage: string;
   executionMessage: string | null;
   lastSlayerShot?: SlayerShotEvent | null;
+  lastAnnouncement?: PublicAnnouncement | null;
   pendingScarletWoman: boolean;
   // Multi-script persistent state
   grandchildId?: string | null;
@@ -424,6 +442,7 @@ export interface PublicView {
   dawnMessage: string;
   executionMessage: string | null;
   lastSlayerShot: SlayerShotEvent | null;
+  lastAnnouncement: PublicAnnouncement | null;
   currentNomination: {
     nominatorId: string;
     nominatorName: string;

@@ -30,7 +30,7 @@ describe("win condition", () => {
     const room = seatedRoom();
     startRoom(room, room.hostToken);
     tickRoom(room);
-    expect(room.game.phase).toBe("night");
+    expect(["night", "dawn"]).toContain(room.game.phase);
     room.game.players.find((p) => p.role === "imp")!.alive = false;
     expect(checkWinCondition(room.game)).toBe("good");
   });

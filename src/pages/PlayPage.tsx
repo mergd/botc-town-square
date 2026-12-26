@@ -22,7 +22,7 @@ import { ReadyButton } from "@/components/ReadyButton";
 import { ReadyStatus } from "@/components/ReadyStatus";
 import { RoleToken } from "@/components/RoleToken";
 import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
-import { SlayerAnnouncement } from "@/components/SlayerAnnouncement";
+import { ActionToast } from "@/components/ActionToast";
 import { TownSquare } from "@/components/TownSquare";
 import { sendAction, startRoom, updateLobby } from "@/lib/api";
 import { ColoredText } from "@/components/ColoredText";
@@ -425,7 +425,7 @@ export default function PlayPage() {
 
       {playerView && playerView.phase !== "lobby" && cardRole && (
         <>
-          <SlayerAnnouncement shot={playerView.lastSlayerShot} seats={playerView.seats} />
+          <ActionToast announcement={playerView.lastAnnouncement} seats={playerView.seats} />
           <button
             type="button"
             className="role-card"

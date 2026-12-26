@@ -96,6 +96,16 @@ export function handleSlayerShot(state: GameState, slayerId: string, targetId: s
     day: state.dayNumber,
     at: Date.now(),
   };
+  state.lastAnnouncement = {
+    id: state.lastSlayerShot.id,
+    kind: hit ? "slayer-hit" : "slayer-miss",
+    title: hit ? "Slayer Shot — Direct Hit" : "Slayer Claim",
+    detail: hit
+      ? `${shooter.name} shot ${target.name} — ${target.name} drops dead!`
+      : `${shooter.name} shot at ${target.name} — nothing happens.`,
+    role: "slayer",
+    at: state.lastSlayerShot.at,
+  };
 
   if (hit) {
     killByDayAbility(state, target, "slayer");
@@ -144,6 +154,14 @@ export function handleNominate(state: GameState, nominatorId: string, nomineeId:
     state.nightActions.witchCursedId = null;
     killPlayer(state, nominator, "execution");
     addPublicLog(state, `A curse strikes ${nominator.name} dead upon nominating!`, "death");
+    state.lastAnnouncement = {
+      id: makeId("ann"),
+      kind: "witch",
+      title: "Witch's Curse",
+      detail: `${nominator.name} nominated while cursed and drops dead!`,
+      role: "witch",
+      at: Date.now(),
+    };
     if (checkWinCondition(state)) return;
   }
 
@@ -163,6 +181,14 @@ function tryVirgin(state: GameState, nominator: Player, nominee: Player): boolea
     (nominator.role === "spy" && registersAsType(state, nominator, "townsfolk", "undertaker"));
   if (!nominatorIsTownsfolk) return false;
   addPublicLog(state, `${nominee.name} is the Virgin. ${nominator.name} is executed immediately.`, "execution");
+  state.lastAnnouncement = {
+    id: makeId("ann"),
+    kind: "virgin",
+    title: "Virgin Triggered",
+    detail: `${nominator.name} nominated ${nominee.name} (Virgin) and is executed immediately!`,
+    role: "virgin",
+    at: Date.now(),
+  };
   executePlayer(state, nominator, "virgin");
   return true;
 }
@@ -360,6 +386,13 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
     if (foolSaves) player.foolUsed = true;
     state.executionMessage = `${player.name} is executed, but does not die!`;
     addPublicLog(state, state.executionMessage, "execution");
+    state.lastAnnouncement = {
+      id: makeId("ann"),
+      kind: "survived",
+      title: "Execution Survived",
+      detail: `${player.name} was executed, but did not die!`,
+      at: Date.now(),
+    };
     state.nightActions.executedTodayId = player.id;
     state.nightActions.executedTodayRole = player.role;
     beginNightAfterDay(state);
@@ -373,6 +406,15 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
 
   state.executionMessage = `${player.name} is executed.`;
   addPublicLog(state, state.executionMessage, "execution");
+  if (cause !== "virgin") {
+    state.lastAnnouncement = {
+      id: makeId("ann"),
+      kind: "execution",
+      title: "Execution",
+      detail: `${player.name} has been executed.`,
+      at: Date.now(),
+    };
+  }
   state.nightActions.executedTodayId = player.id;
   state.nightActions.executedTodayRole = player.role;
 
