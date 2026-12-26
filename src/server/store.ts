@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, applyAction, markDawn, newGame, startGame, tick } from "../engine/engine";
-import { makeSecret, secretsMatch } from "../engine/ids";
+import { makeId, makeSecret, secretsMatch } from "../engine/ids";
 import { hostView, playerView } from "../engine/view";
 import type { ClientAction, GameState, HostView, PlayerView, RoomSettings } from "../engine/types";
 
