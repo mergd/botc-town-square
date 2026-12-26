@@ -276,7 +276,7 @@ export default function HostRoomPage() {
               onClick={toggleFullscreen}
             >
               {fullscreen ? <CornersIn size={17} /> : <CornersOut size={17} />}
-              {fullscreen ? "Exit" : "TV"}
+              {fullscreen ? "Exit Fullscreen" : "Fullscreen"}
             </Button>
           )}
         </div>
