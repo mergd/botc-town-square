@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowsClockwise, X } from "@phosphor-icons/react";
 import { Button } from "@fldr/ui";
 
-const POLL_MS = 45_000;
+const POLL_MS = 20_000;
+const RELOAD_GUARD_KEY = "ts:auto-reload-version";
+
+function isTypingInInput(): boolean {
+  const el = document.activeElement;
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
+}
 
 export function UpdateToast() {
   const [availableVersion, setAvailableVersion] = useState<string | null>(null);
@@ -12,6 +18,20 @@ export function UpdateToast() {
     if (!import.meta.env.PROD || typeof __APP_VERSION__ !== "string") return;
     let active = true;
 
+    const triggerReload = (latest: string) => {
+      try {
+        if (sessionStorage.getItem(RELOAD_GUARD_KEY) === latest) {
+          // Already attempted auto-reload for this version; fall back to manual banner to avoid a loop.
+          setAvailableVersion(latest);
+          return;
+        }
+        sessionStorage.setItem(RELOAD_GUARD_KEY, latest);
+      } catch {
+        // Ignore storage restrictions
+      }
+      window.location.reload();
+    };
+
     const check = async () => {
       if (document.visibilityState === "hidden") return;
       try {
@@ -20,18 +40,25 @@ export function UpdateToast() {
         const data = (await res.json()) as { version?: string };
         const latest = data.version?.trim();
         if (
-          active &&
-          latest &&
-          latest !== __APP_VERSION__ &&
-          latest !== dismissedVersion.current
+          !active ||
+          !latest ||
+          latest === __APP_VERSION__ ||
+          latest === dismissedVersion.current
         ) {
-          setAvailableVersion(latest);
+          return;
         }
+        if (isTypingInInput()) {
+          // Wait until user finishes typing rather than interrupting mid-input
+          setAvailableVersion(latest);
+          return;
+        }
+        triggerReload(latest);
       } catch {
         // Ignore transient offline/network errors
       }
     };
 
+    void check();
     const interval = window.setInterval(() => void check(), POLL_MS);
     const onFocus = () => void check();
     const onVisibility = () => {
