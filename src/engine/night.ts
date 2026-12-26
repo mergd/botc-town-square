@@ -33,7 +33,7 @@ import { checkWinCondition } from "./win";
 const SLEEP_PROMPT: NightPrompt = {
   kind: "sleep",
   title: "Night falls",
-  body: "Keep a straight face. Confirm when you are ready.",
+  body: "No action for you right now — waiting for active roles to finish.",
 };
 
 export function buildNightWaves(state: GameState): NightStepId[][] {
@@ -196,13 +196,6 @@ export function openCurrentNightStep(state: GameState): void {
   state.nightPrompts = {};
   state.nightWaveSteps = {};
   if (!wave || wave.length === 0) {
-    if (state.nightNumber === 1 && (state.nightRound ?? 0) === 0) {
-      state.nightRound = 1;
-      for (const player of state.players) {
-        state.nightPrompts[player.id] = SLEEP_PROMPT;
-      }
-      return;
-    }
     finishNight(state);
     return;
   }
@@ -228,13 +221,6 @@ export function openCurrentNightStep(state: GameState): void {
   }
 
   if (!hasAnyActor) {
-    if (state.nightNumber === 1 && (state.nightRound ?? 0) === 0) {
-      state.nightRound = 1;
-      for (const player of state.players) {
-        state.nightPrompts[player.id] = SLEEP_PROMPT;
-      }
-      return;
-    }
     advanceNightStep(state);
     return;
   }
@@ -244,6 +230,7 @@ export function openCurrentNightStep(state: GameState): void {
   for (const player of state.players) {
     if (!state.nightPrompts[player.id]) {
       state.nightPrompts[player.id] = SLEEP_PROMPT;
+      state.nightReadyIds.push(player.id);
     }
   }
 }
@@ -832,9 +819,10 @@ function isKnownGhost(state: GameState, player: Player): boolean {
 export function maybeAdvanceNight(state: GameState): void {
   if (state.phase !== "night") return;
   for (const player of state.players) {
-    if ((!player.connected || isKnownGhost(state, player)) && !state.nightReadyIds.includes(player.id)) {
-      const prompt = state.nightPrompts[player.id];
-      if (!prompt || prompt.kind === "sleep" || prompt.kind === "ready") {
+    const prompt = state.nightPrompts[player.id];
+    const isSleeping = !prompt || prompt.kind === "sleep" || prompt.kind === "ready";
+    if ((isSleeping || !player.connected || isKnownGhost(state, player)) && !state.nightReadyIds.includes(player.id)) {
+      if (isSleeping) {
         state.nightReadyIds.push(player.id);
       }
     }

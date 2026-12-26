@@ -861,14 +861,16 @@ function NightPanel({
             <PlayerPickerGrid seats={targets} selectedIds={picks} onToggle={onPick} />
           </div>
         )}
-        <ReadyButton
-          kind={prompt.kind}
-          ready={ready}
-          completedRound={completedRound}
-          waitingCount={seats.filter((seat) => seat.alive && !seat.ready).length}
-          disabled={prompt.kind === "choose" && picks.length !== chooseCount}
-          onConfirm={onConfirm}
-        />
+        {prompt.kind !== "sleep" && (
+          <ReadyButton
+            kind={prompt.kind}
+            ready={ready}
+            completedRound={completedRound}
+            waitingCount={seats.filter((seat) => seat.alive && !seat.ready).length}
+            disabled={prompt.kind === "choose" && picks.length !== chooseCount}
+            onConfirm={onConfirm}
+          />
+        )}
         {!ready && onSkip && (
           <Button
             type="button"

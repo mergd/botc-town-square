@@ -99,4 +99,21 @@ describe("Multi-script support (TB, BMR, S&V)", () => {
     updateLobby(room, room.hostToken, { name: "   " });
     expect(lobbySnapshot(room).name).toBeNull();
   });
+
+  it("auto-readies sleeping players so only active roles need to act at night", () => {
+    const state = startGame(
+      newGame({ ...DEFAULT_SETTINGS, scriptId: "tb" }, 42),
+      makeSeats(8),
+      { seed: 42 },
+    );
+    expect(state.phase).toBe("night");
+    for (const p of state.players) {
+      const prompt = state.nightPrompts[p.id];
+      if (!prompt || prompt.kind === "sleep") {
+        expect(state.nightReadyIds).toContain(p.id);
+      } else {
+        expect(state.nightReadyIds).not.toContain(p.id);
+      }
+    }
+  });
 });
