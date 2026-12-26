@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
-  Check,
   CheckCircle,
   Crosshair,
   Crown,
@@ -14,7 +13,7 @@ import {
   X,
   XCircle,
 } from "@phosphor-icons/react";
-import { Badge, Button, Collapsible, LayerCard, Text } from "@fldr/ui";
+import { Badge, Button, Collapsible, LayerCard, Select, Text } from "@fldr/ui";
 import { GameOverBanner } from "@/components/GameOverBanner";
 import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
 import { LobbySeatList } from "@/components/LobbySeatList";
@@ -687,13 +686,7 @@ export default function PlayPage() {
                 believedRole={playerView.you.believedRole}
                 hidden={hidden}
                 onViewTable={tab !== "table" ? () => setTab("table") : undefined}
-                onPick={(id) =>
-                  setPicks((current) =>
-                    current.includes(id)
-                      ? current.filter((x) => x !== id)
-                      : [...current, id].slice(-chooseCount),
-                  )
-                }
+                onSetPicks={setPicks}
                 onConfirm={() => {
                   if (prompt.kind === "choose") void confirmNight({ type: "nightChoose", targetIds: picks });
                   else if (prompt.kind === "sleep") void confirmNight({ type: "nightReady" });
@@ -796,54 +789,51 @@ export default function PlayPage() {
   );
 }
 
-function PlayerPickerGrid({
+function PlayerSelect({
   seats,
-  selectedIds,
-  accent = "brand",
-  onToggle,
+  value,
+  placeholder = "Choose a player…",
+  label,
+  onChange,
 }: {
   seats: PlayerView["seats"];
-  selectedIds: string[];
-  accent?: "brand" | "danger";
-  onToggle: (id: string) => void;
+  value: string | null;
+  placeholder?: string;
+  label?: string;
+  onChange: (id: string | null) => void;
 }) {
+  const byId = new Map(seats.map((s) => [s.id, s]));
   return (
-    <div className="picker-grid">
+    <Select
+      className="w-full"
+      size="lg"
+      label={label}
+      placeholder={placeholder}
+      value={value ?? undefined}
+      renderValue={(val) => {
+        const seat = val ? byId.get(val as string) : undefined;
+        if (!seat) return placeholder;
+        return `${seat.name}${seat.alive ? "" : " (dead)"}`;
+      }}
+      side="top"
+      collisionPadding={12}
+      onValueChange={(val) => onChange((val as string) || null)}
+    >
       {seats.map((seat, index) => {
         const color = seatColor(seat.seat ?? index);
-        const selected = selectedIds.includes(seat.id);
-        const selectedStyle =
-          accent === "danger"
-            ? { borderColor: "#ef4444", backgroundColor: "rgba(239, 68, 68, 0.22)" }
-            : { borderColor: color.fg, backgroundColor: color.bg };
         return (
-          <button
-            key={seat.id}
-            type="button"
-            className={`picker-chip ${selected ? `is-selected is-accent-${accent}` : ""} ${seat.alive ? "" : "is-dead"}`}
-            style={
-              selected
-                ? selectedStyle
-                : { borderColor: color.border, backgroundColor: color.bg }
-            }
-            onClick={() => onToggle(seat.id)}
-          >
-            <span className="picker-chip-dot" style={{ backgroundColor: color.fg }} />
-            <span className="truncate" style={{ color: seat.alive ? color.fg : undefined }}>
-              {seat.name}
-              {!seat.alive ? " †" : ""}
+          <Select.Option key={seat.id} value={seat.id}>
+            <span className="inline-flex items-center gap-2">
+              <span className="picker-chip-dot" style={{ backgroundColor: color.fg }} aria-hidden />
+              <span style={{ color: seat.alive ? color.fg : undefined }}>
+                {seat.name}
+                {!seat.alive ? " (dead)" : ""}
+              </span>
             </span>
-            {selected && (
-              accent === "danger" ? (
-                <Crosshair size={16} weight="bold" className="ml-auto shrink-0 text-kumo-danger" aria-hidden />
-              ) : (
-                <Check size={16} weight="bold" className="ml-auto shrink-0" style={{ color: color.fg }} aria-hidden />
-              )
-            )}
-          </button>
+          </Select.Option>
         );
       })}
-    </div>
+    </Select>
   );
 }
 
@@ -877,7 +867,7 @@ function NightPanel({
   believedRole,
   hidden,
   onViewTable,
-  onPick,
+  onSetPicks,
   onConfirm,
   onSkip,
 }: {
@@ -891,7 +881,7 @@ function NightPanel({
   believedRole: PlayerView["you"]["believedRole"];
   hidden: boolean;
   onViewTable?: () => void;
-  onPick: (id: string) => void;
+  onSetPicks: (ids: string[]) => void;
   onConfirm: () => void;
   onSkip?: () => void;
 }) {
@@ -954,13 +944,36 @@ function NightPanel({
           </div>
         )}
         {!ready && prompt.kind === "choose" && (
-          <div className="mb-2 flex flex-col gap-1.5">
-            <div className="text-xs font-medium text-kumo-subtle">
-              {chooseCount === 1
-                ? "Tap a player to choose"
-                : `Tap ${chooseCount} players (${picks.length}/${chooseCount} selected)`}
-            </div>
-            <PlayerPickerGrid seats={targets} selectedIds={picks} onToggle={onPick} />
+          <div className="mb-2 flex flex-col gap-2">
+            {chooseCount === 1 ? (
+              <PlayerSelect
+                seats={targets}
+                value={picks[0] ?? null}
+                placeholder="Choose a player…"
+                onChange={(id) => onSetPicks(id ? [id] : [])}
+              />
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <PlayerSelect
+                  seats={targets.filter((s) => s.id !== picks[1])}
+                  value={picks[0] ?? null}
+                  placeholder="First player…"
+                  onChange={(id) => {
+                    const second = picks[1];
+                    onSetPicks([id, second].filter((x): x is string => Boolean(x)));
+                  }}
+                />
+                <PlayerSelect
+                  seats={targets.filter((s) => s.id !== picks[0])}
+                  value={picks[1] ?? null}
+                  placeholder="Second player…"
+                  onChange={(id) => {
+                    const first = picks[0];
+                    onSetPicks([first, id].filter((x): x is string => Boolean(x)));
+                  }}
+                />
+              </div>
+            )}
           </div>
         )}
         {prompt.kind !== "sleep" && (
@@ -1027,7 +1040,7 @@ function NominatePanel({
       <div className="slayer-panel-head">
         <div className="min-w-0 flex-1">
           <div className="slayer-panel-title">Nominate for execution</div>
-          <div className="slayer-panel-sub">Tap a player to put them up for a town vote.</div>
+          <div className="slayer-panel-sub">Choose a player to put up for a town vote.</div>
         </div>
         <button
           type="button"
@@ -1042,10 +1055,11 @@ function NominatePanel({
         </button>
       </div>
 
-      <PlayerPickerGrid
+      <PlayerSelect
         seats={seats}
-        selectedIds={targetId ? [targetId] : []}
-        onToggle={(id) => setTargetId((cur) => (cur === id ? null : id))}
+        value={targetId}
+        placeholder="Choose a player…"
+        onChange={setTargetId}
       />
 
       <div className="flex gap-2">
@@ -1062,7 +1076,7 @@ function NominatePanel({
           }}
         >
           <Hand size={19} weight="bold" aria-hidden />
-          {chosen ? `Nominate ${chosen.name}` : "Tap a player"}
+          {chosen ? `Nominate ${chosen.name}` : "Choose a player"}
         </Button>
         <Button
           className="mobile-action-btn"
@@ -1132,11 +1146,11 @@ function SlayerPanel({
         </button>
       </div>
 
-      <PlayerPickerGrid
+      <PlayerSelect
         seats={seats}
-        selectedIds={targetId ? [targetId] : []}
-        accent="danger"
-        onToggle={(id) => setTargetId((cur) => (cur === id ? null : id))}
+        value={targetId}
+        placeholder="Choose a target…"
+        onChange={setTargetId}
       />
 
       <div className="flex gap-2">
@@ -1152,7 +1166,7 @@ function SlayerPanel({
           }}
         >
           <Crosshair size={20} weight="bold" aria-hidden />
-          {chosen ? `Shoot ${chosen.name}` : "Tap a player to target"}
+          {chosen ? `Shoot ${chosen.name}` : "Choose a target"}
         </button>
         <Button
           className="mobile-action-btn"
