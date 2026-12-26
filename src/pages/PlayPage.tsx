@@ -218,7 +218,7 @@ export default function PlayPage() {
       ? (prompt?.grimoire ?? playerView?.you.spyGrimoire?.seats ?? null)
       : null;
   const grimoireNight = prompt?.grimoire ? playerView?.nightNumber : playerView?.you.spyGrimoire?.night;
-  const visibleGrimoire = activeGrimoire && showGrimoire && !hidden ? activeGrimoire : null;
+  const visibleGrimoire = activeGrimoire && showGrimoire ? activeGrimoire : null;
 
   const livingTargets = useMemo(() => {
     if (!playerView || !prompt) return [];
@@ -603,7 +603,6 @@ export default function PlayPage() {
                   type="button"
                   className="grimoire-bar-toggle"
                   onClick={() => setShowGrimoire((v) => !v)}
-                  disabled={hidden}
                 >
                   {visibleGrimoire ? (
                     <>
@@ -611,7 +610,7 @@ export default function PlayPage() {
                     </>
                   ) : (
                     <>
-                      <EyeSlash size={14} aria-hidden /> {hidden ? "Masked" : "Hidden"}
+                      <EyeSlash size={14} aria-hidden /> Hidden
                     </>
                   )}
                 </button>
@@ -1032,7 +1031,7 @@ function NightPanel({
 
   return (
     <LayerCard>
-      <LayerCard.Secondary>{concealNight ? "Night" : prompt.title}</LayerCard.Secondary>
+      <LayerCard.Secondary>{prompt.title}</LayerCard.Secondary>
       <LayerCard.Primary>
         <div className="mb-2 flex items-start gap-2.5">
           {prompt.kind === "sleep" ? (
