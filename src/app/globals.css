@@ -1285,3 +1285,32 @@ body {
 .vote-btn-no { background: #dc2626; }
 .vote-btn:disabled { opacity: 0.4; box-shadow: none; }
 .vote-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+
+/* Game over redesign */
+.gameover-hero { position: relative; align-items: center; gap: 6px; padding: 22px 16px 16px; border-width: 1px; overflow: hidden; }
+.gameover-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 0%, var(--go-glow, transparent), transparent 70%); }
+.gameover-hero.is-victory, .gameover-hero.is-good-win { --go-glow: rgb(34 197 94 / 0.32); --go-accent: #22c55e; background: var(--color-kumo-elevated); }
+.gameover-hero.is-defeat, .gameover-hero.is-evil-win { --go-glow: rgb(239 68 68 / 0.32); --go-accent: #ef4444; background: var(--color-kumo-elevated); }
+.go-icon { position: relative; width: 64px; height: 64px; border-radius: 999px; display: grid; place-items: center; color: var(--go-accent, #fff); background: color-mix(in srgb, var(--go-accent, #888) 16%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--go-accent, #888) 55%, transparent), 0 0 28px color-mix(in srgb, var(--go-accent, #888) 45%, transparent); }
+.go-eyebrow { position: relative; font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--go-accent, var(--color-kumo-subtle)); margin-top: 6px; }
+.gameover-title { position: relative; font-size: 2.6rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+.gameover-reason { position: relative; margin: 2px 0 0; font-size: 0.9rem; opacity: 0.75; }
+.go-role-chip { position: relative; margin-top: 8px; padding: 4px 12px; border-radius: 999px; font-size: 0.8125rem; font-weight: 700; border: 1px solid var(--color-kumo-line); background: color-mix(in srgb, var(--color-kumo-canvas) 60%, transparent); }
+.go-role-chip::before { content: "You were "; font-weight: 500; opacity: 0.65; }
+.gameover-actions { position: relative; width: 100%; margin-top: 10px; }
+
+.go-roster { display: flex; flex-direction: column; gap: 10px; }
+.go-group { border-radius: 14px; border: 1px solid var(--color-kumo-line); background: var(--color-kumo-elevated); padding: 4px 10px 6px; }
+.go-group-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-kumo-subtle); border-bottom: 1px solid var(--color-kumo-line); }
+.go-group.is-good .go-group-head > span:first-child { color: #4ade80; }
+.go-group.is-evil .go-group-head > span:first-child { color: #f87171; }
+.go-group-status { opacity: 0.8; }
+.go-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 3px 0; font-size: 0.875rem; }
+.go-row + .go-row { border-top: 1px solid color-mix(in srgb, var(--color-kumo-line) 50%, transparent); }
+.go-row.is-me { background: color-mix(in srgb, var(--color-kumo-brand) 14%, transparent); margin: 0 -10px; padding: 3px 10px; }
+.go-row.is-dead .go-name { text-decoration: line-through; text-decoration-thickness: 1px; opacity: 0.75; }
+.go-name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.go-you { margin-left: 6px; font-style: normal; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; opacity: 0.7; }
+.go-role { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; font-weight: 500; text-align: right; }
+.go-role small { color: var(--color-kumo-subtle); font-size: 0.6875rem; }
+.go-role .role-token, .go-token-gap { width: 26px; height: 26px; margin: 0; flex: none; }

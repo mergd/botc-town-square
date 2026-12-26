@@ -1,5 +1,5 @@
-import { ArrowCounterClockwise, Crown, Flame, ShieldCheck, Skull, Trophy } from "@phosphor-icons/react";
-import { Badge, Button } from "@fldr/ui";
+import { ArrowCounterClockwise, Crown, Flame, Skull, Trophy } from "@phosphor-icons/react";
+import { Button } from "@fldr/ui";
 import { RoleToken } from "@/components/RoleToken";
 import { ROLES } from "@/engine/roles";
 import { seatColor } from "@/lib/playerColor";
@@ -96,49 +96,25 @@ export function GameOverBanner({
         { team: "good" as const, label: "Good team", won: false, rows: goodTeam },
       ];
 
+  const HeroIcon = playerWon === false ? Skull : playerWon === true ? Trophy : isGoodWin ? Crown : Flame;
+  const title =
+    playerWon === true ? "Victory" : playerWon === false ? "Defeat" : isGoodWin ? "Good wins" : "Evil wins";
+
   return (
     <div className="gameover-stack">
       <div className={`gameover-hero ${toneClass}`} role="status" aria-live="polite">
-        <div className="gameover-badge-row">
-          {playerWon !== null ? (
-            <span className={`gameover-pill ${playerWon ? "is-win" : "is-loss"}`}>
-              {playerWon ? <Trophy size={15} weight="fill" aria-hidden /> : <Skull size={15} weight="fill" aria-hidden />}
-              {playerWon ? "Victory" : "Defeat"}
-            </span>
-          ) : (
-            <span className={`gameover-pill ${isGoodWin ? "is-good" : "is-evil"}`}>
-              {isGoodWin ? <Crown size={15} weight="fill" aria-hidden /> : <Flame size={15} weight="fill" aria-hidden />}
-              Game over
-            </span>
-          )}
-          <span className={`gameover-team-pill ${isGoodWin ? "is-good" : "is-evil"}`}>
-            {isGoodWin ? <ShieldCheck size={14} weight="fill" aria-hidden /> : <Flame size={14} weight="fill" aria-hidden />}
-            {isGoodWin ? "Good Wins" : "Evil Wins"}
-          </span>
+        <div className="go-icon">
+          <HeroIcon size={34} weight="fill" aria-hidden />
         </div>
-
-        <h2 className="gameover-title">
-          {playerWon === true
-            ? "You Won!"
-            : playerWon === false
-              ? "You Lost"
-              : isGoodWin
-                ? "Good Triumphs!"
-                : "Evil Prevails!"}
-        </h2>
-
+        <div className="go-eyebrow">{isGoodWin ? "Good team wins" : "Evil team wins"}</div>
+        <h2 className="gameover-title">{title}</h2>
         {winReason && <p className="gameover-reason">{winReason}</p>}
-
         {you && (
-          <div className="gameover-you-summary">
-            <span>
-              You played as{" "}
-              <strong>{you.actualRoleName ?? you.believedRoleName}</strong>
-              {you.isDrunk ? ` (believed ${you.believedRoleName})` : ""}
-            </span>
+          <div className="go-role-chip">
+            {you.actualRoleName ?? you.believedRoleName}
+            {you.isDrunk ? ` (believed ${you.believedRoleName})` : ""}
           </div>
         )}
-
         {(onRestart || onLobby) && (
           <div className="gameover-actions">
             {onRestart && (
@@ -157,53 +133,33 @@ export function GameOverBanner({
       </div>
 
       {showRoster && roster.length > 0 && (
-        <div className="gameover-roster">
+        <div className="go-roster">
           {groups.map(
             (group) =>
               group.rows.length > 0 && (
-                <div
-                  key={group.team}
-                  className={`gameover-group ${group.team === "good" ? "is-good" : "is-evil"} ${group.won ? "is-winner" : ""}`}
-                >
-                  <div className="gameover-group-head">
-                    <span className="gameover-group-title">{group.label}</span>
-                    <Badge variant={group.won ? "info" : "neutral"}>
-                      {group.won ? "Winners" : "Defeated"}
-                    </Badge>
-                  </div>
-                  <div className="gameover-group-list">
-                    {group.rows.map((row) => {
-                      const isMe = you?.playerId === row.id;
-                      const color = seatColor(row.seat);
-                      return (
-                        <div
-                          key={row.id}
-                          className={`gameover-row ${isMe ? "is-me" : ""}`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className="truncate font-semibold"
-                                style={{ color: color.fg }}
-                              >
-                                {row.name}
-                                {!row.alive ? " †" : ""}
-                              </span>
-                              {isMe && <Badge variant="neutral">You</Badge>}
-                            </div>
-                            {row.note && (
-                              <div className="truncate text-xs text-kumo-subtle">{row.note}</div>
-                            )}
-                          </div>
-                          <div className="flex shrink-0 items-center gap-2 text-sm">
-                            {row.role && <RoleToken role={row.role} size="sm" />}
-                            <span className="font-medium">{row.roleName}</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                <section key={group.team} className={`go-group is-${group.team}`}>
+                  <header className="go-group-head">
+                    <span>{group.label}</span>
+                    <span className="go-group-status">{group.won ? "Won" : "Lost"}</span>
+                  </header>
+                  {group.rows.map((row) => {
+                    const isMe = you?.playerId === row.id;
+                    const color = seatColor(row.seat);
+                    return (
+                      <div key={row.id} className={`go-row ${isMe ? "is-me" : ""} ${row.alive ? "" : "is-dead"}`}>
+                        <span className="go-name" style={{ color: color.fg }}>
+                          {row.name}
+                          {isMe && <em className="go-you">you</em>}
+                        </span>
+                        <span className="go-role">
+                          {row.note && <small>{row.note}</small>}
+                          <span>{row.roleName}</span>
+                          {row.role ? <RoleToken role={row.role} size="sm" /> : <span className="go-token-gap" />}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </section>
               ),
           )}
         </div>
