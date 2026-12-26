@@ -28,6 +28,7 @@ import { sendAction, startRoom, updateLobby } from "@/lib/api";
 import { ColoredText } from "@/components/ColoredText";
 import { seatColor } from "@/lib/playerColor";
 import { clearPlayer, loadPlayer } from "@/lib/session";
+import { useCoarsePointer, useIsDesktop } from "@/lib/useCoarsePointer";
 import { useCompletedRound } from "@/lib/useCompletedRound";
 import { useCountdown } from "@/lib/useCountdown";
 import { formatMs, useRoom } from "@/lib/useRoom";
@@ -37,6 +38,9 @@ import type { GrimoireSeat, PlayerView } from "@/engine/types";
 export default function PlayPage() {
   const { code: raw = "" } = useParams();
   const code = raw.toUpperCase();
+  const coarse = useCoarsePointer();
+  const isDesktop = useIsDesktop();
+  const tapWord = coarse ? "Tap" : "Click";
   const [session, setSession] = useState(() => loadPlayer(code));
   const [hidden, setHidden] = useState(false);
   const [showGrimoire, setShowGrimoire] = useState(true);
@@ -270,13 +274,19 @@ export default function PlayPage() {
     myLobbySeat?.seat ??
     null;
 
-  const tabs = isDesignatedHost
-    ? (["table", "journal", "script", "host"] as const)
-    : (["table", "journal", "script"] as const);
+  const inGame = Boolean(playerView && playerView.phase !== "lobby" && cardRole);
+  const tabs = isDesktop
+    ? isDesignatedHost
+      ? (["journal", "script", "host"] as const)
+      : (["journal", "script"] as const)
+    : isDesignatedHost
+      ? (["table", "journal", "script", "host"] as const)
+      : (["table", "journal", "script"] as const);
+  const activeTab = isDesktop && tab === "table" ? "journal" : tab;
 
   return (
     <main
-      className="page-shell page-shell-narrow flex min-h-dvh flex-col"
+      className={`page-shell ${isDesktop && inGame ? "page-shell-play" : "page-shell-narrow"} flex min-h-dvh flex-col`}
       data-phase={playerView?.phase ?? "lobby"}
     >
       <header className="flex items-center justify-between gap-3 py-1">
@@ -313,7 +323,7 @@ export default function PlayPage() {
               {isDesignatedHost && lobby ? (
                 <>
                   <p className="mb-2 text-sm text-kumo-subtle">
-                    You have mobile host controls. Reorder seats, adjust settings, and start when ready.
+                    You have host controls. Reorder seats, adjust settings, and start when ready.
                   </p>
                   <div className="mb-3">
                     <LobbyNameForm
@@ -432,9 +442,8 @@ export default function PlayPage() {
         </div>
       )}
 
-      {playerView && playerView.phase !== "lobby" && cardRole && (
-        <>
-          <ActionToast announcement={playerView.lastAnnouncement} seats={playerView.seats} />
+      {playerView && playerView.phase !== "lobby" && cardRole && (() => {
+        const roleCardEl = (
           <button
             type="button"
             className="role-card"
@@ -505,164 +514,179 @@ export default function PlayPage() {
               </div>
             )}
           </button>
+        );
 
-          <div className={`tab-row ${isDesignatedHost ? "has-host-tab" : ""}`} role="tablist">
-            {tabs.map((key) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={tab === key}
-                className={tab === key ? "tab is-active" : "tab"}
-                onClick={() => setTab(key)}
-              >
-                {key === "host" && <Crown size={14} weight="fill" aria-hidden />}
-                <span>
-                  {key === "table"
-                    ? "Town"
-                    : key === "journal"
-                      ? "Journal"
-                      : key === "script"
-                        ? "Script"
-                        : "Host"}
+        const tableEl = (
+          <div className={isDesktop ? "py-1" : "py-2"}>
+            {playerView.phase === "gameover" && (
+              <div className="mb-3">
+                <GameOverBanner
+                  winner={playerView.winner}
+                  winReason={playerView.winReason}
+                  seats={playerView.seats}
+                  you={playerView.you}
+                  newGameVoteCount={playerView.newGameVoteCount}
+                  newGameVoteThreshold={playerView.newGameVoteThreshold}
+                  hasVotedNewGame={playerView.you.hasVotedNewGame}
+                  onVoteNewGame={
+                    playerView.you.canVoteNewGame
+                      ? () => void act({ type: "voteNewGame" }).catch(() => undefined)
+                      : undefined
+                  }
+                  onRestart={
+                    isDesignatedHost
+                      ? () => void act({ type: "restartGame" }).catch(() => undefined)
+                      : undefined
+                  }
+                  onLobby={
+                    isDesignatedHost
+                      ? () => void act({ type: "playAgain" }).catch(() => undefined)
+                      : undefined
+                  }
+                />
+              </div>
+            )}
+            {playerView.phase !== "gameover" && (
+              <div className="mb-1 text-center">
+                <PhaseDial
+                  phase={playerView.phase}
+                  nightNumber={playerView.nightNumber}
+                  dayNumber={playerView.dayNumber}
+                  size={isDesktop ? "lg" : "sm"}
+                />
+              </div>
+            )}
+            {playerView.phase === "night" && (
+              <ReadyStatus seats={seats} round={playerView.nightRound} showNames={false} />
+            )}
+            {activeGrimoire && (
+              <div className="grimoire-bar">
+                <span className="grimoire-bar-label">
+                  Grimoire{grimoireNight ? ` · Night ${grimoireNight}` : ""}
                 </span>
-              </button>
-            ))}
-          </div>
-
-          {tab === "table" && (
-            <div className="py-2">
-              {playerView.phase === "gameover" && (
-                <div className="mb-3">
-                  <GameOverBanner
-                    winner={playerView.winner}
-                    winReason={playerView.winReason}
-                    seats={playerView.seats}
-                    you={playerView.you}
-                    newGameVoteCount={playerView.newGameVoteCount}
-                    newGameVoteThreshold={playerView.newGameVoteThreshold}
-                    hasVotedNewGame={playerView.you.hasVotedNewGame}
-                    onVoteNewGame={
-                      playerView.you.canVoteNewGame
-                        ? () => void act({ type: "voteNewGame" }).catch(() => undefined)
-                        : undefined
-                    }
-                    onRestart={
-                      isDesignatedHost
-                        ? () => void act({ type: "restartGame" }).catch(() => undefined)
-                        : undefined
-                    }
-                    onLobby={
-                      isDesignatedHost
-                        ? () => void act({ type: "playAgain" }).catch(() => undefined)
-                        : undefined
-                    }
-                  />
-                </div>
-              )}
-              {playerView.phase !== "gameover" && (
-                <div className="mb-1 text-center">
-                  <PhaseDial
-                    phase={playerView.phase}
-                    nightNumber={playerView.nightNumber}
-                    dayNumber={playerView.dayNumber}
-                    size="sm"
-                  />
-                </div>
-              )}
-              {playerView.phase === "night" && (
-                <ReadyStatus seats={seats} round={playerView.nightRound} showNames={false} />
-              )}
-              {activeGrimoire && (
-                <div className="grimoire-bar">
-                  <span className="grimoire-bar-label">
-                    Grimoire{grimoireNight ? ` · Night ${grimoireNight}` : ""}
-                  </span>
-                  <button
-                    type="button"
-                    className="grimoire-bar-toggle"
-                    onClick={() => setShowGrimoire((v) => !v)}
-                    disabled={hidden}
-                  >
-                    {visibleGrimoire ? (
-                      <>
-                        <Eye size={14} aria-hidden /> Shown on table
-                      </>
-                    ) : (
-                      <>
-                        <EyeSlash size={14} aria-hidden /> {hidden ? "Masked" : "Hidden"}
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-              <TownSquare
-                seats={seats}
-                highlightId={playerView.currentNomination?.nomineeId}
-                grimoire={visibleGrimoire}
-              />
-              {visibleGrimoire && <GrimoireNotes seats={visibleGrimoire} />}
-              {playerView.onBlock && !playerView.currentNomination && playerView.phase !== "gameover" && (
+                <button
+                  type="button"
+                  className="grimoire-bar-toggle"
+                  onClick={() => setShowGrimoire((v) => !v)}
+                  disabled={hidden}
+                >
+                  {visibleGrimoire ? (
+                    <>
+                      <Eye size={14} aria-hidden /> Shown on table
+                    </>
+                  ) : (
+                    <>
+                      <EyeSlash size={14} aria-hidden /> {hidden ? "Masked" : "Hidden"}
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+            <TownSquare
+              seats={seats}
+              highlightId={playerView.currentNomination?.nomineeId}
+              grimoire={visibleGrimoire}
+            />
+            {visibleGrimoire && <GrimoireNotes seats={visibleGrimoire} />}
+            {playerView.onBlock && !playerView.currentNomination && playerView.phase !== "gameover" && (
+              <p className="phase-note">
+                On the block: <ColoredText text={playerView.onBlock.name} seats={playerView.seats} /> ({playerView.onBlock.votes} votes)
+              </p>
+            )}
+            {(playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage) &&
+              playerView.phase !== "night" &&
+              playerView.phase !== "gameover" && (
                 <p className="phase-note">
-                  On the block: <ColoredText text={playerView.onBlock.name} seats={playerView.seats} /> ({playerView.onBlock.votes} votes)
+                  <ColoredText
+                    text={(playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage) ?? ""}
+                    seats={playerView.seats}
+                  />
                 </p>
               )}
-              {(playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage) &&
-                playerView.phase !== "night" &&
-                playerView.phase !== "gameover" && (
-                  <p className="phase-note">
-                    <ColoredText
-                      text={(playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage) ?? ""}
-                      seats={playerView.seats}
-                    />
-                  </p>
-                )}
-            </div>
-          )}
+          </div>
+        );
 
-          {tab === "journal" && (
-            <div className="flex flex-col gap-2 py-2">
-              {[...playerView.you.journal].reverse().map((entry) => (
-                <div key={entry.id} className="journal-entry">
-                  <ColoredText text={entry.text} seats={playerView.seats} />
-                </div>
+        const tabsEl = (
+          <>
+            <div
+              className="tab-row"
+              style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+              role="tablist"
+            >
+              {tabs.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === key}
+                  className={activeTab === key ? "tab is-active" : "tab"}
+                  onClick={() => setTab(key)}
+                >
+                  {key === "host" && <Crown size={14} weight="fill" aria-hidden />}
+                  <span>
+                    {key === "table"
+                      ? "Town"
+                      : key === "journal"
+                        ? "Journal"
+                        : key === "script"
+                          ? "Script"
+                          : "Host"}
+                  </span>
+                </button>
               ))}
             </div>
-          )}
 
-          {tab === "script" && (
-            <div className="py-2">
-              <ScriptList scriptId={playerView.settings.scriptId ?? lobby?.settings.scriptId} />
-            </div>
-          )}
+            {!isDesktop && activeTab === "table" && tableEl}
 
-          {tab === "host" && isDesignatedHost && (
-            <div className="flex flex-col gap-3 py-2">
-              <LayerCard>
-                <LayerCard.Secondary>Mobile host controls</LayerCard.Secondary>
-                <LayerCard.Primary>
-                  <HostGameControls view={playerView} onAction={act} />
-                </LayerCard.Primary>
-              </LayerCard>
-              <Collapsible.Root>
-                <Collapsible.DefaultTrigger>Players &amp; hand off host</Collapsible.DefaultTrigger>
-                <Collapsible.DefaultPanel>
-                  <p className="mb-2 text-xs text-kumo-subtle">
-                    Rename players or tap the crown to transfer mobile host controls to someone else.
-                  </p>
-                  <HostPlayerManager
-                    seats={playerView.seats}
-                    designatedHostId={lobby?.designatedHostId ?? null}
-                    selfId={session?.playerId}
-                    onRename={(playerId, name) => act({ type: "renamePlayer", playerId, name })}
-                    onSetDesignatedHost={(playerId) => patchLobby({ designatedHostId: playerId })}
-                  />
-                </Collapsible.DefaultPanel>
-              </Collapsible.Root>
-            </div>
-          )}
+            {activeTab === "journal" && (
+              <div className="flex flex-col gap-2 py-2">
+                {playerView.you.journal.length === 0 && (
+                  <p className="py-2 text-center text-xs text-kumo-subtle">No journal entries yet.</p>
+                )}
+                {[...playerView.you.journal].reverse().map((entry) => (
+                  <div key={entry.id} className="journal-entry">
+                    <ColoredText text={entry.text} seats={playerView.seats} />
+                  </div>
+                ))}
+              </div>
+            )}
 
-          <div className="phone-dock mt-auto flex flex-col gap-2">
+            {activeTab === "script" && (
+              <div className="py-2">
+                <ScriptList scriptId={playerView.settings.scriptId ?? lobby?.settings.scriptId} />
+              </div>
+            )}
+
+            {activeTab === "host" && isDesignatedHost && (
+              <div className="flex flex-col gap-3 py-2">
+                <LayerCard>
+                  <LayerCard.Secondary>Host controls</LayerCard.Secondary>
+                  <LayerCard.Primary>
+                    <HostGameControls view={playerView} onAction={act} />
+                  </LayerCard.Primary>
+                </LayerCard>
+                <Collapsible.Root>
+                  <Collapsible.DefaultTrigger>Players &amp; hand off host</Collapsible.DefaultTrigger>
+                  <Collapsible.DefaultPanel>
+                    <p className="mb-2 text-xs text-kumo-subtle">
+                      Rename players or {tapWord.toLowerCase()} the crown to transfer host controls to someone else.
+                    </p>
+                    <HostPlayerManager
+                      seats={playerView.seats}
+                      designatedHostId={lobby?.designatedHostId ?? null}
+                      selfId={session?.playerId}
+                      onRename={(playerId, name) => act({ type: "renamePlayer", playerId, name })}
+                      onSetDesignatedHost={(playerId) => patchLobby({ designatedHostId: playerId })}
+                    />
+                  </Collapsible.DefaultPanel>
+                </Collapsible.Root>
+              </div>
+            )}
+          </>
+        );
+
+        const actionsEl = (
+          <>
             {playerView.phase === "night" && prompt && !playerView.you.alive && prompt.kind === "sleep" && (
               <LayerCard>
                 <LayerCard.Secondary>Night {playerView.nightNumber}</LayerCard.Secondary>
@@ -685,7 +709,7 @@ export default function PlayPage() {
                 chooseCount={chooseCount}
                 believedRole={playerView.you.believedRole}
                 hidden={hidden}
-                onViewTable={tab !== "table" ? () => setTab("table") : undefined}
+                onViewTable={!isDesktop && activeTab !== "table" ? () => setTab("table") : undefined}
                 onSetPicks={setPicks}
                 onConfirm={() => {
                   if (prompt.kind === "choose") void confirmNight({ type: "nightChoose", targetIds: picks });
@@ -730,7 +754,7 @@ export default function PlayPage() {
               >
                 <FastForward size={20} weight="bold" aria-hidden />
                 {playerView.you.hasSkippedPhase
-                  ? `Waiting to skip (${playerView.skipCount}/${playerView.skipThreshold}) · Tap to undo`
+                  ? `Waiting to skip (${playerView.skipCount}/${playerView.skipThreshold}) · ${tapWord} to undo`
                   : playerView.phase === "discussion"
                     ? `Skip discussion (${playerView.skipCount}/${playerView.skipThreshold})`
                     : `Skip to night (${playerView.skipCount}/${playerView.skipThreshold})`}
@@ -782,9 +806,31 @@ export default function PlayPage() {
             )}
 
             {(error || roomError) && <p className="text-kumo-danger">{error ?? roomError}</p>}
-          </div>
-        </>
-      )}
+          </>
+        );
+
+        return (
+          <>
+            <ActionToast announcement={playerView.lastAnnouncement} seats={playerView.seats} />
+            {isDesktop ? (
+              <div className="play-desktop-grid">
+                <section className="play-stage-col play-stage-card">{tableEl}</section>
+                <aside className="play-rail-col">
+                  {roleCardEl}
+                  <div className="play-actions-inline">{actionsEl}</div>
+                  <div className="play-rail-tabs">{tabsEl}</div>
+                </aside>
+              </div>
+            ) : (
+              <>
+                {roleCardEl}
+                {tabsEl}
+                <div className="phone-dock mt-auto flex flex-col gap-2">{actionsEl}</div>
+              </>
+            )}
+          </>
+        );
+      })()}
     </main>
   );
 }

@@ -652,7 +652,7 @@ export function extraPromptFor(state: GameState, player: Player, step: NightStep
       return {
         kind: "choose",
         title: "Philosopher",
-        body: "Once per game, tap any player to gain a random out-of-play Townsfolk role — or skip.",
+        body: "Once per game, choose any player to gain a random out-of-play Townsfolk role — or skip.",
         chooseCount: 1,
         allowSelf: true,
         allowSkip: true,

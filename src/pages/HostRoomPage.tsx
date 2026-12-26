@@ -528,10 +528,10 @@ function HostGame({
         )}
         {showHostControls && (
           <Collapsible.Root>
-            <Collapsible.DefaultTrigger>Players &amp; mobile host</Collapsible.DefaultTrigger>
+            <Collapsible.DefaultTrigger>Players &amp; player host</Collapsible.DefaultTrigger>
             <Collapsible.DefaultPanel>
               <p className="mb-2 text-xs text-kumo-subtle">
-                Tap the crown to let a player run host controls from their phone (without seeing secret roles).
+                Select the crown to let a player run host controls from their device (without seeing secret roles).
               </p>
               <HostPlayerManager
                 seats={view.seats}

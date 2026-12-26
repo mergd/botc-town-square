@@ -2131,5 +2131,114 @@ body {
   }
 }
 
+/* Desktop / laptop player web layout */
+.page-shell-play {
+  max-width: 66rem;
+}
+
+.play-desktop-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+  gap: 20px;
+  align-items: start;
+  padding-top: 8px;
+}
+
+.play-stage-card {
+  padding: 20px 20px 18px;
+  border-radius: 20px;
+  border: 1px solid var(--color-kumo-line);
+  background: var(--color-kumo-base);
+  transition: background-color 450ms ease, border-color 450ms ease;
+}
+
+.page-shell[data-phase="night"] .play-stage-card {
+  background-color: #080a10;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+.page-shell[data-phase="dawn"] .play-stage-card {
+  border-color: var(--gold-line);
+}
+
+.play-stage-card .seat-ring.is-compact {
+  width: min(100%, 376px);
+  --seat-width: 72px;
+}
+
+.play-stage-card .seat-ring.is-compact.is-size-lg {
+  --seat-width: 62px;
+}
+
+.play-stage-card .seat-ring.is-compact .seat-avatar,
+.play-stage-card .seat-ring.is-compact .role-token-md {
+  width: 44px;
+  height: 44px;
+  font-size: 0.78rem;
+}
+
+.play-stage-card .seat-ring.is-compact.is-size-lg .seat-avatar,
+.play-stage-card .seat-ring.is-compact.is-size-lg .role-token-md {
+  width: 36px;
+  height: 36px;
+  font-size: 0.7rem;
+}
+
+.play-stage-card .seat-name {
+  font-size: 0.75rem;
+}
+
+.play-stage-card .seat-role {
+  font-size: 0.6875rem;
+}
+
+.play-rail-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.play-rail-col .role-card {
+  margin-top: 0;
+}
+
+.play-actions-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.play-rail-tabs .tab-row {
+  margin-top: 0;
+}
+
+@media (pointer: fine) {
+  .mobile-cta-btn {
+    min-height: 44px;
+    font-size: 0.9375rem;
+  }
+
+  .mobile-action-btn {
+    min-height: 40px;
+    font-size: 0.875rem;
+  }
+
+  .vote-btn {
+    min-height: 52px;
+    font-size: 1rem;
+  }
+
+  .role-card {
+    cursor: pointer;
+    transition: border-color 140ms ease;
+  }
+
+  .role-card:hover {
+    border-color: var(--gold-accent);
+  }
+}
+
+
 
 

@@ -60,7 +60,7 @@ export default function HomePage() {
           </p>
           <h1 className="home-hero-title">Town Square</h1>
           <p className="home-hero-sub">
-            Host on a shared screen. Friends join from their phones. Nights, votes, and wins run themselves.
+            Host on a shared screen. Friends join from their phones or laptops. Nights, votes, and wins run themselves.
           </p>
         </div>
       </section>

@@ -3,6 +3,7 @@ import { Button } from "@fldr/ui";
 import { RoleToken } from "@/components/RoleToken";
 import { ROLES } from "@/engine/roles";
 import { seatColor } from "@/lib/playerColor";
+import { useCoarsePointer } from "@/lib/useCoarsePointer";
 import type { GrimoireSeat, PlayerPrivateView, PublicSeat, Winner } from "@/engine/types";
 
 interface RosterRow {
@@ -77,6 +78,7 @@ export function GameOverBanner({
   onVoteNewGame?: () => void;
   showRoster?: boolean;
 }) {
+  const coarse = useCoarsePointer();
   if (!winner) return null;
 
   const isGoodWin = winner === "good";
@@ -150,7 +152,7 @@ export function GameOverBanner({
               >
                 <ArrowCounterClockwise size={20} weight="bold" aria-hidden />
                 {hasVotedNewGame
-                  ? `Voted for new game (${newGameVoteCount}/${newGameVoteThreshold}) · Tap to undo`
+                  ? `Voted for new game (${newGameVoteCount}/${newGameVoteThreshold}) · ${coarse ? "Tap" : "Click"} to undo`
                   : `Vote for new game (${newGameVoteCount}/${newGameVoteThreshold})`}
               </Button>
             )}
