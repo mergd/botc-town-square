@@ -43,7 +43,7 @@ export function newGame(settings: RoomSettings = DEFAULT_SETTINGS, seed = freshS
 export function startGame(
   state: GameState,
   seats: LobbySeat[],
-  opts?: { allowActiveRestart?: boolean; seed?: number },
+  opts?: { allowActiveRestart?: boolean; seed?: number; ratings?: Record<string, number> },
 ): GameState {
   const next = cloneState(state);
   if (!opts?.allowActiveRestart && next.phase !== "lobby" && next.phase !== "gameover") {
@@ -56,7 +56,7 @@ export function startGame(
     next.settings,
     opts?.seed ?? (opts?.allowActiveRestart ? freshSeed() : next.rngSeed || freshSeed()),
   );
-  applyDeal(fresh, seats);
+  applyDeal(fresh, seats, opts?.ratings ?? next.playerRatings);
   fresh.startedAt = Date.now();
   addPublicLog(fresh, "The game begins. Night falls on the town.");
   beginNight(fresh);

@@ -36,6 +36,25 @@ export function chance(state: { rngSeed: number }, probability: number): boolean
   return random(state) < probability;
 }
 
+export function pickWeighted<T>(
+  state: { rngSeed: number },
+  items: T[],
+  weightOf: (item: T) => number,
+): T {
+  if (items.length === 0) {
+    throw new Error("Cannot pick from an empty list");
+  }
+  const weights = items.map((item) => Math.max(0, weightOf(item)));
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  if (total <= 0) return pickOne(state, items);
+  let ticket = random(state) * total;
+  for (let i = 0; i < items.length; i += 1) {
+    ticket -= weights[i]!;
+    if (ticket <= 0) return items[i]!;
+  }
+  return items[items.length - 1]!;
+}
+
 export function freshSeed(): number {
   return (Math.random() * 0xffffffff) >>> 0;
 }

@@ -1,3 +1,4 @@
+import { BASE_ELO } from "../engine/elo";
 import { DEFAULT_SETTINGS, applyAction, markDawn, newGame, startGame, tick } from "../engine/engine";
 import { makeId, makeSecret, secretsMatch } from "../engine/ids";
 import { ROLES } from "../engine/roles";
@@ -32,7 +33,6 @@ export type HostAuth = string | { hostToken?: string; playerToken?: string };
 
 const ROOM_IDLE_MS = 3 * 60 * 60 * 1000;
 const ROOM_MAX_AGE_MS = 8 * 60 * 60 * 1000;
-const BASE_ELO = 1000;
 const ELO_K = 32;
 
 export function createRoomRecord(code: string): RoomRecord {
@@ -230,6 +230,7 @@ export function startRoom(room: RoomRecord, auth: HostAuth): void {
   room.game = startGame(
     room.game,
     room.seats.map((s) => ({ id: s.id, name: s.name, isBot: Boolean(s.isBot) })),
+    { ratings: ratingsMap(room) },
   );
   markDawn(room.game);
   touchRoom(room);
@@ -255,7 +256,7 @@ export function act(
     room.game = startGame(
       room.game,
       room.seats.map((s) => ({ id: s.id, name: s.name, isBot: Boolean(s.isBot) })),
-      { allowActiveRestart: true },
+      { allowActiveRestart: true, ratings: ratingsMap(room) },
     );
     syncPlayers(room);
     markDawn(room.game);
@@ -336,6 +337,14 @@ export function tickRoom(room: RoomRecord): boolean {
     recordGameResult(room);
   }
   return changed;
+}
+
+function ratingsMap(room: RoomRecord): Record<string, number> {
+  const ratings: Record<string, number> = {};
+  for (const seat of room.seats) {
+    ratings[seat.id] = room.ratings?.[seat.id]?.rating ?? BASE_ELO;
+  }
+  return ratings;
 }
 
 function standingsFor(room: RoomRecord): PlayerStanding[] {
