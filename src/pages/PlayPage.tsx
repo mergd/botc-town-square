@@ -347,33 +347,35 @@ export default function PlayPage() {
       className={`page-shell ${isDesktop && inGame ? "page-shell-play" : "page-shell-narrow"} flex min-h-dvh flex-col`}
       data-phase={playerView?.phase ?? "lobby"}
     >
-      <header className="flex items-center justify-between gap-3 py-1">
+      <header className="flex items-center justify-between gap-2 py-0.5">
         <div className="min-w-0">
-          <Text variant="secondary">{lobby?.name ? `${lobby.name} · ${code}` : code}</Text>
           <div className="flex items-center gap-1.5">
             <span
-              className="truncate font-semibold"
+              className="truncate text-sm font-semibold"
               style={mySeatIndex !== null ? { color: seatColor(mySeatIndex).fg } : undefined}
             >
               {displayName}
             </span>
+            <span className="truncate text-xs text-kumo-subtle">
+              · {lobby?.name ? `${lobby.name} · ${code}` : code}
+            </span>
             {isDesignatedHost && (
               <Badge variant="info">
-                <Crown size={12} weight="fill" aria-hidden />
+                <Crown size={11} weight="fill" aria-hidden />
                 Host
               </Badge>
             )}
           </div>
         </div>
+        {playerView && playerView.timer.kind !== "none" && (
+          <GameTimer
+            kind={playerView.timer.kind}
+            remainingMs={remainingMs}
+            paused={playerView.timer.paused}
+            variant="hud"
+          />
+        )}
       </header>
-
-      {playerView && playerView.timer.kind !== "none" && (
-        <GameTimer
-          kind={playerView.timer.kind}
-          remainingMs={remainingMs}
-          paused={playerView.timer.paused}
-        />
-      )}
 
       {(!playerView || playerView.phase === "lobby") && (
         <div className="flex flex-col gap-3 py-2">
@@ -817,21 +819,30 @@ export default function PlayPage() {
               </Button>
             )}
 
-            {playerView.you.canUseSlayer && (
-              <SlayerPanel
-                seats={playerView.seats.filter((seat) => seat.alive)}
-                onShoot={(targetId) => void act({ type: "slayerShot", targetId }).catch(() => undefined)}
-              />
-            )}
-
-            {dayPrePickPrompt && !playerView.currentExile && (
-              <DayPrePickPanel
-                prompt={dayPrePickPrompt}
-                picks={picks}
-                targets={prePickTargets}
-                hidden={hidden}
-                onSavePicks={saveDayPrePick}
-              />
+            {(playerView.you.canUseSlayer || (dayPrePickPrompt && !playerView.currentExile)) && (
+              <div
+                className={
+                  playerView.you.canUseSlayer && dayPrePickPrompt && !playerView.currentExile
+                    ? "dock-secondary-row"
+                    : "flex flex-col gap-1.5"
+                }
+              >
+                {playerView.you.canUseSlayer && (
+                  <SlayerPanel
+                    seats={playerView.seats.filter((seat) => seat.alive)}
+                    onShoot={(targetId) => void act({ type: "slayerShot", targetId }).catch(() => undefined)}
+                  />
+                )}
+                {dayPrePickPrompt && !playerView.currentExile && (
+                  <DayPrePickPanel
+                    prompt={dayPrePickPrompt}
+                    picks={picks}
+                    targets={prePickTargets}
+                    hidden={hidden}
+                    onSavePicks={saveDayPrePick}
+                  />
+                )}
+              </div>
             )}
 
             {playerView.currentExile && (

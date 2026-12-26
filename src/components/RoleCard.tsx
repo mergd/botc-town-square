@@ -104,21 +104,23 @@ export function RoleCard({
           {hidden ? "Show" : "Hide"}
         </span>
       </div>
-      <div className={`role-card-body ${secretClass ?? ""}`} aria-hidden={!revealed}>
-        <p className="text-kumo-subtle">{ability}</p>
-        {teammates.length > 0 && (
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-            <span>Evil team:</span>
-            {teammates.map((t) => (
-              <span key={t.id} className={`team-tag is-${t.roleType}`}>
-                <span className="team-tag-kind">{t.roleType === "demon" ? "Demon" : "Minion"}</span>
-                <ColoredText text={t.name} seats={seats} />
-              </span>
-            ))}
-          </div>
-        )}
-        {bluffs.length > 0 && <p className="mt-1 text-sm">Bluffs: {bluffs.join(", ")}</p>}
-      </div>
+      {revealed && (
+        <div className="role-card-body">
+          <p className="text-kumo-subtle">{ability}</p>
+          {teammates.length > 0 && (
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+              <span>Evil team:</span>
+              {teammates.map((t) => (
+                <span key={t.id} className={`team-tag is-${t.roleType}`}>
+                  <span className="team-tag-kind">{t.roleType === "demon" ? "Demon" : "Minion"}</span>
+                  <ColoredText text={t.name} seats={seats} />
+                </span>
+              ))}
+            </div>
+          )}
+          {bluffs.length > 0 && <p className="mt-1 text-sm">Bluffs: {bluffs.join(", ")}</p>}
+        </div>
+      )}
     </button>
   );
 }
