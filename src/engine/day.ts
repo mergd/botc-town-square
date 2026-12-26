@@ -381,10 +381,10 @@ export function resolveVote(state: GameState): void {
   );
   state.currentNomination = null;
   state.phase = "nominations";
-  const remaining = Math.max(
-    15_000,
-    state.nominationRemainingMs ?? state.settings.nominationSeconds * 1000,
-  );
+  const count = state.nominationsToday.length;
+  const maxAfterCap = count >= 3 ? 15_000 : count === 2 ? 30_000 : 60_000;
+  const savedRemaining = state.nominationRemainingMs ?? state.settings.nominationSeconds * 1000;
+  const remaining = Math.max(15_000, Math.min(savedRemaining, maxAfterCap));
   state.nominationEndsAt = Date.now() + remaining;
   state.nominationRemainingMs = null;
   state.daySkipIds = [];
