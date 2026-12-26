@@ -19,22 +19,30 @@ export function SlayerAnnouncement({
   const [stage, setStage] = useState<"aim" | "impact">("aim");
   const seenId = useRef<string | null>(null);
 
+  // Detect a new shot by id only. The shot object gets a new reference on every
+  // room refresh, so the timers must not live in this effect's cleanup.
+  const shotId = shot?.id ?? null;
   useEffect(() => {
     if (!shot) return;
     if (seenId.current === shot.id) return;
     const isInitialMount = seenId.current === null;
     seenId.current = shot.id;
     if (isInitialMount && Date.now() - shot.at > FRESH_WINDOW_MS) return;
-
     setActive(shot);
     setStage("aim");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shotId]);
+
+  const activeId = active?.id ?? null;
+  useEffect(() => {
+    if (!activeId) return;
     const impactTimer = window.setTimeout(() => setStage("impact"), REVEAL_DELAY_MS);
     const hideTimer = window.setTimeout(() => setActive(null), AUTO_DISMISS_MS);
     return () => {
       window.clearTimeout(impactTimer);
       window.clearTimeout(hideTimer);
     };
-  }, [shot]);
+  }, [activeId]);
 
   if (!active) return null;
 
