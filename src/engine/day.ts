@@ -2,11 +2,23 @@ import { makeId } from "./ids";
 import { addJournal, addJournalAll, addPublicLog } from "./log";
 import {
   isImpaired,
+  isTraveller,
   livingCount,
   requirePlayer,
   skipThreshold,
   voteThreshold,
 } from "./helpers";
+import {
+  canCallExile,
+  handleCallExile,
+  handleExileVote,
+  maybeOpenButcherNomination,
+  maybeScapegoatRedirect,
+  resetDailyTravellerFlags,
+  resolveExile,
+  tallyYesVotes,
+  assertGunslingerShot,
+} from "./travellers";
 import { registersAsDemon, registersAsType } from "./registration";
 import { ROLES } from "./roles";
 import { getScript } from "./scripts";
@@ -28,6 +40,7 @@ export function openNominations(state: GameState): void {
 }
 
 export function handleSkipPhase(state: GameState, playerId: string): void {
+  if (state.currentExile) throw new Error("An exile vote is in progress");
   if (state.phase !== "discussion" && (state.phase !== "nominations" || state.currentNomination)) {
     throw new Error("You cannot skip right now");
   }
@@ -165,11 +178,16 @@ export function handleSlayerShot(state: GameState, slayerId: string, targetId: s
 export function handleNominate(state: GameState, nominatorId: string, nomineeId: string): void {
   if (state.phase !== "nominations") throw new Error("Nominations are closed");
   if (state.currentNomination) throw new Error("A vote is already in progress");
+  if (state.currentExile) throw new Error("An exile vote is in progress");
   const nominator = requirePlayer(state, nominatorId);
   const nominee = requirePlayer(state, nomineeId);
   if (!nominator.alive) throw new Error("Dead players cannot nominate");
   if (nominator.nominatedToday) throw new Error("You have already nominated today");
+  if (isTraveller(nominee)) throw new Error("Travellers are exiled, not nominated");
   if (nominee.beenNominatedToday) throw new Error("That player has already been nominated today");
+  if (state.butcherExtraOpen && nominator.role !== "butcher") {
+    throw new Error("Only the Butcher may nominate after the first execution");
+  }
 
   nominator.nominatedToday = true;
   nominee.beenNominatedToday = true;
@@ -254,6 +272,10 @@ function startVote(state: GameState, nominator: Player, nominee: Player): void {
 }
 
 export function handleVote(state: GameState, playerId: string, yes: boolean): void {
+  if (state.currentExile) {
+    handleExileVote(state, playerId, yes);
+    return;
+  }
   if (state.phase !== "voting" || !state.currentNomination) {
     throw new Error("There is no vote in progress");
   }
@@ -320,8 +342,9 @@ export function resolveVote(state: GameState): void {
       noIds.push(player.id);
     }
   }
-  const tally = yesIds.length;
+  const tally = tallyYesVotes(state, yesIds);
   const threshold = voteThreshold(state);
+  state.firstVoteTallied = true;
   const nominee = requirePlayer(state, nomination.nomineeId);
   const nominator = requirePlayer(state, nomination.nominatorId);
   let onBlock = false;
@@ -375,6 +398,7 @@ export function endDay(state: GameState): void {
   if (state.phase !== "nominations" && state.phase !== "discussion" && state.phase !== "voting") {
     throw new Error("The day cannot end right now");
   }
+  if (state.currentExile) resolveExile(state);
   if (state.phase === "voting") resolveVote(state);
   state.daySkipIds = [];
   if (state.onBlockId) {
@@ -411,6 +435,7 @@ function teaLadyProtects(state: GameState, target: Player): boolean {
 }
 
 function executePlayer(state: GameState, player: Player, cause: "execution" | "virgin"): void {
+  player = maybeScapegoatRedirect(state, player);
   const alignment = player.alignmentOverride ?? ROLES[player.role].alignment;
 
   // Check execution survival abilities (BMR)
@@ -437,6 +462,8 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
     };
     state.nightActions.executedTodayId = player.id;
     state.nightActions.executedTodayRole = player.role;
+    state.executionsToday = (state.executionsToday ?? 0) + 1;
+    if (maybeOpenButcherNomination(state)) return;
     beginNightAfterDay(state);
     return;
   }
@@ -460,6 +487,7 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
   }
   state.nightActions.executedTodayId = player.id;
   state.nightActions.executedTodayRole = player.role;
+  state.executionsToday = (state.executionsToday ?? 0) + 1;
 
   // Mastermind day execution resolves immediately
   if (state.mastermindDay) {
@@ -503,6 +531,7 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
 
   maybeScarletWoman(state);
   if (checkWinCondition(state, { saintExecuted: saint, goodTwinExecuted: goodTwin })) return;
+  if (maybeOpenButcherNomination(state)) return;
   if (cause === "virgin") {
     beginNightAfterDay(state);
     return;
@@ -545,14 +574,20 @@ export function advanceFromExecution(state: GameState): void {
 }
 
 export function canVote(state: GameState, player: Player): boolean {
+  if (state.currentExile) return canExileVoteNow(state, player);
   if (state.phase !== "voting" || !state.currentNomination) return false;
   if (player.hasVotedThisNomination) return false;
   if (!player.alive && !player.ghostVoteAvailable) return false;
   return true;
 }
 
+function canExileVoteNow(state: GameState, player: Player): boolean {
+  return Boolean(state.currentExile) && state.currentExile!.votes[player.id] === undefined;
+}
+
 export function canVoteYes(state: GameState, player: Player): boolean {
   if (!canVote(state, player)) return false;
+  if (state.currentExile) return true;
   if (player.alive && player.role === "butler" && !isImpaired(player) && player.masterId) {
     const nomination = state.currentNomination!;
     if (nomination.votes[player.masterId] !== true) return false;
@@ -561,11 +596,33 @@ export function canVoteYes(state: GameState, player: Player): boolean {
 }
 
 export function canNominate(state: GameState, player: Player): boolean {
+  if (state.butcherExtraOpen && player.role !== "butcher") return false;
   return (
     state.phase === "nominations" &&
     !state.currentNomination &&
+    !state.currentExile &&
     player.alive &&
     !player.nominatedToday
   );
 }
+
+export function handleGunslingerShot(state: GameState, shooterId: string, targetId: string): void {
+  const { shooter, target } = assertGunslingerShot(state, shooterId, targetId);
+  state.gunslingerUsedToday = true;
+  killPlayer(state, target, "gunslinger");
+  addPublicLog(state, `${shooter.name} (Gunslinger) shoots ${target.name} — ${target.name} dies!`, "death");
+  addJournalAll(state, `${shooter.name} (Gunslinger) shot ${target.name}. ${target.name} died.`);
+  state.lastAnnouncement = {
+    id: makeId("ann"),
+    kind: "slayer-hit",
+    title: "Gunslinger",
+    detail: `${shooter.name} shot ${target.name}. ${target.name} drops dead!`,
+    role: "gunslinger",
+    at: Date.now(),
+  };
+  maybeScarletWoman(state);
+  checkWinCondition(state);
+}
+
+export { handleCallExile, handleExileVote, canCallExile, resolveExile, resetDailyTravellerFlags };
 

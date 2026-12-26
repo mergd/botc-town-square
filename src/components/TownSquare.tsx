@@ -96,6 +96,7 @@ export function TownSquare({
               {seat.name}
             </div>
             {displayRoleName && <div className="seat-role">{displayRoleName}</div>}
+            {seat.isTraveller && <div className="seat-traveller">Traveller</div>}
             {grim && (grim.isDrunk || grim.poisoned || grim.isRedHerring) && (
               <div className="seat-grim-tags">
                 {grim.isDrunk && (

@@ -2,12 +2,16 @@ import {
   addDiscussionMinute,
   advanceFromExecution,
   endDay,
+  handleCallExile,
+  handleExileVote,
+  handleGunslingerShot,
   handleNominate,
   handleSkipPhase,
   handleSlayerShot,
   handleVote,
   openNominations,
   pauseDiscussion,
+  resolveExile,
   resolveVote,
   resumeDiscussion,
 } from "./day";
@@ -34,6 +38,7 @@ export const DEFAULT_SETTINGS: RoomSettings = {
   teensyville: false,
   skipOutsiders: false,
   nightAutoAdvance: true,
+  allowTravellers: true,
 };
 
 export function newGame(settings: RoomSettings = DEFAULT_SETTINGS, seed = freshSeed()): GameState {
@@ -95,6 +100,18 @@ export function applyAction(
     case "vote":
       requirePlayerActor(actor);
       handleVote(next, actor.playerId, action.yes);
+      break;
+    case "callExile":
+      requirePlayerActor(actor);
+      handleCallExile(next, actor.playerId, action.targetId);
+      break;
+    case "exileVote":
+      requirePlayerActor(actor);
+      handleExileVote(next, actor.playerId, action.yes);
+      break;
+    case "gunslingerShot":
+      requirePlayerActor(actor);
+      handleGunslingerShot(next, actor.playerId, action.targetId);
       break;
     case "skipPhase":
       requirePlayerActor(actor);
@@ -207,6 +224,10 @@ export function tick(state: GameState, now = Date.now()): boolean {
     resolveVote(state);
     changed = true;
   }
+  if (state.currentExile && now >= state.currentExile.endsAt) {
+    resolveExile(state);
+    changed = true;
+  }
   if (
     state.phase === "nominations" &&
     !state.currentNomination &&
@@ -231,10 +252,12 @@ function advancePhase(state: GameState): void {
       beginDayFromDawn(state);
       break;
     case "discussion":
-      openNominations(state);
+      if (state.currentExile) resolveExile(state);
+      else openNominations(state);
       break;
     case "nominations":
-      endDay(state);
+      if (state.currentExile) resolveExile(state);
+      else endDay(state);
       break;
     case "voting":
       resolveVote(state);

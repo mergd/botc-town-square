@@ -165,26 +165,40 @@ export class TownSquareRoom extends DurableObject<Env> {
       }
       if (playerToken) {
         const seat = room.seats.find((s) => secretsMatch(s.token, playerToken));
-        if (!seat) return json({ error: "Unknown player" }, 401);
-        if (room.game.phase === "lobby" || room.game.players.length === 0) {
-          return json({ lobby, role: "player", playerId: seat.id });
+        if (seat) {
+          if (room.game.phase === "lobby" || room.game.players.length === 0) {
+            return json({ lobby, role: "player", playerId: seat.id });
+          }
+          return json({
+            lobby,
+            view: viewFor(room, { playerToken }),
+            role: "player",
+            playerId: seat.id,
+          });
         }
+        const spectator = (room.spectators ?? []).find((s) => secretsMatch(s.token, playerToken));
+        if (!spectator) return json({ error: "Unknown player" }, 401);
         return json({
           lobby,
           view: viewFor(room, { playerToken }),
-          role: "player",
-          playerId: seat.id,
+          role: "spectator",
+          playerId: spectator.id,
         });
       }
       return json({ lobby, role: "guest" });
     }
 
     if (request.method === "POST" && rest === "join") {
-      const body = (await request.json()) as { name?: string; token?: string };
-      const joined = joinRoom(room, body.name ?? "", body.token);
+      const body = (await request.json()) as {
+        name?: string;
+        token?: string;
+        kind?: "player" | "spectator" | "traveller";
+      };
+      const joined = joinRoom(room, body.name ?? "", body.token, body.kind ?? "player");
       return json({
         playerId: joined.playerId,
         token: joined.token,
+        kind: joined.kind,
         lobby: lobbySnapshot(room),
       });
     }

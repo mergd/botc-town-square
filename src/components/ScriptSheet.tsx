@@ -1,7 +1,7 @@
 import { X } from "@phosphor-icons/react";
 import { Button, Dialog } from "@fldr/ui";
 import { RoleToken } from "@/components/RoleToken";
-import { ROLES } from "@/engine/roles";
+import { ROLES, TRAVELLER_IDS } from "@/engine/roles";
 import { getScript } from "@/engine/scripts";
 import type { RoleId, RoleType, ScriptId } from "@/engine/types";
 
@@ -12,6 +12,7 @@ export function ScriptList({ scriptId }: { scriptId?: ScriptId }) {
     { type: "outsider", ids: script.outsiders },
     { type: "minion", ids: script.minions },
     { type: "demon", ids: script.demons },
+    { type: "traveller", ids: TRAVELLER_IDS },
   ];
 
   return (

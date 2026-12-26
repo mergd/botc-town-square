@@ -30,6 +30,7 @@ import { StandingsBoard } from "@/components/StandingsBoard";
 import { ActionToast } from "@/components/ActionToast";
 import { DawnBanner } from "@/components/DawnBanner";
 import { TownBoard } from "@/components/TownBoard";
+import { SpectatorBoard } from "@/components/SpectatorBoard";
 import { VoteBreakdown } from "@/components/VoteBreakdown";
 import { sendAction, startRoom, updateLobby } from "@/lib/api";
 import { designatedHostAfterRemoval } from "@/lib/designatedHost";
@@ -43,7 +44,7 @@ import { useCountdown } from "@/lib/useCountdown";
 import { useRoom } from "@/lib/useRoom";
 import { useSeatOrder } from "@/lib/useSeatOrder";
 import { isLegalNightTarget } from "@/engine/helpers";
-import type { GrimoireSeat, PlayerView } from "@/engine/types";
+import type { GrimoireSeat, PlayerView, SpectatorView } from "@/engine/types";
 
 export default function PlayPage() {
   const { code: raw = "" } = useParams();
@@ -71,7 +72,8 @@ export default function PlayPage() {
     Boolean(token),
   );
   const playerView = view && "you" in view ? (view as PlayerView) : null;
-  const remainingMs = useCountdown(playerView?.timer);
+  const spectatorView = view && "spectator" in view ? (view as SpectatorView) : null;
+  const remainingMs = useCountdown(playerView?.timer ?? spectatorView?.timer);
 
   const isDesignatedHost = Boolean(session && lobby?.designatedHostId === session.playerId);
   const playerAuth = useMemo(() => (token ? { playerToken: token } : null), [token]);
@@ -247,6 +249,26 @@ export default function PlayPage() {
             </Link>
           </div>
         </div>
+      </main>
+    );
+  }
+
+  if (spectatorView) {
+    return (
+      <main
+        className={`page-shell ${isDesktop ? "page-shell-play" : "page-shell-narrow"} flex min-h-dvh flex-col`}
+        data-phase={spectatorView.phase}
+      >
+        <SpectatorBoard
+          code={code}
+          lobby={lobby}
+          view={spectatorView}
+          remainingMs={remainingMs}
+          isDesktop={isDesktop}
+          tab={tab === "host" ? "journal" : tab}
+          onTab={(next) => setTab(next)}
+        />
+        {roomError && <p className="text-kumo-danger">{roomError}</p>}
       </main>
     );
   }
@@ -745,8 +767,22 @@ export default function PlayPage() {
 
             {playerView.you.canNominate && (
               <NominatePanel
-                seats={playerView.seats.filter((s) => !s.beenNominatedToday)}
+                seats={playerView.seats.filter((s) => !s.beenNominatedToday && !s.isTraveller)}
                 onNominate={(targetId) => void act({ type: "nominate", targetId }).catch(() => undefined)}
+              />
+            )}
+
+            {playerView.you.canCallExile && (
+              <ExilePanel
+                seats={playerView.seats.filter((s) => s.alive && s.isTraveller)}
+                onExile={(targetId) => void act({ type: "callExile", targetId }).catch(() => undefined)}
+              />
+            )}
+
+            {playerView.you.canUseGunslinger && (
+              <GunslingerPanel
+                seats={playerView.seats.filter((s) => playerView.you.gunslingerTargets.some((t) => t.id === s.id))}
+                onShoot={(targetId) => void act({ type: "gunslingerShot", targetId }).catch(() => undefined)}
               />
             )}
 
@@ -773,7 +809,45 @@ export default function PlayPage() {
               </Button>
             )}
 
-            {playerView.phase === "voting" && playerView.currentNomination && (
+            {playerView.currentExile && (
+              <div className="flex flex-col gap-2.5">
+                <div className="vote-summary-line">
+                  <strong>{playerView.currentExile.callerName}</strong> calls to exile{" "}
+                  <strong>{playerView.currentExile.travellerName}</strong>
+                  <span aria-hidden> · </span>
+                  {playerView.currentExile.yesCount} yes · need {playerView.currentExile.threshold}
+                </div>
+                {playerView.you.hasExileVoted ? (
+                  <div className="ready-done" role="status">
+                    <CheckCircle size={22} weight="fill" aria-hidden />
+                    You voted {playerView.you.myExileVote ? "Yes" : "No"} to exile
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      className="vote-btn vote-btn-yes"
+                      disabled={!playerView.you.canExileVoteYes}
+                      onClick={() => void act({ type: "exileVote", yes: true }).catch(() => undefined)}
+                    >
+                      <CheckCircle size={22} weight="bold" aria-hidden />
+                      <span>Exile Yes</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="vote-btn vote-btn-no"
+                      disabled={!playerView.you.canExileVote}
+                      onClick={() => void act({ type: "exileVote", yes: false }).catch(() => undefined)}
+                    >
+                      <XCircle size={22} weight="bold" aria-hidden />
+                      <span>Exile No</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {playerView.phase === "voting" && playerView.currentNomination && !playerView.currentExile && (
               <div className="flex flex-col gap-2.5">
                 <div className="vote-summary-line">
                   <strong>{playerView.currentNomination.nominatorName}</strong> nominates{" "}
@@ -1070,6 +1144,106 @@ function NightPanel({
         )}
       </LayerCard.Primary>
     </LayerCard>
+  );
+}
+
+function ExilePanel({
+  seats,
+  onExile,
+}: {
+  seats: PlayerView["seats"];
+  onExile: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [targetId, setTargetId] = useState<string | null>(null);
+  if (!open) {
+    return (
+      <Button
+        className="mobile-action-btn w-full"
+        variant="outline"
+        size="lg"
+        disabled={seats.length === 0}
+        onClick={() => setOpen(true)}
+      >
+        Call exile
+      </Button>
+    );
+  }
+  const chosen = seats.find((s) => s.id === targetId) ?? null;
+  return (
+    <div className="nominate-panel">
+      <div className="slayer-panel-head">
+        <div className="min-w-0 flex-1">
+          <div className="slayer-panel-title">Call for exile</div>
+          <div className="slayer-panel-sub">Any living player may start an exile vote on a Traveller.</div>
+        </div>
+        <button type="button" className="slayer-panel-close" aria-label="Cancel exile" onClick={() => setOpen(false)}>
+          <X size={18} />
+        </button>
+      </div>
+      <PlayerSelect seats={seats} value={targetId} placeholder="Choose a Traveller…" onChange={setTargetId} />
+      <Button
+        className="mobile-cta-btn w-full"
+        variant="primary"
+        size="lg"
+        disabled={!chosen}
+        onClick={() => {
+          if (!chosen) return;
+          setOpen(false);
+          setTargetId(null);
+          onExile(chosen.id);
+        }}
+      >
+        {chosen ? `Exile ${chosen.name}` : "Choose a Traveller"}
+      </Button>
+    </div>
+  );
+}
+
+function GunslingerPanel({
+  seats,
+  onShoot,
+}: {
+  seats: PlayerView["seats"];
+  onShoot: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [targetId, setTargetId] = useState<string | null>(null);
+  if (!open) {
+    return (
+      <Button className="mobile-action-btn w-full" variant="secondary" size="lg" onClick={() => setOpen(true)}>
+        Gunslinger shot
+      </Button>
+    );
+  }
+  const chosen = seats.find((s) => s.id === targetId) ?? null;
+  return (
+    <div className="nominate-panel">
+      <div className="slayer-panel-head">
+        <div className="min-w-0 flex-1">
+          <div className="slayer-panel-title">Gunslinger</div>
+          <div className="slayer-panel-sub">After the first vote, choose a player who voted: they die.</div>
+        </div>
+        <button type="button" className="slayer-panel-close" aria-label="Cancel shot" onClick={() => setOpen(false)}>
+          <X size={18} />
+        </button>
+      </div>
+      <PlayerSelect seats={seats} value={targetId} placeholder="Choose a voter…" onChange={setTargetId} />
+      <Button
+        className="mobile-cta-btn w-full"
+        variant="primary"
+        size="lg"
+        disabled={!chosen}
+        onClick={() => {
+          if (!chosen) return;
+          setOpen(false);
+          setTargetId(null);
+          onShoot(chosen.id);
+        }}
+      >
+        {chosen ? `Shoot ${chosen.name}` : "Choose a voter"}
+      </Button>
+    </div>
   );
 }
 

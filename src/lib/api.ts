@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import type { ClientAction, HostView, PlayerStanding, PlayerView, RoomSettings } from "@/engine/types";
+import type { ClientAction, HostView, PlayerStanding, PlayerView, RoomSettings, SpectatorView } from "@/engine/types";
 
 export interface LobbySeat {
   id: string;
@@ -22,8 +22,8 @@ export interface LobbySnapshot {
 
 export interface RoomPayload {
   lobby: LobbySnapshot;
-  view?: HostView | PlayerView;
-  role?: "host" | "player" | "guest";
+  view?: HostView | PlayerView | SpectatorView;
+  role?: "host" | "player" | "guest" | "spectator";
   playerId?: string;
   error?: string;
 }
@@ -57,14 +57,19 @@ export async function fetchRoom(code: string, auth: { hostToken?: string; player
   return parse(await fetch(`/api/rooms/${code}`, { headers: authHeaders(auth) })) as Promise<RoomPayload>;
 }
 
-export async function joinRoom(code: string, name: string, token?: string) {
+export async function joinRoom(
+  code: string,
+  name: string,
+  token?: string,
+  kind: "player" | "spectator" | "traveller" = "player",
+) {
   return parse(
     await fetch(`/api/rooms/${code}/join`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name, token }),
+      body: JSON.stringify({ name, token, kind }),
     }),
-  ) as Promise<{ playerId: string; token: string; lobby: LobbySnapshot }>;
+  ) as Promise<{ playerId: string; token: string; kind: "player" | "spectator" | "traveller"; lobby: LobbySnapshot }>;
 }
 
 export async function updateLobby(

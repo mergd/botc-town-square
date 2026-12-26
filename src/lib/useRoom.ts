@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchRoom, type LobbySnapshot, type RoomPayload } from "./api";
-import type { HostView, PlayerView } from "@/engine/types";
+import type { HostView, PlayerView, SpectatorView } from "@/engine/types";
 
 export function useRoom(
   code: string,
@@ -8,7 +8,7 @@ export function useRoom(
   enabled = true,
 ) {
   const [lobby, setLobby] = useState<LobbySnapshot | null>(null);
-  const [view, setView] = useState<HostView | PlayerView | null>(null);
+  const [view, setView] = useState<HostView | PlayerView | SpectatorView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const authRef = useRef(auth);
   authRef.current = auth;
@@ -78,7 +78,7 @@ export function useRoom(
         if (event.data === "pong") return;
         const message = JSON.parse(event.data) as {
           type: string;
-          view?: HostView | PlayerView;
+          view?: HostView | PlayerView | SpectatorView;
           lobby?: LobbySnapshot;
           error?: string;
         };

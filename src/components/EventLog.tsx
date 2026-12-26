@@ -40,6 +40,8 @@ function LogIcon({ kind, text }: { kind: PublicLogKind; text: string }) {
       return <Hand size={15} weight="bold" aria-hidden />;
     case "vote":
       return <Gavel size={15} weight="bold" aria-hidden />;
+    case "exile":
+      return <Gavel size={15} weight="bold" aria-hidden />;
     case "win":
       return <Crown size={15} weight="fill" aria-hidden />;
     case "phase":

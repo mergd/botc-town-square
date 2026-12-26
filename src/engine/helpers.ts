@@ -1,16 +1,36 @@
 import { ROLES, roleAlignment } from "./roles";
 import type { GameState, Player, RoleId } from "./types";
 
+export function isTraveller(player: Player): boolean {
+  return Boolean(player.isTraveller) || ROLES[player.role]?.type === "traveller";
+}
+
+export function playerAlignment(player: Player): "good" | "evil" {
+  return player.alignmentOverride ?? ROLES[player.role].alignment;
+}
+
 export function livingPlayers(state: GameState): Player[] {
   return state.players.filter((p) => p.alive);
+}
+
+export function livingNonTravellers(state: GameState): Player[] {
+  return livingPlayers(state).filter((p) => !isTraveller(p));
 }
 
 export function livingCount(state: GameState): number {
   return livingPlayers(state).length;
 }
 
+export function livingNonTravellerCount(state: GameState): number {
+  return livingNonTravellers(state).length;
+}
+
 export function voteThreshold(state: GameState): number {
-  return Math.ceil(livingCount(state) / 2);
+  return Math.ceil(livingNonTravellerCount(state) / 2);
+}
+
+export function exileThreshold(state: GameState): number {
+  return Math.max(1, Math.ceil(state.players.length / 2));
 }
 
 export function playerById(state: GameState, id: string): Player | undefined {
@@ -51,7 +71,7 @@ export function hasAbility(player: Player): boolean {
 }
 
 export function trueAlignment(player: Player): "good" | "evil" {
-  return roleAlignment(player.role);
+  return playerAlignment(player);
 }
 
 export function actingRole(player: Player): RoleId {
@@ -122,4 +142,8 @@ export function cloneState(state: GameState): GameState {
 
 export function skipThreshold(state: GameState): number {
   return Math.max(1, Math.ceil((livingCount(state) * 2) / 3));
+}
+
+export function isDaytime(phase: GameState["phase"]): boolean {
+  return phase === "discussion" || phase === "nominations" || phase === "voting" || phase === "execution";
 }

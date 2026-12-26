@@ -47,7 +47,7 @@ function buildRoster(seats: PublicSeat[], grimoire?: GrimoireSeat[] | null): Ros
       alive: s.alive,
       role: s.revealedRole,
       roleName: s.revealedRoleName ?? roleDef?.name ?? "Unknown",
-      alignment: roleDef?.alignment ?? "good",
+      alignment: s.revealedAlignment ?? roleDef?.alignment ?? "good",
     };
   });
 }

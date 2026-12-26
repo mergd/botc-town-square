@@ -3459,6 +3459,36 @@ body {
   color: var(--color-kumo-default);
 }
 
+.join-late {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.join-late-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.seat-traveller {
+  margin-top: 2px;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e4c27a;
+}
+
+.town-list-badge.is-traveller {
+  color: #e4c27a;
+}
+
+.role-token.is-type-traveller {
+  border-color: rgba(228, 194, 122, 0.5);
+  background: #221c12;
+  color: #f0ddb0;
+}
+
 .script-sheet {
   margin-top: 10px;
 }

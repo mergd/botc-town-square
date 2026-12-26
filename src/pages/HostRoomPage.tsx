@@ -542,6 +542,15 @@ function HostGame({
                   </div>
                 </div>
               )}
+              {view.currentExile && (
+                <div className="tv-callout">
+                  <ColoredText text={view.currentExile.callerName} seats={view.seats} /> calls to exile{" "}
+                  <ColoredText text={view.currentExile.travellerName} seats={view.seats} />
+                  <div className="tv-callout-sub">
+                    {view.currentExile.yesCount} yes · {view.currentExile.noCount} no · need {view.currentExile.threshold}
+                  </div>
+                </div>
+              )}
               {view.onBlock && !view.currentNomination && (
                 <div className="tv-callout-sub">
                   On the block: <ColoredText text={view.onBlock.name} seats={view.seats} /> ({view.onBlock.votes} votes)

@@ -29,6 +29,7 @@ import {
   extraStepIsRelevant,
 } from "./nightExtras";
 import { emptyNightActions } from "./setup";
+import { applyTravellerNightChoice, travellerNightPrompt } from "./travellers";
 import type { GameState, NightPrompt, NightStepId, Player, RoleId } from "./types";
 import { checkWinCondition, maybeScarletWoman } from "./win";
 
@@ -56,12 +57,21 @@ export function buildNightWaves(state: GameState): NightStepId[][] {
       // Collapse independent Night 1 waves into one check-in (keep Chambermaid last so it sees who woke)
       const tail = waves.filter((w) => w.length === 1 && w[0] === "chambermaid");
       const merged = waves.filter((w) => !(w.length === 1 && w[0] === "chambermaid")).flat();
-      return [...(merged.length > 0 ? [merged] : []), ...tail];
+      return withTravellerWave(state, [...(merged.length > 0 ? [merged] : []), ...tail]);
     }
-    return waves;
+    return withTravellerWave(state, waves);
   }
 
-  return script.otherNightWaves.map(filterWave).filter((w) => w.length > 0);
+  const waves = script.otherNightWaves.map(filterWave).filter((w) => w.length > 0);
+  return withTravellerWave(state, waves);
+}
+
+function withTravellerWave(state: GameState, waves: NightStepId[][]): NightStepId[][] {
+  const travellerSteps = (["bureaucrat", "thief"] as NightStepId[]).filter((step) =>
+    stepIsRelevant(state, step),
+  );
+  if (travellerSteps.length === 0) return waves;
+  return [travellerSteps, ...waves];
 }
 
 export function buildNightQueue(state: GameState): NightStepId[] {
@@ -103,6 +113,10 @@ function stepIsRelevant(state: GameState, step: NightStepId): boolean {
       return Boolean(findActingPlayer(state, "undertaker")) && Boolean(state.nightActions.executedTodayId);
     case "starPass":
       return true;
+    case "bureaucrat":
+      return state.players.some((p) => p.alive && p.role === "bureaucrat" && !isImpaired(p));
+    case "thief":
+      return state.players.some((p) => p.alive && p.role === "thief" && !isImpaired(p));
     default:
       return extraStepIsRelevant(state, step);
   }
@@ -118,6 +132,9 @@ export function beginNight(state: GameState): void {
     executedTodayRole: state.nightActions.executedTodayRole,
     diedTodayIds: state.nightActions.diedTodayIds ?? [],
   };
+  state.bureaucratTargetId = null;
+  state.thiefTargetId = null;
+  state.currentExile = null;
   for (const player of state.players) {
     player.protected = false;
     player.masterId = player.alive ? player.masterId : null;
@@ -371,6 +388,10 @@ function promptFor(state: GameState, player: Player, step: NightStepId): NightPr
       return infoPrompt("Ravenkeeper", ravenkeeperInfo(state, player));
     case "undertaker":
       return infoPrompt("Undertaker", undertakerInfo(state, player));
+    case "bureaucrat":
+      return travellerNightPrompt(player, "bureaucrat");
+    case "thief":
+      return travellerNightPrompt(player, "thief");
     default:
       return extraPromptFor(state, player, step);
   }
@@ -433,6 +454,10 @@ function actorForStep(state: GameState, step: NightStepId): Player | undefined {
       return state.players.find((p) => actingRole(p) === "ravenkeeper" && state.nightActions.deathsTonight.includes(p.id));
     case "undertaker":
       return findActingPlayer(state, "undertaker");
+    case "bureaucrat":
+      return state.players.find((p) => p.alive && p.role === "bureaucrat" && !isImpaired(p));
+    case "thief":
+      return state.players.find((p) => p.alive && p.role === "thief" && !isImpaired(p));
     default:
       return undefined;
   }
@@ -641,7 +666,7 @@ function grimoireForSpy(state: GameState) {
     roleName: roleName(p.role),
     believedRole: p.believedRole,
     believedRoleName: roleName(p.believedRole),
-    alignment: ROLES[p.role].alignment,
+    alignment: p.alignmentOverride ?? ROLES[p.role].alignment,
     poisoned: p.poisoned,
     isDrunk: p.role === "drunk" || Boolean(p.drunk),
     isRedHerring: state.redHerringId === p.id,
@@ -673,6 +698,13 @@ export function handleNightChoose(state: GameState, playerId: string, targetIds:
     state.nightActions.fortuneTellerPicks = unique;
     addJournal(state, playerId, `You checked ${unique.map((id) => requirePlayer(state, id).name).join(" and ")}.`);
     state.nightPrompts[playerId] = promptFor(state, actor, step);
+    return;
+  }
+  if (step === "bureaucrat" || step === "thief") {
+    if (unique.length !== 1) throw new Error("Choose one player");
+    const target = requirePlayer(state, unique[0]!);
+    applyTravellerNightChoice(state, step, actor, target);
+    markReady(state, playerId);
     return;
   }
   if (step === "poisoner" || step === "monk" || step === "butler" || step === "imp" || step === "ravenkeeper") {
@@ -797,7 +829,11 @@ function resolveImpAttack(state: GameState, imp: Player, target: Player): void {
   addJournal(state, imp.id, `You killed ${target.name}.`);
 }
 
-export function killPlayer(state: GameState, player: Player, cause: "night" | "execution" | "slayer" | "virgin"): void {
+export function killPlayer(
+  state: GameState,
+  player: Player,
+  cause: "night" | "execution" | "slayer" | "virgin" | "exile" | "gunslinger",
+): void {
   if (!player.alive) return;
   player.alive = false;
   player.ghostVoteAvailable = true;
@@ -807,7 +843,14 @@ export function killPlayer(state: GameState, player: Player, cause: "night" | "e
   if (cause === "night") {
     state.nightActions.deathsTonight.push(player.id);
   }
-  if (isDayPhase(state.phase) || cause === "execution" || cause === "slayer" || cause === "virgin") {
+  if (
+    isDayPhase(state.phase) ||
+    cause === "execution" ||
+    cause === "slayer" ||
+    cause === "virgin" ||
+    cause === "exile" ||
+    cause === "gunslinger"
+  ) {
     state.nightActions.diedTodayIds ??= [];
     if (!state.nightActions.diedTodayIds.includes(player.id)) {
       state.nightActions.diedTodayIds.push(player.id);
@@ -993,8 +1036,13 @@ export function beginDayFromDawn(state: GameState): void {
   state.onBlockId = null;
   state.onBlockVotes = 0;
   state.currentNomination = null;
+  state.currentExile = null;
   state.executionMessage = null;
   state.daySkipIds = [];
+  state.firstVoteTallied = false;
+  state.gunslingerUsedToday = false;
+  state.executionsToday = 0;
+  state.butcherExtraOpen = false;
   state.nightActions.diedTodayIds = [];
   for (const player of state.players) {
     player.nominatedToday = false;

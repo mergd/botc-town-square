@@ -559,7 +559,44 @@ export const ROLES: Record<RoleId, RoleDef> = {
     ability:
       "Each night*, choose a player: they die. Townsfolk abilities yield false info. Each day, if no-one is executed, evil wins.",
   },
+  scapegoat: {
+    id: "scapegoat",
+    name: "Scapegoat",
+    type: "traveller",
+    alignment: "good",
+    ability: "If a player of your alignment is executed, you might be executed instead.",
+  },
+  gunslinger: {
+    id: "gunslinger",
+    name: "Gunslinger",
+    type: "traveller",
+    alignment: "good",
+    ability: "Each day, after the 1st vote has been tallied, you may choose a player that voted: they die.",
+  },
+  bureaucrat: {
+    id: "bureaucrat",
+    name: "Bureaucrat",
+    type: "traveller",
+    alignment: "good",
+    ability: "Each night, choose a player (not yourself): their vote counts as 3 votes tomorrow.",
+  },
+  thief: {
+    id: "thief",
+    name: "Thief",
+    type: "traveller",
+    alignment: "good",
+    ability: "Each night, choose a player (not yourself): their vote counts negatively tomorrow.",
+  },
+  butcher: {
+    id: "butcher",
+    name: "Butcher",
+    type: "traveller",
+    alignment: "good",
+    ability: "Each day, after the 1st execution, you may nominate again.",
+  },
 };
+
+export const TRAVELLER_IDS: RoleId[] = ["scapegoat", "gunslinger", "bureaucrat", "thief", "butcher"];
 
 export const ALL_ROLE_IDS = Object.keys(ROLES) as RoleId[];
 

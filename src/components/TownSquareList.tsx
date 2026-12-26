@@ -67,6 +67,7 @@ export function TownSquareList({
                 <span className="town-list-name-text">{seat.name}</span>
                 {isSelf && <span className="town-list-you">You</span>}
                 {displayRoleName && <span className="town-list-role">{displayRoleName}</span>}
+                {seat.isTraveller && <span className="town-list-badge is-traveller">Traveller</span>}
               </div>
               <div className="town-list-badges">
                 {!seat.alive && (

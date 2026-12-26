@@ -1,4 +1,4 @@
-import { isImpaired, livingCount, livingPlayers } from "./helpers";
+import { isImpaired, livingNonTravellerCount, livingPlayers } from "./helpers";
 import { addJournal, addJournalAll, addPublicLog } from "./log";
 import { ROLES } from "./roles";
 import type { GameState, Winner } from "./types";
@@ -68,13 +68,13 @@ export function checkWinCondition(
     return finish(state, "good", "The Demon is dead.");
   }
 
-  if (livingCount(state) <= 2) {
+  if (livingNonTravellerCount(state) <= 2) {
     return finish(state, "evil", "Only two players remain alive.");
   }
 
   if (opts?.mayorCheck) {
     const mayor = state.players.find((p) => p.alive && p.role === "mayor" && !isImpaired(p));
-    if (mayor && livingCount(state) === 3 && !state.nightActions.executedTodayId) {
+    if (mayor && livingNonTravellerCount(state) === 3 && !state.nightActions.executedTodayId) {
       return finish(state, "good", "The Mayor's town survived with three players and no execution.");
     }
   }
@@ -85,7 +85,7 @@ export function checkWinCondition(
 export function maybeScarletWoman(state: GameState): void {
   const demonDead = !state.players.some((p) => p.alive && ROLES[p.role].type === "demon");
   if (!demonDead) return;
-  const aliveWhenDemonDied = livingCount(state) + 1;
+  const aliveWhenDemonDied = livingNonTravellerCount(state) + 1;
   if (aliveWhenDemonDied < 5) return;
   const sw = state.players.find((p) => p.alive && p.role === "scarletwoman" && !isImpaired(p));
   if (!sw) return;

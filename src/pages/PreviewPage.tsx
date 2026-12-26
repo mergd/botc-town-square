@@ -17,6 +17,9 @@ const seats: PublicSeat[] = NAMES.map((name, i) => ({
   ready: false,
   revealedRole: null,
   revealedRoleName: null,
+  revealedAlignment: null,
+  isTraveller: false,
+  exiled: false,
 }));
 
 export default function PreviewPage() {

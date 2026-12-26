@@ -1,8 +1,17 @@
 import { DEFAULT_SETTINGS, applyAction, markDawn, newGame, startGame, tick } from "../engine/engine";
 import { makeId, makeSecret, secretsMatch } from "../engine/ids";
 import { ROLES } from "../engine/roles";
-import { hostView, playerView } from "../engine/view";
-import type { ClientAction, GameState, HostView, PlayerStanding, PlayerView, RoomSettings } from "../engine/types";
+import { addTravellerPlayer } from "../engine/travellers";
+import { hostView, playerView, spectatorView } from "../engine/view";
+import type {
+  ClientAction,
+  GameState,
+  HostView,
+  PlayerStanding,
+  PlayerView,
+  RoomSettings,
+  SpectatorView,
+} from "../engine/types";
 
 export interface SeatRecord {
   id: string;
@@ -12,6 +21,15 @@ export interface SeatRecord {
   isBot?: boolean;
 }
 
+export interface SpectatorRecord {
+  id: string;
+  name: string;
+  token: string;
+  connected: boolean;
+}
+
+export type JoinKind = "player" | "spectator" | "traveller";
+
 export interface RoomRecord {
   code: string;
   name?: string | null;
@@ -19,6 +37,7 @@ export interface RoomRecord {
   designatedHostId?: string | null;
   designatedHostCleared?: boolean;
   seats: SeatRecord[];
+  spectators?: SpectatorRecord[];
   settings: RoomSettings;
   game: GameState;
   ratings?: Record<string, PlayerStanding>;
@@ -44,6 +63,7 @@ export function createRoomRecord(code: string): RoomRecord {
     designatedHostId: null,
     designatedHostCleared: false,
     seats: [],
+    spectators: [],
     settings: { ...DEFAULT_SETTINGS },
     game: newGame(DEFAULT_SETTINGS),
     ratings: {},
@@ -65,34 +85,53 @@ export function joinRoom(
   room: RoomRecord,
   name: string,
   token?: string,
-): { playerId: string; token: string } {
+  kind: JoinKind = "player",
+): { playerId: string; token: string; kind: JoinKind } {
   touchRoom(room);
-  const trimmed = name.trim().slice(0, 20);
-  if (!trimmed) throw new Error("Enter a name");
+  room.spectators ??= [];
 
   if (token) {
     const existing = room.seats.find((s) => secretsMatch(s.token, token));
     if (existing) {
+      const trimmed = name.trim().slice(0, 20);
       existing.connected = true;
       if (trimmed && trimmed.toLowerCase() !== existing.name.toLowerCase()) {
-        const taken = room.seats.some(
-          (s) => s.id !== existing.id && s.name.toLowerCase() === trimmed.toLowerCase(),
-        );
+        const taken = nameTaken(room, trimmed, existing.id);
         if (!taken) existing.name = trimmed;
       }
       syncPlayers(room);
-      return { playerId: existing.id, token: existing.token };
+      return { playerId: existing.id, token: existing.token, kind: "player" };
+    }
+    const spectator = room.spectators.find((s) => secretsMatch(s.token, token));
+    if (spectator) {
+      const joinable = room.game.phase === "lobby" || room.game.phase === "gameover";
+      if (joinable && kind === "player") {
+        room.spectators = room.spectators.filter((s) => s.id !== spectator.id);
+      } else {
+        spectator.connected = true;
+        const trimmed = name.trim().slice(0, 20);
+        if (trimmed && trimmed.toLowerCase() !== spectator.name.toLowerCase()) {
+          if (!nameTaken(room, trimmed, spectator.id)) spectator.name = trimmed;
+        }
+        return { playerId: spectator.id, token: spectator.token, kind: "spectator" };
+      }
     }
   }
 
-  const byName = room.seats.find((s) => s.name.toLowerCase() === trimmed.toLowerCase());
-  if (byName) {
-    throw new Error("That name is already taken");
+  if (kind === "spectator") {
+    return joinSpectator(room, name);
   }
 
-  if (room.game.phase !== "lobby" && room.game.phase !== "gameover") {
-    throw new Error("That game has already started");
+  const trimmed = name.trim().slice(0, 20);
+  if (!trimmed) throw new Error("Enter a name");
+  if (nameTaken(room, trimmed)) throw new Error("That name is already taken");
+
+  const live = room.game.phase !== "lobby" && room.game.phase !== "gameover";
+  if (live) {
+    if (kind !== "traveller") throw new Error("That game has already started");
+    return joinTraveller(room, trimmed);
   }
+  if (kind === "traveller") throw new Error("Travellers join after the game has started");
   if (room.seats.length >= 15) throw new Error("This room is full");
 
   const seat: SeatRecord = {
@@ -104,7 +143,55 @@ export function joinRoom(
   room.seats.push(seat);
   assignDefaultDesignatedHost(room);
   syncPlayers(room);
-  return { playerId: seat.id, token: seat.token };
+  return { playerId: seat.id, token: seat.token, kind: "player" };
+}
+
+function joinSpectator(room: RoomRecord, name: string): { playerId: string; token: string; kind: JoinKind } {
+  room.spectators ??= [];
+  let trimmed = name.trim().slice(0, 20);
+  if (!trimmed) {
+    trimmed = uniqueSpectatorName(room);
+  }
+  if (nameTaken(room, trimmed)) throw new Error("That name is already taken");
+  const spectator: SpectatorRecord = {
+    id: makeSecret(),
+    name: trimmed,
+    token: makeSecret(),
+    connected: true,
+  };
+  room.spectators.push(spectator);
+  return { playerId: spectator.id, token: spectator.token, kind: "spectator" };
+}
+
+function joinTraveller(room: RoomRecord, name: string): { playerId: string; token: string; kind: JoinKind } {
+  if (room.game.phase === "gameover") throw new Error("The game is already over");
+  if (room.settings.allowTravellers === false) throw new Error("The host has closed Traveller joins");
+  if (room.seats.length >= 15) throw new Error("This room is full");
+  const seat: SeatRecord = {
+    id: makeSecret(),
+    name,
+    token: makeSecret(),
+    connected: true,
+  };
+  room.seats.push(seat);
+  addTravellerPlayer(room.game, { id: seat.id, name: seat.name, isBot: false });
+  return { playerId: seat.id, token: seat.token, kind: "traveller" };
+}
+
+function nameTaken(room: RoomRecord, name: string, exceptId?: string): boolean {
+  const lower = name.toLowerCase();
+  if (room.seats.some((s) => s.id !== exceptId && s.name.toLowerCase() === lower)) return true;
+  return (room.spectators ?? []).some((s) => s.id !== exceptId && s.name.toLowerCase() === lower);
+}
+
+function uniqueSpectatorName(room: RoomRecord): string {
+  let n = (room.spectators?.length ?? 0) + 1;
+  let name = `Spectator ${n}`;
+  while (nameTaken(room, name)) {
+    n += 1;
+    name = `Spectator ${n}`;
+  }
+  return name;
 }
 
 const BOT_NAMES = [
@@ -169,6 +256,7 @@ export function updateLobby(
       teensyville: patch.settings.teensyville ?? room.settings.teensyville,
       skipOutsiders: patch.settings.skipOutsiders ?? room.settings.skipOutsiders ?? false,
       nightAutoAdvance: patch.settings.nightAutoAdvance ?? room.settings.nightAutoAdvance ?? true,
+      allowTravellers: patch.settings.allowTravellers ?? room.settings.allowTravellers ?? true,
     };
     room.game.settings = room.settings;
   }
@@ -297,17 +385,21 @@ export function act(
 export function viewFor(
   room: RoomRecord,
   auth: { hostToken?: string; playerToken?: string },
-): HostView | PlayerView {
+): HostView | PlayerView | SpectatorView {
   tickRoom(room);
   if (secretsMatch(auth.hostToken, room.hostToken)) {
     return hostView(room.game, room.code);
   }
   const seat = room.seats.find((s) => secretsMatch(s.token, auth.playerToken));
-  if (!seat) throw new Error("Not authorized");
-  if (room.game.phase === "lobby" || room.game.players.length === 0) {
-    return hostView(room.game, room.code);
+  if (seat) {
+    if (room.game.phase === "lobby" || room.game.players.length === 0) {
+      return hostView(room.game, room.code);
+    }
+    return playerView(room.game, seat.id);
   }
-  return playerView(room.game, seat.id);
+  const spectator = (room.spectators ?? []).find((s) => secretsMatch(s.token, auth.playerToken));
+  if (!spectator) throw new Error("Not authorized");
+  return spectatorView(room.game, spectator);
 }
 
 export function lobbySnapshot(room: RoomRecord) {
@@ -352,8 +444,9 @@ function recordGameResult(room: RoomRecord): void {
   if (room.lastRatedGameStartedAt === game.startedAt) return;
 
   room.ratings ??= {};
-  const goodPlayers = game.players.filter((p) => ROLES[p.role].alignment === "good");
-  const evilPlayers = game.players.filter((p) => ROLES[p.role].alignment === "evil");
+  const pool = game.players;
+  const goodPlayers = pool.filter((p) => (p.alignmentOverride ?? ROLES[p.role].alignment) === "good");
+  const evilPlayers = pool.filter((p) => (p.alignmentOverride ?? ROLES[p.role].alignment) === "evil");
   if (goodPlayers.length === 0 || evilPlayers.length === 0) return;
 
   const ratingOf = (id: string) => room.ratings![id]?.rating ?? BASE_ELO;
@@ -362,7 +455,7 @@ function recordGameResult(room: RoomRecord): void {
   const expectedGood = 1 / (1 + 10 ** ((avgEvil - avgGood) / 400));
   const expectedEvil = 1 - expectedGood;
 
-  for (const player of game.players) {
+  for (const player of pool) {
     const existing = room.ratings[player.id] ?? {
       playerId: player.id,
       name: player.name,
@@ -372,7 +465,7 @@ function recordGameResult(room: RoomRecord): void {
       games: 0,
       lastDelta: 0,
     };
-    const alignment = ROLES[player.role].alignment;
+    const alignment = player.alignmentOverride ?? ROLES[player.role].alignment;
     const won = alignment === game.winner;
     const expected = alignment === "good" ? expectedGood : expectedEvil;
     const delta = Math.round(ELO_K * ((won ? 1 : 0) - expected));
@@ -394,7 +487,10 @@ export function setConnected(room: RoomRecord, token: string, connected: boolean
   if (seat) {
     seat.connected = connected;
     syncPlayers(room);
+    return;
   }
+  const spectator = (room.spectators ?? []).find((s) => secretsMatch(s.token, token));
+  if (spectator) spectator.connected = connected;
 }
 
 export function nextAlarmAt(room: RoomRecord): number | null {
@@ -526,6 +622,9 @@ function isHostAction(action: ClientAction): boolean {
     case "slayerShot":
     case "nominate":
     case "vote":
+    case "callExile":
+    case "exileVote":
+    case "gunslingerShot":
     case "skipPhase":
     case "voteNewGame":
       return false;

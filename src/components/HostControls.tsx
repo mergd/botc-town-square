@@ -195,6 +195,16 @@ export function HostSettingsForm({
       </div>
       <div className="flex flex-col gap-1">
         <Switch
+          label="Allow Traveller late joins"
+          checked={settings.allowTravellers !== false}
+          onCheckedChange={(checked) => onChange({ allowTravellers: checked })}
+        />
+        <p className="text-xs text-kumo-subtle">
+          Friends who arrive after the game starts can still watch, and may join as a Traveller while this is on.
+        </p>
+      </div>
+      <div className="flex flex-col gap-1">
+        <Switch
           label="Auto-advance stragglers"
           checked={settings.nightAutoAdvance !== false}
           onCheckedChange={(checked) => onChange({ nightAutoAdvance: checked })}

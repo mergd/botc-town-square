@@ -8,6 +8,7 @@ export interface PlayerSession {
   token: string;
   playerId: string;
   name: string;
+  kind?: "player" | "spectator" | "traveller";
 }
 
 const HOST_KEY = "town-square-host";
