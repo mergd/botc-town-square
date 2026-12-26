@@ -5,7 +5,6 @@ import {
   BookOpen,
   CornersIn,
   CornersOut,
-  Crosshair,
   Crown,
   Play,
   Robot,
@@ -518,16 +517,6 @@ function HostGame({
                   <ColoredText text={view.dawnMessage} seats={view.seats} />
                 </div>
               )}
-              {view.lastSlayerShot && view.phase !== "night" && (
-                <div className={`slayer-banner ${view.lastSlayerShot.hit ? "is-hit" : "is-miss"}`}>
-                  <Crosshair size={16} weight="bold" aria-hidden />
-                  <span>
-                    <ColoredText text={view.lastSlayerShot.shooterName} seats={view.seats} /> claimed Slayer on{" "}
-                    <ColoredText text={view.lastSlayerShot.targetName} seats={view.seats} /> —{" "}
-                    {view.lastSlayerShot.hit ? `${view.lastSlayerShot.targetName} died!` : "nothing happened"}
-                  </span>
-                </div>
-              )}
               {view.currentNomination && (
                 <div className="tv-callout">
                   <ColoredText text={view.currentNomination.nominatorName} seats={view.seats} /> nominates{" "}
@@ -576,7 +565,6 @@ function HostGame({
               <TownSquare
                 seats={view.seats}
                 highlightId={view.currentNomination?.nomineeId ?? view.lastSlayerShot?.targetId}
-                showReady={view.phase === "night"}
               />
             </div>
           </section>

@@ -622,7 +622,6 @@ export default function PlayPage() {
               highlightId={playerView.currentNomination?.nomineeId}
               grimoire={visibleGrimoire}
               selfId={playerView.you.playerId}
-              showReady={playerView.phase === "night"}
             />
             {visibleGrimoire && <GrimoireNotes seats={visibleGrimoire} />}
             {playerView.onBlock && !playerView.currentNomination && (
