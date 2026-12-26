@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   CheckCircle,
@@ -26,6 +26,7 @@ import { ActionToast } from "@/components/ActionToast";
 import { TownSquare } from "@/components/TownSquare";
 import { sendAction, startRoom, updateLobby } from "@/lib/api";
 import { ColoredText } from "@/components/ColoredText";
+import { playClocktowerChime } from "@/lib/hostAudio";
 import { seatColor } from "@/lib/playerColor";
 import { clearPlayer, loadPlayer } from "@/lib/session";
 import { useCoarsePointer, useIsDesktop } from "@/lib/useCoarsePointer";
@@ -46,6 +47,7 @@ export default function PlayPage() {
   const [showGrimoire, setShowGrimoire] = useState(true);
   const [picks, setPicks] = useState<string[]>([]);
   const [tab, setTab] = useState<"table" | "journal" | "script" | "host">("table");
+  const [gameOverView, setGameOverView] = useState<"results" | "table" | "journal">("results");
   const [error, setError] = useState<string | null>(null);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
 
@@ -166,14 +168,20 @@ export default function PlayPage() {
     setHidden(false);
     setShowGrimoire(true);
     setTab("table");
+    setGameOverView("results");
   }, [playerView?.startedAt, lobby?.phase === "lobby"]);
 
-  // Show the Town/GameOver summary immediately when a game finishes
+  // Play win SFX and switch to results when a game finishes
+  const prevPhaseRef = useRef<string | null>(null);
   useEffect(() => {
-    if (playerView?.phase === "gameover") {
-      setTab("table");
+    const phase = playerView?.phase ?? null;
+    const prev = prevPhaseRef.current;
+    prevPhaseRef.current = phase;
+    if (phase === "gameover" && prev && prev !== "gameover") {
+      setGameOverView("results");
+      playClocktowerChime(playerView?.winner === "good" ? "winGood" : "winEvil");
     }
-  }, [playerView?.phase]);
+  }, [playerView?.phase, playerView?.winner]);
 
   // Leave host tab if host role is handed off
   useEffect(() => {
@@ -443,6 +451,76 @@ export default function PlayPage() {
       )}
 
       {playerView && playerView.phase !== "lobby" && cardRole && (() => {
+        if (playerView.phase === "gameover") {
+          return (
+            <section className="play-gameover-screen">
+              <div className="play-gameover-tabs" role="tablist">
+                {(["results", "table", "journal"] as const).map((viewKey) => (
+                  <button
+                    key={viewKey}
+                    type="button"
+                    role="tab"
+                    aria-selected={gameOverView === viewKey}
+                    className={gameOverView === viewKey ? "tab is-active" : "tab"}
+                    onClick={() => setGameOverView(viewKey)}
+                  >
+                    {viewKey === "results" ? "Results" : viewKey === "table" ? "Final table" : "Journal"}
+                  </button>
+                ))}
+              </div>
+
+              {gameOverView === "results" && (
+                <GameOverBanner
+                  winner={playerView.winner}
+                  winReason={playerView.winReason}
+                  seats={playerView.seats}
+                  you={playerView.you}
+                  wide={isDesktop}
+                  newGameVoteCount={playerView.newGameVoteCount}
+                  newGameVoteThreshold={playerView.newGameVoteThreshold}
+                  hasVotedNewGame={playerView.you.hasVotedNewGame}
+                  onVoteNewGame={
+                    playerView.you.canVoteNewGame
+                      ? () => void act({ type: "voteNewGame" }).catch(() => undefined)
+                      : undefined
+                  }
+                  onRestart={
+                    isDesignatedHost
+                      ? () => void act({ type: "restartGame" }).catch(() => undefined)
+                      : undefined
+                  }
+                  onLobby={
+                    isDesignatedHost
+                      ? () => void act({ type: "playAgain" }).catch(() => undefined)
+                      : undefined
+                  }
+                />
+              )}
+
+              {gameOverView === "table" && (
+                <div className="play-gameover-subview">
+                  <TownSquare seats={seats} />
+                </div>
+              )}
+
+              {gameOverView === "journal" && (
+                <div className="play-gameover-subview flex flex-col gap-2">
+                  {playerView.you.journal.length === 0 && (
+                    <p className="py-4 text-center text-sm text-kumo-subtle">No journal entries.</p>
+                  )}
+                  {[...playerView.you.journal].reverse().map((entry) => (
+                    <div key={entry.id} className="journal-entry">
+                      <ColoredText text={entry.text} seats={playerView.seats} />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {(error || roomError) && <p className="text-center text-kumo-danger">{error ?? roomError}</p>}
+            </section>
+          );
+        }
+
         const roleCardEl = (
           <button
             type="button"
@@ -506,11 +584,6 @@ export default function PlayPage() {
                 {playerView.you.bluffs.length > 0 && (
                   <p className="mt-1 text-sm">Bluffs: {playerView.you.bluffs.join(", ")}</p>
                 )}
-                {playerView.phase === "gameover" && playerView.you.isDrunk && (
-                  <p className="mt-1 text-sm">
-                    You were the Drunk (thought you were {playerView.you.believedRoleName}).
-                  </p>
-                )}
               </div>
             )}
           </button>
@@ -518,44 +591,14 @@ export default function PlayPage() {
 
         const tableEl = (
           <div className={isDesktop ? "py-1" : "py-2"}>
-            {playerView.phase === "gameover" && (
-              <div className="mb-3">
-                <GameOverBanner
-                  winner={playerView.winner}
-                  winReason={playerView.winReason}
-                  seats={playerView.seats}
-                  you={playerView.you}
-                  newGameVoteCount={playerView.newGameVoteCount}
-                  newGameVoteThreshold={playerView.newGameVoteThreshold}
-                  hasVotedNewGame={playerView.you.hasVotedNewGame}
-                  onVoteNewGame={
-                    playerView.you.canVoteNewGame
-                      ? () => void act({ type: "voteNewGame" }).catch(() => undefined)
-                      : undefined
-                  }
-                  onRestart={
-                    isDesignatedHost
-                      ? () => void act({ type: "restartGame" }).catch(() => undefined)
-                      : undefined
-                  }
-                  onLobby={
-                    isDesignatedHost
-                      ? () => void act({ type: "playAgain" }).catch(() => undefined)
-                      : undefined
-                  }
-                />
-              </div>
-            )}
-            {playerView.phase !== "gameover" && (
-              <div className="mb-1 text-center">
-                <PhaseDial
-                  phase={playerView.phase}
-                  nightNumber={playerView.nightNumber}
-                  dayNumber={playerView.dayNumber}
-                  size={isDesktop ? "lg" : "sm"}
-                />
-              </div>
-            )}
+            <div className="mb-1 text-center">
+              <PhaseDial
+                phase={playerView.phase}
+                nightNumber={playerView.nightNumber}
+                dayNumber={playerView.dayNumber}
+                size={isDesktop ? "lg" : "sm"}
+              />
+            </div>
             {playerView.phase === "night" && (
               <ReadyStatus seats={seats} round={playerView.nightRound} showNames={false} />
             )}
@@ -588,14 +631,13 @@ export default function PlayPage() {
               grimoire={visibleGrimoire}
             />
             {visibleGrimoire && <GrimoireNotes seats={visibleGrimoire} />}
-            {playerView.onBlock && !playerView.currentNomination && playerView.phase !== "gameover" && (
+            {playerView.onBlock && !playerView.currentNomination && (
               <p className="phase-note">
                 On the block: <ColoredText text={playerView.onBlock.name} seats={playerView.seats} /> ({playerView.onBlock.votes} votes)
               </p>
             )}
             {(playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage) &&
-              playerView.phase !== "night" &&
-              playerView.phase !== "gameover" && (
+              playerView.phase !== "night" && (
                 <p className="phase-note">
                   <ColoredText
                     text={(playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage) ?? ""}

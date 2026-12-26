@@ -64,6 +64,7 @@ export function GameOverBanner({
   hasVotedNewGame = false,
   onVoteNewGame,
   showRoster = true,
+  wide = false,
 }: {
   winner: Winner | null;
   winReason: string | null;
@@ -77,6 +78,7 @@ export function GameOverBanner({
   hasVotedNewGame?: boolean;
   onVoteNewGame?: () => void;
   showRoster?: boolean;
+  wide?: boolean;
 }) {
   const coarse = useCoarsePointer();
   if (!winner) return null;
@@ -111,7 +113,7 @@ export function GameOverBanner({
     playerWon === true ? "Victory" : playerWon === false ? "Defeat" : isGoodWin ? "Good Wins" : "Evil Wins";
 
   return (
-    <div className="gameover-stack">
+    <div className={`gameover-stack ${wide ? "is-wide" : ""}`}>
       <div className={`gameover-hero ${toneClass}`} role="status" aria-live="polite">
         <div className="go-crest">
           <img src={crestSrc} alt="" aria-hidden="true" />
@@ -161,7 +163,7 @@ export function GameOverBanner({
       </div>
 
       {showRoster && roster.length > 0 && (
-        <div className="go-roster">
+        <div className={`go-roster ${wide ? "is-wide" : ""}`}>
           {groups.map(
             (group) =>
               group.rows.length > 0 && (

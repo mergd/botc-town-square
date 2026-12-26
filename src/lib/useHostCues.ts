@@ -76,7 +76,7 @@ export function useHostCues(view: HostView | null, lobbyPhase: string | undefine
     }
 
     if (phase === "gameover" && lastPhase !== "gameover") {
-      playClocktowerChime("subtle");
+      playClocktowerChime(view?.winner === "good" ? "winGood" : "winEvil");
       speakHostLine(view?.winner === "good" ? GAMEOVER_GOOD_LINE : GAMEOVER_EVIL_LINE);
       return;
     }

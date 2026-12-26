@@ -19,7 +19,6 @@ import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } 
 import { LobbySeatList } from "@/components/LobbySeatList";
 import { PhaseDial } from "@/components/PhaseDial";
 import { ReadyStatus } from "@/components/ReadyStatus";
-import { RoleToken } from "@/components/RoleToken";
 import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { ActionToast } from "@/components/ActionToast";
 import { TownSquare } from "@/components/TownSquare";
@@ -27,7 +26,6 @@ import { getScript } from "@/engine/scripts";
 import { fetchQr, sendAction, startRoom, updateLobby, type RoomPayload } from "@/lib/api";
 import { loadSoundEnabled, saveSoundEnabled, stopHostSpeech, unlockHostAudio } from "@/lib/hostAudio";
 import { ColoredText } from "@/components/ColoredText";
-import { seatColor } from "@/lib/playerColor";
 import { loadHost } from "@/lib/session";
 import { useCountdown } from "@/lib/useCountdown";
 import { useHostCues } from "@/lib/useHostCues";
@@ -430,122 +428,125 @@ function HostGame({
   onPayload: (payload: RoomPayload) => void;
   onError: (error: unknown) => void;
 }) {
+  const [showFinalTable, setShowFinalTable] = useState(false);
+
+  useEffect(() => {
+    if (view.phase !== "gameover") setShowFinalTable(false);
+  }, [view.phase]);
+
   const act = (action: Parameters<typeof sendAction>[2]) =>
     sendAction(code, { hostToken }, action).then(onPayload).catch((err) => {
       onError(err);
       throw err;
     });
 
+  const isGameOver = view.phase === "gameover";
+
   return (
-    <div className="tv-stage-layout">
+    <div className={isGameOver ? "tv-gameover-layout" : "tv-stage-layout"}>
       <ActionToast announcement={view.lastAnnouncement} seats={view.seats} />
 
-      <section className="tv-center-stage">
-        {view.phase === "gameover" ? (
-          <div className="tv-gameover-wrap">
-            <GameOverBanner
-              winner={view.winner}
-              winReason={view.winReason}
-              seats={view.seats}
-              grimoire={view.grimoire}
-              showRoster={false}
-              newGameVoteCount={view.newGameVoteCount}
-              newGameVoteThreshold={view.newGameVoteThreshold}
-              onRestart={() => void act({ type: "restartGame" }).catch(() => undefined)}
-              onLobby={() => void act({ type: "playAgain" }).catch(() => undefined)}
-            />
-          </div>
-        ) : (
-          <div className="tv-phase-head">
-            <PhaseDial
-              phase={view.phase}
-              nightNumber={view.nightNumber}
-              dayNumber={view.dayNumber}
-              winner={view.winner}
-              size="lg"
-            />
-            {view.phase === "dawn" && view.dawnMessage && (
-              <div className="tv-callout">
-                <ColoredText text={view.dawnMessage} seats={view.seats} />
+      {isGameOver ? (
+        <section className="tv-gameover-screen">
+          {showFinalTable ? (
+            <div className="tv-gameover-table-view">
+              <div className="tv-gameover-bar">
+                <span className="tv-chat-title">Final Table · {view.winner === "good" ? "Good Wins" : "Evil Wins"}</span>
+                <Button variant="secondary" size="sm" onClick={() => setShowFinalTable(false)}>
+                  Back to results
+                </Button>
               </div>
-            )}
-            {view.lastSlayerShot && view.phase !== "night" && (
-              <div className={`slayer-banner ${view.lastSlayerShot.hit ? "is-hit" : "is-miss"}`}>
-                <Crosshair size={16} weight="bold" aria-hidden />
-                <span>
-                  <ColoredText text={view.lastSlayerShot.shooterName} seats={view.seats} /> claimed Slayer on{" "}
-                  <ColoredText text={view.lastSlayerShot.targetName} seats={view.seats} /> —{" "}
-                  {view.lastSlayerShot.hit ? `${view.lastSlayerShot.targetName} died!` : "nothing happened"}
-                </span>
+              <div className="tv-table-stage">
+                <TownSquare seats={view.seats} />
               </div>
-            )}
-            {view.currentNomination && (
-              <div className="tv-callout">
-                <ColoredText text={view.currentNomination.nominatorName} seats={view.seats} /> nominates{" "}
-                <ColoredText text={view.currentNomination.nomineeName} seats={view.seats} />
-                <div className="tv-callout-sub">
-                  {view.currentNomination.yesCount} yes · {view.currentNomination.noCount} no · need {view.voteThreshold}
-                </div>
+            </div>
+          ) : (
+            <div className="tv-gameover-content">
+              <GameOverBanner
+                winner={view.winner}
+                winReason={view.winReason}
+                seats={view.seats}
+                grimoire={view.grimoire}
+                showRoster
+                wide
+                newGameVoteCount={view.newGameVoteCount}
+                newGameVoteThreshold={view.newGameVoteThreshold}
+                onRestart={() => void act({ type: "restartGame" }).catch(() => undefined)}
+                onLobby={() => void act({ type: "playAgain" }).catch(() => undefined)}
+              />
+              <div className="tv-gameover-footer">
+                <Button variant="ghost" size="sm" onClick={() => setShowFinalTable(true)}>
+                  View final table
+                </Button>
               </div>
-            )}
-            {view.onBlock && !view.currentNomination && (
-              <div className="tv-callout-sub">
-                On the block: <ColoredText text={view.onBlock.name} seats={view.seats} /> ({view.onBlock.votes} votes)
-              </div>
-            )}
-            {(view.phase === "discussion" || (view.phase === "nominations" && !view.currentNomination)) &&
-              view.skipCount > 0 && (
-                <div className="tv-callout-sub">
-                  {view.skipCount} / {view.skipThreshold} ready to{" "}
-                  {view.phase === "discussion" ? "start nominations" : "end day"}
+            </div>
+          )}
+        </section>
+      ) : (
+        <>
+          <section className="tv-center-stage">
+            <div className="tv-phase-head">
+              <PhaseDial
+                phase={view.phase}
+                nightNumber={view.nightNumber}
+                dayNumber={view.dayNumber}
+                winner={view.winner}
+                size="lg"
+              />
+              {view.phase === "dawn" && view.dawnMessage && (
+                <div className="tv-callout">
+                  <ColoredText text={view.dawnMessage} seats={view.seats} />
                 </div>
               )}
-            {view.executionMessage && view.phase !== "night" && view.phase !== "dawn" && (
-              <div className="tv-callout">
-                <ColoredText text={view.executionMessage} seats={view.seats} />
-              </div>
-            )}
-          </div>
-        )}
-
-        {view.phase === "night" && <ReadyStatus seats={view.seats} round={view.nightRound} showNames={false} />}
-
-        <div className="tv-table-stage">
-          <TownSquare
-            seats={view.seats}
-            highlightId={view.currentNomination?.nomineeId ?? view.lastSlayerShot?.targetId}
-          />
-        </div>
-      </section>
-
-      <aside className="tv-chat-rail" aria-label="Town activity feed">
-        {view.grimoire ? (
-          <div className="tv-grimoire-feed">
-            <div className="tv-chat-head">
-              <span className="tv-chat-title">Grimoire Reveal</span>
-            </div>
-            <div className="tv-grimoire-rows">
-              {view.grimoire.map((seat, index) => (
-                <div key={seat.playerId} className="tv-grimoire-row">
-                  <span className="truncate font-semibold" style={{ color: seatColor(seat.seat ?? index).fg }}>
-                    {seat.name}
-                    {!seat.alive ? " †" : ""}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-2 text-xs">
-                    <RoleToken role={seat.role} size="sm" />
-                    <span className="text-kumo-subtle">
-                      <strong className="text-kumo-default">{seat.roleName}</strong>
-                      {seat.isDrunk ? ` (saw ${seat.believedRoleName})` : ""}
-                      {seat.isRedHerring ? " · RH" : ""}
-                      {seat.poisoned ? " · Psn" : ""}
-                    </span>
+              {view.lastSlayerShot && view.phase !== "night" && (
+                <div className={`slayer-banner ${view.lastSlayerShot.hit ? "is-hit" : "is-miss"}`}>
+                  <Crosshair size={16} weight="bold" aria-hidden />
+                  <span>
+                    <ColoredText text={view.lastSlayerShot.shooterName} seats={view.seats} /> claimed Slayer on{" "}
+                    <ColoredText text={view.lastSlayerShot.targetName} seats={view.seats} /> —{" "}
+                    {view.lastSlayerShot.hit ? `${view.lastSlayerShot.targetName} died!` : "nothing happened"}
                   </span>
                 </div>
-              ))}
+              )}
+              {view.currentNomination && (
+                <div className="tv-callout">
+                  <ColoredText text={view.currentNomination.nominatorName} seats={view.seats} /> nominates{" "}
+                  <ColoredText text={view.currentNomination.nomineeName} seats={view.seats} />
+                  <div className="tv-callout-sub">
+                    {view.currentNomination.yesCount} yes · {view.currentNomination.noCount} no · need {view.voteThreshold}
+                  </div>
+                </div>
+              )}
+              {view.onBlock && !view.currentNomination && (
+                <div className="tv-callout-sub">
+                  On the block: <ColoredText text={view.onBlock.name} seats={view.seats} /> ({view.onBlock.votes} votes)
+                </div>
+              )}
+              {(view.phase === "discussion" || (view.phase === "nominations" && !view.currentNomination)) &&
+                view.skipCount > 0 && (
+                  <div className="tv-callout-sub">
+                    {view.skipCount} / {view.skipThreshold} ready to{" "}
+                    {view.phase === "discussion" ? "start nominations" : "end day"}
+                  </div>
+                )}
+              {view.executionMessage && view.phase !== "night" && view.phase !== "dawn" && (
+                <div className="tv-callout">
+                  <ColoredText text={view.executionMessage} seats={view.seats} />
+                </div>
+              )}
             </div>
-          </div>
-        ) : (
-          <>
+
+            {view.phase === "night" && <ReadyStatus seats={view.seats} round={view.nightRound} showNames={false} />}
+
+            <div className="tv-table-stage">
+              <TownSquare
+                seats={view.seats}
+                highlightId={view.currentNomination?.nomineeId ?? view.lastSlayerShot?.targetId}
+              />
+            </div>
+          </section>
+
+          <aside className="tv-chat-rail" aria-label="Town activity feed">
             <div className="tv-chat-head">
               <span className="tv-live-dot" aria-hidden />
               <span className="tv-chat-title">Town Feed</span>
@@ -569,9 +570,9 @@ function HostGame({
             <div className="tv-chat-body">
               <EventLog entries={view.publicLog} seats={view.seats} variant="stream" />
             </div>
-          </>
-        )}
-      </aside>
+          </aside>
+        </>
+      )}
 
       {activeDrawer !== "none" && (
         <div className="tv-drawer" role="dialog" aria-label={activeDrawer === "host" ? "Host controls" : "Script"}>

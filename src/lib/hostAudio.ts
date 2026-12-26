@@ -191,7 +191,7 @@ function bellStrike(
   }
 }
 
-export function playClocktowerChime(kind: "night" | "dawn" | "subtle" | "slayer") {
+export function playClocktowerChime(kind: "night" | "dawn" | "subtle" | "slayer" | "winGood" | "winEvil") {
   const ctx = audioContext();
   if (!ctx) return;
   void ctx.resume();
@@ -215,6 +215,23 @@ export function playClocktowerChime(kind: "night" | "dawn" | "subtle" | "slayer"
       bellStrike(ctx, 392, t, 0.9, 0.06);
       bellStrike(ctx, 493.88, t + 0.22, 1.05, 0.055);
       bellStrike(ctx, 587.33, t + 0.46, 1.35, 0.055);
+      return;
+    case "winGood":
+      // Rising cathedral major fanfare resolving into a warm D-major chord
+      bellStrike(ctx, 293.66, t, 0.9, 0.065); // D4
+      bellStrike(ctx, 369.99, t + 0.14, 0.95, 0.065); // F#4
+      bellStrike(ctx, 440, t + 0.28, 1.1, 0.07); // A4
+      bellStrike(ctx, 587.33, t + 0.44, 2.2, 0.085); // D5
+      bellStrike(ctx, 739.99, t + 0.46, 2.1, 0.055); // F#5
+      bellStrike(ctx, 440, t + 0.46, 2.0, 0.05); // A4 sustain
+      return;
+    case "winEvil":
+      // Descending gothic death knell with ominous low resonance
+      bellStrike(ctx, 293.66, t, 1.0, 0.075); // D4
+      bellStrike(ctx, 277.18, t + 0.24, 1.1, 0.075); // C#4
+      bellStrike(ctx, 207.65, t + 0.5, 1.6, 0.085); // G#3 (tritone)
+      bellStrike(ctx, 146.83, t + 0.78, 2.5, 0.11); // D3 toll
+      bellStrike(ctx, 110, t + 0.82, 2.4, 0.07); // A2 sub-bell
       return;
     default: {
       const exhaustive: never = kind;
