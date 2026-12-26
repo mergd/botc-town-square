@@ -7,6 +7,7 @@ import HomePage from "./pages/HomePage";
 import HostIndexPage from "./pages/HostIndexPage";
 import HostRoomPage from "./pages/HostRoomPage";
 import JoinPage from "./pages/JoinPage";
+import PreviewPage from "./pages/PreviewPage";
 import PlayPage from "./pages/PlayPage";
 import "./app/globals.css";
 
@@ -20,6 +21,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/host/:code" element={<HostRoomPage />} />
           <Route path="/join/:code" element={<JoinPage />} />
           <Route path="/play/:code" element={<PlayPage />} />
+          {import.meta.env.DEV && <Route path="/preview" element={<PreviewPage />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <UpdateToast />

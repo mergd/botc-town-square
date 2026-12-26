@@ -1243,3 +1243,30 @@ body {
 .team-tag.is-demon .team-tag-kind { background: #ef4444; color: #fff; }
 .team-tag.is-minion { border-color: #f97316; }
 .team-tag.is-minion .team-tag-kind { background: #f97316; color: #1c0a00; }
+
+/* Compact town table */
+.seat-ring.is-compact { --seat-width: 58px; --seat-height: 60px; width: min(100%, 320px); height: min(80vw, 290px); }
+.seat-ring.is-compact .seat-table { width: 70%; aspect-ratio: auto; height: 66%; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--color-kumo-brand) 30%, var(--color-kumo-line)); background: radial-gradient(ellipse at center, color-mix(in srgb, var(--color-kumo-brand) 14%, var(--color-kumo-elevated)), color-mix(in srgb, var(--color-kumo-elevated) 60%, transparent) 75%); box-shadow: inset 0 0 24px rgb(0 0 0 / 0.25); display: grid; place-items: center; }
+.seat-table-center { display: flex; flex-direction: column; align-items: center; line-height: 1.1; text-align: center; color: var(--color-kumo-subtle); font-size: 0.6875rem; }
+.seat-table-center strong { font-size: 1.75rem; font-weight: 800; color: var(--color-kumo-default); }
+.seat-ring.is-compact .seat-avatar, .seat-ring.is-compact .role-token-md { width: 38px; height: 38px; margin: 0 auto 2px; font-size: 0.7rem; }
+.seat-avatar-wrap { position: relative; width: max-content; margin: 0 auto; }
+.seat-node.is-dead .seat-name { opacity: 0.55; text-decoration: line-through; }
+.seat-node.is-away { opacity: 0.6; }
+.seat-vote { position: absolute; top: -4px; right: -6px; width: 17px; height: 17px; border-radius: 999px; display: grid; place-items: center; font-size: 0.625rem; font-weight: 800; border: 2px solid var(--color-kumo-canvas); }
+.seat-vote.is-yes { background: #22c55e; color: #052e16; }
+.seat-vote.is-no { background: #64748b; color: #fff; }
+.seat-ghost { position: absolute; bottom: 2px; right: -3px; width: 9px; height: 9px; border-radius: 999px; background: #e2e8f0; border: 2px solid var(--color-kumo-canvas); }
+.seat-block-flag { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); padding: 0 6px; border-radius: 999px; background: var(--color-kumo-danger); color: #fff; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; }
+@media (min-width: 640px) {
+  .seat-ring.is-compact { --seat-width: 84px; --seat-height: 84px; width: min(100%, 64vmin, 560px); height: min(58vmin, 500px); }
+  .seat-ring.is-compact .seat-avatar, .seat-ring.is-compact .role-token-md { width: 50px; height: 50px; font-size: 0.875rem; }
+  .seat-ring.is-compact .seat-name { font-size: 0.8125rem; }
+  .page-shell-host .seat-ring.is-compact { --seat-width: 104px; --seat-height: 96px; width: min(100%, 64dvh, 720px); height: min(56dvh, 600px); }
+}
+@media (min-width: 1440px) {
+  .page-shell-host .seat-ring.is-compact { --seat-width: 124px; --seat-height: 108px; width: min(100%, 70dvh, 840px); height: min(62dvh, 680px); }
+  .page-shell-host .seat-ring.is-compact .seat-avatar, .page-shell-host .seat-ring.is-compact .role-token-md { width: 64px; height: 64px; font-size: 1.05rem; }
+  .page-shell-host .seat-ring.is-compact .seat-name { font-size: 1rem; }
+  .seat-table-center strong { font-size: 2.5rem; }
+}
