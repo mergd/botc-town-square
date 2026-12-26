@@ -8,11 +8,12 @@ export default function HomePage() {
   const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const host = async () => {
-    setBusy(true);
+    setCreating(true);
     setError(null);
     try {
       const room = await createRoom();
@@ -21,28 +22,30 @@ export default function HomePage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create a room");
     } finally {
-      setBusy(false);
+      setCreating(false);
     }
   };
 
   const join = async () => {
-    setBusy(true);
+    const trimmedName = name.trim().slice(0, 20);
+    if (code.length !== 4 || !trimmedName) return;
+    setJoining(true);
     setError(null);
     try {
       const roomCode = code.trim().toUpperCase();
       const existing = loadPlayer(roomCode);
-      const joined = await joinRoom(roomCode, name, existing?.token);
+      const joined = await joinRoom(roomCode, trimmedName, existing?.token);
       savePlayer({
         code: roomCode,
         token: joined.token,
         playerId: joined.playerId,
-        name: name.trim(),
+        name: trimmedName,
       });
       navigate(`/play/${roomCode}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not join");
     } finally {
-      setBusy(false);
+      setJoining(false);
     }
   };
 
@@ -63,7 +66,14 @@ export default function HomePage() {
             <p className="mb-4 text-kumo-subtle">
               Put this screen on a TV or Discord share. You get the room code, QR, and Town Square.
             </p>
-            <Button className="w-full sm:w-auto" variant="primary" size="lg" loading={busy} onClick={() => void host()}>
+            <Button
+              className="w-full sm:w-auto"
+              variant="primary"
+              size="lg"
+              loading={creating}
+              disabled={joining}
+              onClick={() => void host()}
+            >
               Create room
             </Button>
           </LayerCard.Primary>
@@ -71,7 +81,13 @@ export default function HomePage() {
         <LayerCard>
           <LayerCard.Secondary>Join a room</LayerCard.Secondary>
           <LayerCard.Primary>
-            <div className="flex flex-col gap-3">
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void join();
+              }}
+            >
               <Input
                 label="Room code"
                 value={code}
@@ -84,19 +100,20 @@ export default function HomePage() {
               <Input
                 label="Your name"
                 value={name}
+                maxLength={20}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ada"
               />
               <Button
+                type="submit"
                 className="w-full"
                 size="lg"
-                loading={busy}
-                disabled={code.length !== 4 || !name.trim()}
-                onClick={() => void join()}
+                loading={joining}
+                disabled={creating || code.length !== 4 || !name.trim()}
               >
                 Join
               </Button>
-            </div>
+            </form>
           </LayerCard.Primary>
         </LayerCard>
       </div>

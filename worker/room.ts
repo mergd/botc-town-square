@@ -65,9 +65,13 @@ export class TownSquareRoom extends DurableObject<Env> {
 
     try {
       const changed = tickRoom(this.room);
+      const willMutate = request.method !== "GET" || changed;
+      if (willMutate) {
+        this.room.rev = (this.room.rev ?? 0) + 1;
+      }
       const response = await this.handleApi(request);
-      if (request.method !== "GET" || changed) {
-        await this.persist();
+      if (willMutate) {
+        await this.persist(false);
         this.broadcast();
       }
       return response;
@@ -89,7 +93,7 @@ export class TownSquareRoom extends DurableObject<Env> {
       return;
     }
     const changed = tickRoom(this.room);
-    await this.persist();
+    await this.persist(changed);
     if (changed) this.broadcast();
   }
 
@@ -190,6 +194,7 @@ export class TownSquareRoom extends DurableObject<Env> {
         settings?: Partial<RoomSettings>;
         order?: string[];
         kickId?: string;
+        rename?: { playerId: string; name: string };
       };
       updateLobby(room, hostToken ?? "", body);
       return json({ lobby: lobbySnapshot(room) });
@@ -218,9 +223,9 @@ export class TownSquareRoom extends DurableObject<Env> {
     return json({ error: "Not found" }, 404);
   }
 
-  private async persist(): Promise<void> {
+  private async persist(bumpRev = true): Promise<void> {
     if (!this.room) return;
-    this.room.rev = (this.room.rev ?? 0) + 1;
+    if (bumpRev) this.room.rev = (this.room.rev ?? 0) + 1;
     await this.ctx.storage.put("room", this.room);
     const alarmAt = nextAlarmAt(this.room);
     if (alarmAt) await this.ctx.storage.setAlarm(Math.max(alarmAt, Date.now() + 250));

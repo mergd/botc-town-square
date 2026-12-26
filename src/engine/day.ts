@@ -17,8 +17,35 @@ export function openNominations(state: GameState): void {
   }
   state.phase = "nominations";
   state.discussionPaused = false;
+  state.nominationRemainingMs = null;
+  state.daySkipIds = [];
   state.nominationEndsAt = Date.now() + state.settings.nominationSeconds * 1000;
   addPublicLog(state, "Nominations are open.");
+}
+
+export function handleSkipPhase(state: GameState, playerId: string): void {
+  if (state.phase !== "discussion" && (state.phase !== "nominations" || state.currentNomination)) {
+    throw new Error("You cannot skip right now");
+  }
+  const player = requirePlayer(state, playerId);
+  if (!player.alive) throw new Error("Only living players can vote to skip");
+  const current = (state.daySkipIds ?? []).filter((id) =>
+    state.players.some((p) => p.id === id && p.alive),
+  );
+  if (current.includes(playerId)) {
+    state.daySkipIds = current.filter((id) => id !== playerId);
+    return;
+  }
+  current.push(playerId);
+  state.daySkipIds = current;
+  const threshold = voteThreshold(state);
+  if (current.length >= threshold) {
+    if (state.phase === "discussion") {
+      openNominations(state);
+    } else if (state.phase === "nominations") {
+      endDay(state);
+    }
+  }
 }
 
 export function pauseDiscussion(state: GameState): void {
@@ -76,7 +103,6 @@ export function handleNominate(state: GameState, nominatorId: string, nomineeId:
   if (!nominator.alive) throw new Error("Dead players cannot nominate");
   if (nominator.nominatedToday) throw new Error("You have already nominated today");
   if (nominee.beenNominatedToday) throw new Error("That player has already been nominated today");
-  if (nominator.id === nominee.id) throw new Error("You cannot nominate yourself");
 
   nominator.nominatedToday = true;
   nominee.beenNominatedToday = true;
@@ -90,7 +116,7 @@ export function handleNominate(state: GameState, nominatorId: string, nomineeId:
 }
 
 function tryVirgin(state: GameState, nominator: Player, nominee: Player): boolean {
-  if (nominee.role !== "virgin" || nominee.virginAbilityUsed) return false;
+  if (!nominee.alive || nominee.role !== "virgin" || nominee.virginAbilityUsed) return false;
   nominee.virginAbilityUsed = true;
   if (nominee.poisoned) return false;
   const nominatorIsTownsfolk =
@@ -103,6 +129,11 @@ function tryVirgin(state: GameState, nominator: Player, nominee: Player): boolea
 }
 
 function startVote(state: GameState, nominator: Player, nominee: Player): void {
+  state.nominationRemainingMs = state.nominationEndsAt
+    ? Math.max(0, state.nominationEndsAt - Date.now())
+    : state.nominationRemainingMs ?? null;
+  state.nominationEndsAt = null;
+  state.daySkipIds = [];
   state.phase = "voting";
   state.currentNomination = {
     nominatorId: nominator.id,
@@ -212,6 +243,13 @@ export function resolveVote(state: GameState): void {
   );
   state.currentNomination = null;
   state.phase = "nominations";
+  const remaining = Math.max(
+    15_000,
+    state.nominationRemainingMs ?? state.settings.nominationSeconds * 1000,
+  );
+  state.nominationEndsAt = Date.now() + remaining;
+  state.nominationRemainingMs = null;
+  state.daySkipIds = [];
   for (const player of state.players) {
     player.currentVote = null;
     player.hasVotedThisNomination = false;
@@ -223,6 +261,7 @@ export function endDay(state: GameState): void {
     throw new Error("The day cannot end right now");
   }
   if (state.phase === "voting") resolveVote(state);
+  state.daySkipIds = [];
   if (state.onBlockId) {
     const condemned = requirePlayer(state, state.onBlockId);
     executePlayer(state, condemned, "execution");
@@ -246,7 +285,6 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
   maybeScarletWoman(state);
   if (checkWinCondition(state, { saintExecuted: saint })) return;
   if (cause === "virgin") {
-    if (checkWinCondition(state, { mayorCheck: livingCount(state) === 3 })) return;
     beginNightAfterDay(state);
     return;
   }
@@ -275,6 +313,8 @@ function beginNightAfterDay(state: GameState): void {
   state.phase = "execution";
   state.discussionEndsAt = Date.now() + 7000;
   state.nominationEndsAt = null;
+  state.nominationRemainingMs = null;
+  state.daySkipIds = [];
 }
 
 export function advanceFromExecution(state: GameState): void {
@@ -287,8 +327,13 @@ export function canVote(state: GameState, player: Player): boolean {
   if (state.phase !== "voting" || !state.currentNomination) return false;
   if (player.hasVotedThisNomination) return false;
   if (!player.alive && !player.ghostVoteAvailable) return false;
+  return true;
+}
+
+export function canVoteYes(state: GameState, player: Player): boolean {
+  if (!canVote(state, player)) return false;
   if (player.alive && player.role === "butler" && !player.poisoned && player.masterId) {
-    const nomination = state.currentNomination;
+    const nomination = state.currentNomination!;
     if (nomination.votes[player.masterId] !== true) return false;
   }
   return true;

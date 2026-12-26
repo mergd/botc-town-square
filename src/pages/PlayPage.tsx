@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
-import { CheckCircle, Eye, EyeSlash } from "@phosphor-icons/react";
-import { Button, Collapsible, LayerCard, Select, Text } from "@fldr/ui";
+import { Link, useParams } from "react-router-dom";
+import { CheckCircle, Eye, EyeSlash, FastForward } from "@phosphor-icons/react";
+import { Badge, Button, Collapsible, LayerCard, Select, Text } from "@fldr/ui";
 import { ReadyButton } from "@/components/ReadyButton";
 import { ReadyStatus } from "@/components/ReadyStatus";
 import { RoleToken } from "@/components/RoleToken";
 import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { TownSquare } from "@/components/TownSquare";
 import { sendAction } from "@/lib/api";
-import { loadPlayer } from "@/lib/session";
+import { clearPlayer, loadPlayer } from "@/lib/session";
 import { useCompletedRound } from "@/lib/useCompletedRound";
 import { useCountdown } from "@/lib/useCountdown";
 import { formatMs, useRoom } from "@/lib/useRoom";
@@ -17,7 +17,7 @@ import type { PlayerView } from "@/engine/types";
 export default function PlayPage() {
   const { code: raw = "" } = useParams();
   const code = raw.toUpperCase();
-  const [token, setToken] = useState<string | null>(null);
+  const [session, setSession] = useState(() => loadPlayer(code));
   const [hidden, setHidden] = useState(false);
   const [picks, setPicks] = useState<string[]>([]);
   const [tab, setTab] = useState<"table" | "journal" | "script">("table");
@@ -25,10 +25,15 @@ export default function PlayPage() {
   const [pendingKey, setPendingKey] = useState<string | null>(null);
 
   useEffect(() => {
-    setToken(loadPlayer(code)?.token ?? null);
+    setSession(loadPlayer(code));
   }, [code]);
 
-  const { lobby, view, error: roomError, applyPayload } = useRoom(code, { playerToken: token ?? undefined });
+  const token = session?.token ?? null;
+  const { lobby, view, error: roomError, applyPayload } = useRoom(
+    code,
+    { playerToken: token ?? undefined },
+    Boolean(token),
+  );
   const playerView = view && "you" in view ? (view as PlayerView) : null;
   const remainingMs = useCountdown(playerView?.timer);
 
@@ -56,6 +61,20 @@ export default function PlayPage() {
       tapped && seat.id === playerView.you.playerId ? { ...seat, ready: true } : seat,
     ) ?? [];
 
+  // Clear stale picks whenever the night prompt changes
+  useEffect(() => {
+    setPicks([]);
+  }, [promptKey]);
+
+  // Reset per-game local UI state when returning to lobby or starting a fresh game
+  useEffect(() => {
+    setPicks([]);
+    setError(null);
+    setPendingKey(null);
+    setHidden(false);
+    setTab("table");
+  }, [playerView?.startedAt, lobby?.phase === "lobby"]);
+
   const confirmNight = async (action: Parameters<typeof sendAction>[2]) => {
     setPendingKey(promptKey);
     await act(action);
@@ -67,22 +86,76 @@ export default function PlayPage() {
     [playerView, prompt],
   );
 
+  const myLobbySeat = useMemo(
+    () => (session ? lobby?.seats.find((s) => s.id === session.playerId) ?? null : null),
+    [lobby, session],
+  );
+
+  const displayName = playerView?.you.name ?? myLobbySeat?.name ?? session?.name ?? "Player";
+  const kickedOrInvalid =
+    Boolean(roomError) &&
+    (roomError === "Unknown player" || roomError === "Not authorized" || roomError === "Room not found");
+
   if (!token) {
     return (
       <main className="page-shell grid min-h-dvh place-items-center text-center">
-        Join this room first from the home screen or the invite link.
+        <div className="flex flex-col items-center gap-3">
+          <p>Join this room first from the home screen or the invite link.</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link to={`/join/${code}`}>
+              <Button variant="primary">Join {code}</Button>
+            </Link>
+            <Link to="/">
+              <Button variant="secondary">Home</Button>
+            </Link>
+          </div>
+        </div>
       </main>
     );
   }
+
+  if (kickedOrInvalid) {
+    return (
+      <main className="page-shell grid min-h-dvh place-items-center text-center">
+        <div className="flex flex-col items-center gap-3">
+          <p className="text-kumo-danger">
+            {roomError === "Room not found"
+              ? "This room no longer exists."
+              : "You are no longer seated in this room."}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {roomError !== "Room not found" && (
+              <Link
+                to={`/join/${code}`}
+                onClick={() => clearPlayer(code)}
+              >
+                <Button variant="primary">Rejoin {code}</Button>
+              </Link>
+            )}
+            <Link to="/">
+              <Button variant="secondary">Home</Button>
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const cardRole =
+    playerView?.phase === "gameover" && playerView.you.actualRole
+      ? playerView.you.actualRole
+      : playerView?.you.believedRole;
+  const cardRoleName =
+    playerView?.phase === "gameover" && playerView.you.actualRoleName
+      ? playerView.you.actualRoleName
+      : playerView?.you.believedRoleName;
 
   return (
     <main className="page-shell page-shell-narrow flex min-h-dvh flex-col">
       <header className="flex items-center justify-between gap-3 py-1">
         <div className="min-w-0">
           <Text variant="secondary">{code}</Text>
-          <div className="truncate font-semibold">
-            {playerView?.you.name ?? lobby?.seats.find((s) => s.connected)?.name ?? "Player"}
-          </div>
+          <div className="truncate font-semibold">{displayName}</div>
         </div>
         {playerView && playerView.timer.kind !== "none" && (
           <div className="phone-timer">
@@ -101,7 +174,10 @@ export default function PlayPage() {
               <div className="mt-3 flex flex-col gap-1">
                 {lobby?.seats.map((seat) => (
                   <div key={seat.id} className="lobby-row">
-                    <span>{seat.name}</span>
+                    <span>
+                      {seat.name}
+                      {seat.id === session?.playerId ? " (you)" : ""}
+                    </span>
                     {!seat.connected && <span className="text-xs text-kumo-subtle">Away</span>}
                   </div>
                 ))}
@@ -112,25 +188,35 @@ export default function PlayPage() {
         </div>
       )}
 
-      {playerView && playerView.phase !== "lobby" && (
+      {playerView && playerView.phase !== "lobby" && cardRole && (
         <>
-          <button className="role-card" aria-pressed={!hidden} onClick={() => setHidden((v) => !v)}>
+          <button
+            type="button"
+            className="role-card"
+            aria-pressed={!hidden}
+            onClick={() => setHidden((v) => !v)}
+          >
             <div className="role-card-head">
-              <RoleToken
-                role={
-                  playerView.phase === "gameover" && playerView.you.actualRole
-                    ? playerView.you.actualRole
-                    : playerView.you.believedRole
-                }
-                size="lg"
-              />
+              <RoleToken role={cardRole} size="lg" />
               <div className="min-w-0">
                 <div className="role-card-eyebrow">Your role</div>
-                <div className="role-card-name">{hidden ? "Hidden" : playerView.you.believedRoleName}</div>
+                <div className="role-card-name">{hidden ? "Hidden" : cardRoleName}</div>
                 <div className="role-card-hint">
                   {hidden ? <Eye size={14} aria-hidden /> : <EyeSlash size={14} aria-hidden />}
                   {hidden ? "Tap to reveal" : "Tap to hide"}
                 </div>
+                {(!playerView.you.alive || playerView.you.masterName) && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {!playerView.you.alive && (
+                      <Badge variant="neutral">
+                        {playerView.you.ghostVoteAvailable ? "Dead · Ghost vote ready" : "Dead · Ghost vote used"}
+                      </Badge>
+                    )}
+                    {!hidden && playerView.you.masterName && (
+                      <Badge variant="info">Master: {playerView.you.masterName}</Badge>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
             {!hidden && (
@@ -144,8 +230,10 @@ export default function PlayPage() {
                 {playerView.you.bluffs.length > 0 && (
                   <p className="mt-1 text-sm">Bluffs: {playerView.you.bluffs.join(", ")}</p>
                 )}
-                {playerView.phase === "gameover" && playerView.you.actualRoleName && (
-                  <p className="mt-2">You were the {playerView.you.actualRoleName}.</p>
+                {playerView.phase === "gameover" && playerView.you.isDrunk && (
+                  <p className="mt-2 text-sm">
+                    You were the Drunk (thought you were {playerView.you.believedRoleName}).
+                  </p>
                 )}
               </div>
             )}
@@ -155,6 +243,7 @@ export default function PlayPage() {
             {(["table", "journal", "script"] as const).map((key) => (
               <button
                 key={key}
+                type="button"
                 role="tab"
                 aria-selected={tab === key}
                 className={tab === key ? "tab is-active" : "tab"}
@@ -167,18 +256,29 @@ export default function PlayPage() {
 
           {tab === "table" && (
             <div className="py-3">
-              {playerView.phase === "night" && <ReadyStatus seats={seats} round={playerView.nightRound} showNames={false} />}
+              {playerView.phase === "night" && (
+                <ReadyStatus seats={seats} round={playerView.nightRound} showNames={false} />
+              )}
               <TownSquare seats={seats} highlightId={playerView.currentNomination?.nomineeId} />
-              {(playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage) && (
+              {playerView.onBlock && !playerView.currentNomination && playerView.phase !== "gameover" && (
                 <p className="phase-note">
-                  {playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage}
+                  On the block: {playerView.onBlock.name} ({playerView.onBlock.votes} votes)
                 </p>
               )}
+              {(playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage) &&
+                playerView.phase !== "night" && (
+                  <p className="phase-note">
+                    {playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage}
+                  </p>
+                )}
               {playerView.phase === "gameover" && (
                 <div className="mt-3 flex flex-col gap-2">
                   {playerView.seats.map((seat) => (
                     <div key={seat.id} className="flex items-center justify-between gap-2 rounded-xl bg-kumo-tint px-3 py-2 text-sm">
-                      <span className="truncate">{seat.name}</span>
+                      <span className="truncate">
+                        {seat.name}
+                        {!seat.alive ? " †" : ""}
+                      </span>
                       <span className="flex shrink-0 items-center gap-2">
                         {seat.revealedRole && <RoleToken role={seat.revealedRole} size="sm" />}
                         {seat.revealedRoleName}
@@ -249,28 +349,64 @@ export default function PlayPage() {
             {playerView.you.canNominate && (
               <TargetSelect
                 label="Nominate"
-                seats={playerView.seats.filter((s) => !s.beenNominatedToday && s.id !== playerView.you.playerId)}
+                seats={playerView.seats.filter((s) => !s.beenNominatedToday)}
                 onPick={(targetId) => void act({ type: "nominate", targetId })}
               />
             )}
 
-            {playerView.phase === "voting" && (
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  disabled={!playerView.you.canVote}
-                  onClick={() => void act({ type: "vote", yes: true })}
-                >
-                  Vote yes
-                </Button>
-                <Button
-                  size="lg"
-                  disabled={!playerView.you.canVote}
-                  onClick={() => void act({ type: "vote", yes: false })}
-                >
-                  Vote no
-                </Button>
+            {playerView.you.canSkipPhase && (
+              <Button
+                variant={playerView.you.hasSkippedPhase ? "secondary" : "outline"}
+                size="lg"
+                onClick={() => void act({ type: "skipPhase" })}
+              >
+                <FastForward size={18} aria-hidden />
+                {playerView.you.hasSkippedPhase
+                  ? `Waiting to skip (${playerView.skipCount}/${playerView.skipThreshold}) · Tap to undo`
+                  : playerView.phase === "discussion"
+                    ? `Skip discussion (${playerView.skipCount}/${playerView.skipThreshold})`
+                    : `Skip to night (${playerView.skipCount}/${playerView.skipThreshold})`}
+              </Button>
+            )}
+
+            {playerView.phase === "voting" && playerView.currentNomination && (
+              <div className="flex flex-col gap-2">
+                <div className="text-center text-sm">
+                  <strong>{playerView.currentNomination.nominatorName}</strong> nominates{" "}
+                  <strong>{playerView.currentNomination.nomineeName}</strong> ·{" "}
+                  {playerView.currentNomination.yesCount} yes (need {playerView.voteThreshold})
+                </div>
+                {playerView.you.hasVoted ? (
+                  <div className="ready-done" role="status">
+                    <CheckCircle size={20} weight="fill" aria-hidden />
+                    You voted {playerView.you.myVote ? "Yes" : "No"}
+                  </div>
+                ) : (
+                  <>
+                    {playerView.you.canVote && !playerView.you.canVoteYes && playerView.you.masterName && (
+                      <p className="text-center text-xs text-kumo-subtle">
+                        Butler: wait for {playerView.you.masterName} to vote Yes before you can vote Yes.
+                      </p>
+                    )}
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        disabled={!playerView.you.canVoteYes}
+                        onClick={() => void act({ type: "vote", yes: true })}
+                      >
+                        Vote yes
+                      </Button>
+                      <Button
+                        size="lg"
+                        disabled={!playerView.you.canVote}
+                        onClick={() => void act({ type: "vote", yes: false })}
+                      >
+                        Vote no
+                      </Button>
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -310,35 +446,48 @@ function NightPanel({
   onPick: (id: string) => void;
   onConfirm: () => void;
 }) {
+  const showBody =
+    !prompt.infoLines ||
+    prompt.infoLines.length === 0 ||
+    prompt.body.trim() !== prompt.infoLines.join(" ").trim();
+
   return (
     <LayerCard>
       <LayerCard.Secondary>{prompt.title}</LayerCard.Secondary>
       <LayerCard.Primary>
         <div className="mb-3 flex items-start gap-3">
           <RoleToken role={believedRole} size="sm" />
-          <p className="text-sm text-kumo-subtle">{prompt.body}</p>
+          <div className="min-w-0 flex-1">
+            {showBody && <p className="text-sm text-kumo-subtle">{prompt.body}</p>}
+            {prompt.infoLines?.map((line) => (
+              <p key={line} className="font-medium">
+                {line}
+              </p>
+            ))}
+          </div>
         </div>
-        {prompt.infoLines?.map((line) => (
-          <p key={line} className="font-medium">
-            {line}
-          </p>
-        ))}
         {prompt.evilInfo && (
-          <div className="text-sm">
+          <div className="mb-2 text-sm">
             {prompt.evilInfo.demonName && <p>Demon: {prompt.evilInfo.demonName}</p>}
             {prompt.evilInfo.minionNames && <p>Minions: {prompt.evilInfo.minionNames.join(", ") || "none"}</p>}
             {prompt.evilInfo.bluffs && <p>Bluffs: {prompt.evilInfo.bluffs.join(", ")}</p>}
           </div>
         )}
         {prompt.grimoire && (
-          <Collapsible.Root className="mb-2">
+          <Collapsible.Root className="mb-2" defaultOpen>
             <Collapsible.DefaultTrigger>Grimoire</Collapsible.DefaultTrigger>
             <Collapsible.DefaultPanel>
               <div className="max-h-40 overflow-auto text-sm">
                 {prompt.grimoire.map((seat) => (
                   <div key={seat.playerId} className="flex items-center gap-2 py-1">
                     <RoleToken role={seat.role} size="sm" />
-                    {seat.name}: {seat.roleName}
+                    <span className="truncate">
+                      {seat.name}
+                      {!seat.alive ? " †" : ""}: {seat.roleName}
+                      {seat.isDrunk ? ` (saw ${seat.believedRoleName})` : ""}
+                      {seat.poisoned ? " · Poisoned" : ""}
+                      {seat.isRedHerring ? " · Red Herring" : ""}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -394,12 +543,21 @@ function TargetSelect({
   label,
   seats,
   onPick,
+  onCancel,
 }: {
   label: string;
   seats: PlayerView["seats"];
   onPick: (id: string) => void;
+  onCancel?: () => void;
 }) {
   const [value, setValue] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (value && !seats.some((s) => s.id === value)) {
+      setValue(null);
+    }
+  }, [seats, value]);
+
   return (
     <div className="flex flex-col gap-2">
       <Select
@@ -419,9 +577,21 @@ function TargetSelect({
           </Select.Option>
         ))}
       </Select>
-      <Button variant="primary" disabled={!value} onClick={() => value && onPick(value)}>
-        Confirm {label.toLowerCase()}
-      </Button>
+      <div className="flex gap-2">
+        <Button
+          className="flex-1"
+          variant="primary"
+          disabled={!value}
+          onClick={() => value && onPick(value)}
+        >
+          Confirm {label.toLowerCase()}
+        </Button>
+        {onCancel && (
+          <Button variant="secondary" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -441,5 +611,15 @@ function SlayerPanel({
       </Button>
     );
   }
-  return <TargetSelect label="Slayer shot" seats={seats} onPick={onShoot} />;
+  return (
+    <TargetSelect
+      label="Slayer shot"
+      seats={seats}
+      onPick={(id) => {
+        setOpen(false);
+        onShoot(id);
+      }}
+      onCancel={() => setOpen(false)}
+    />
+  );
 }

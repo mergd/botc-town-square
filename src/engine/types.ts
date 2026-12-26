@@ -98,6 +98,7 @@ export interface RoomSettings {
   voteSeconds: number;
   nominationSeconds: number;
   teensyville: boolean;
+  skipOutsiders?: boolean;
 }
 
 export interface JournalEntry {
@@ -198,6 +199,8 @@ export interface GameState {
   discussionPaused: boolean;
   discussionRemainingMs: number | null;
   nominationEndsAt: number | null;
+  nominationRemainingMs?: number | null;
+  daySkipIds?: string[];
   currentNomination: NominationState | null;
   nominationsToday: DayVoteRecord[];
   onBlockId: string | null;
@@ -220,6 +223,7 @@ export type ClientAction =
   | { type: "slayerShot"; targetId: string }
   | { type: "nominate"; targetId: string }
   | { type: "vote"; yes: boolean }
+  | { type: "skipPhase" }
   | { type: "pauseDiscussion" }
   | { type: "resumeDiscussion" }
   | { type: "addDiscussionMinute" }
@@ -227,7 +231,9 @@ export type ClientAction =
   | { type: "endDay" }
   | { type: "skipNightWait" }
   | { type: "advancePhase" }
-  | { type: "playAgain" };
+  | { type: "playAgain" }
+  | { type: "restartGame" }
+  | { type: "renamePlayer"; playerId: string; name: string };
 
 export interface PublicSeat {
   id: string;
@@ -248,12 +254,15 @@ export interface PublicSeat {
 
 export interface PublicView {
   phase: Phase;
+  startedAt: number | null;
   nightNumber: number;
   nightRound: number | null;
   dayNumber: number;
   seats: PublicSeat[];
   livingCount: number;
   voteThreshold: number;
+  skipCount: number;
+  skipThreshold: number;
   winner: Winner | null;
   winReason: string | null;
   dawnDeaths: { id: string; name: string }[];
@@ -310,6 +319,11 @@ export interface PlayerPrivateView {
   slayerAvailable: boolean;
   canNominate: boolean;
   canVote: boolean;
+  canVoteYes: boolean;
+  hasVoted: boolean;
+  myVote: boolean | null;
+  canSkipPhase: boolean;
+  hasSkippedPhase: boolean;
   canUseSlayer: boolean;
   nightPrompt: NightPrompt | null;
   journal: JournalEntry[];

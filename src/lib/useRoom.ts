@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchRoom, type LobbySnapshot, type RoomPayload } from "./api";
 import type { HostView, PlayerView } from "@/engine/types";
 
-export function useRoom(code: string, auth: { hostToken?: string; playerToken?: string }) {
+export function useRoom(
+  code: string,
+  auth: { hostToken?: string; playerToken?: string },
+  enabled = true,
+) {
   const [lobby, setLobby] = useState<LobbySnapshot | null>(null);
   const [view, setView] = useState<HostView | PlayerView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +23,7 @@ export function useRoom(code: string, auth: { hostToken?: string; playerToken?: 
   }, []);
 
   useEffect(() => {
-    if (!code) return;
+    if (!code || !enabled) return;
     let closed = false;
     lastRev.current = 0;
     let socket: WebSocket | null = null;
@@ -81,6 +85,9 @@ export function useRoom(code: string, auth: { hostToken?: string; playerToken?: 
         if (message.type === "state") {
           if (message.lobby) applyPayload({ lobby: message.lobby, view: message.view });
           setError(null);
+        } else if (message.type === "error") {
+          if (message.lobby) setLobby(message.lobby);
+          setError(message.error ?? "Unable to load room");
         }
       };
       ws.onerror = () => {
@@ -108,7 +115,7 @@ export function useRoom(code: string, auth: { hostToken?: string; playerToken?: 
       if (ping !== null) window.clearInterval(ping);
       socket?.close();
     };
-  }, [code, auth.hostToken, auth.playerToken, applyPayload]);
+  }, [code, auth.hostToken, auth.playerToken, enabled, applyPayload]);
 
   return { lobby, view, error, applyPayload, setLobby };
 }

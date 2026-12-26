@@ -17,7 +17,7 @@ import {
   registersAsType,
   shownCharacter,
 } from "./registration";
-import { ROLES, roleName } from "./roles";
+import { ROLES, roleName, TOWNSFOLK_IDS } from "./roles";
 import { emptyNightActions } from "./setup";
 import type { GameState, NightPrompt, NightStepId, Player, RoleId } from "./types";
 import { checkWinCondition } from "./win";
@@ -143,6 +143,10 @@ export function openCurrentNightStep(state: GameState): void {
     state.pendingScarletWoman = false;
   }
   if (step === "undertaker" && !state.nightActions.executedTodayId) {
+    advanceNightStep(state);
+    return;
+  }
+  if (!actorForStep(state, step)) {
     advanceNightStep(state);
     return;
   }
@@ -360,34 +364,34 @@ function demonInfoPrompt(state: GameState): NightPrompt {
 
 function washerwomanInfo(state: GameState, player: Player): string[] {
   const truthful = !isImpaired(player);
-  const townsfolk = state.players.filter((p) =>
-    truthful
-      ? registersAsType(state, p, "townsfolk", "washerwoman") || p.role === p.believedRole && ROLES[p.role].type === "townsfolk"
-      : true,
-  );
+  const othersAll = state.players.filter((p) => p.id !== player.id);
   const pool = truthful
-    ? state.players.filter((p) => ROLES[p.role].type === "townsfolk" || (p.role === "spy" && registersAsType(state, p, "townsfolk", "washerwoman")))
-    : state.players;
-  const subject = pool.length > 0 ? pickOne(state, pool) : pickOne(state, state.players);
+    ? othersAll.filter(
+        (p) =>
+          ROLES[p.role].type === "townsfolk" ||
+          (p.role === "spy" && registersAsType(state, p, "townsfolk", "washerwoman")),
+      )
+    : othersAll;
+  const subject = pool.length > 0 ? pickOne(state, pool) : pickOne(state, othersAll);
   const shown: RoleId = truthful
     ? ROLES[subject.role].type === "townsfolk"
       ? subject.role
-      : "washerwoman"
-    : pickOne(state, ["washerwoman", "librarian", "investigator", "chef", "empath", "fortuneteller", "undertaker", "monk", "ravenkeeper", "virgin", "slayer", "soldier", "mayor"]);
-  const others = state.players.filter((p) => p.id !== subject.id);
+      : pickOne(state, TOWNSFOLK_IDS.filter((id) => id !== "washerwoman"))
+    : pickOne(state, TOWNSFOLK_IDS);
+  const others = othersAll.filter((p) => p.id !== subject.id);
   const decoy = pickOne(state, others);
   const pair = shuffle(state, [subject, decoy]);
   const lines = [
     `One of ${pair[0]!.name} or ${pair[1]!.name} is the ${roleName(shown)}.`,
   ];
   addJournal(state, player.id, lines[0]!);
-  void townsfolk;
   return lines;
 }
 
 function librarianInfo(state: GameState, player: Player): string[] {
   const truthful = !isImpaired(player);
-  const outsiders = state.players.filter((p) => {
+  const othersAll = state.players.filter((p) => p.id !== player.id);
+  const outsiders = othersAll.filter((p) => {
     if (p.role === "drunk") return true;
     if (p.role === "spy") return registersAsType(state, p, "outsider", "librarian");
     return ROLES[p.role].type === "outsider" || (p.role === "recluse" && registersAsType(state, p, "outsider", "librarian"));
@@ -402,7 +406,7 @@ function librarianInfo(state: GameState, player: Player): string[] {
     addJournal(state, player.id, lines[0]!);
     return lines;
   }
-  const subject = outsiders.length > 0 && truthful ? pickOne(state, outsiders) : pickOne(state, state.players);
+  const subject = outsiders.length > 0 && truthful ? pickOne(state, outsiders) : pickOne(state, othersAll);
   const shown: RoleId =
     truthful && (subject.role === "drunk" || ROLES[subject.role].type === "outsider")
       ? subject.role === "drunk"
@@ -411,7 +415,7 @@ function librarianInfo(state: GameState, player: Player): string[] {
       : pickOne(state, ["butler", "drunk", "recluse", "saint"]);
   const decoy = pickOne(
     state,
-    state.players.filter((p) => p.id !== subject.id),
+    othersAll.filter((p) => p.id !== subject.id),
   );
   const pair = shuffle(state, [subject, decoy]);
   const lines = [`One of ${pair[0]!.name} or ${pair[1]!.name} is the ${roleName(shown)}.`];
@@ -421,7 +425,8 @@ function librarianInfo(state: GameState, player: Player): string[] {
 
 function investigatorInfo(state: GameState, player: Player): string[] {
   const truthful = !isImpaired(player);
-  const minions = state.players.filter((p) => {
+  const othersAll = state.players.filter((p) => p.id !== player.id);
+  const minions = othersAll.filter((p) => {
     if (ROLES[p.role].type === "minion") {
       if (p.role === "spy" && truthful) return !registersAsType(state, p, "townsfolk", "investigator") || chance(state, 0.4);
       return true;
@@ -429,16 +434,16 @@ function investigatorInfo(state: GameState, player: Player): string[] {
     if (p.role === "recluse" && truthful) return registersAsType(state, p, "minion", "investigator");
     return false;
   });
-  const subject = truthful && minions.length > 0 ? pickOne(state, minions) : pickOne(state, state.players);
+  const fallbackMinions = othersAll.filter((p) => ROLES[p.role].type === "minion");
+  const truthfulPool = minions.length > 0 ? minions : fallbackMinions;
+  const subject = truthful && truthfulPool.length > 0 ? pickOne(state, truthfulPool) : pickOne(state, othersAll);
   const shown: RoleId =
     truthful && ROLES[subject.role].type === "minion"
       ? subject.role
-      : truthful && subject.role === "recluse"
-        ? pickOne(state, ["poisoner", "spy", "scarletwoman", "baron"])
-        : pickOne(state, ["poisoner", "spy", "scarletwoman", "baron"]);
+      : pickOne(state, ["poisoner", "spy", "scarletwoman", "baron"]);
   const decoy = pickOne(
     state,
-    state.players.filter((p) => p.id !== subject.id),
+    othersAll.filter((p) => p.id !== subject.id),
   );
   const pair = shuffle(state, [subject, decoy]);
   const lines = [`One of ${pair[0]!.name} or ${pair[1]!.name} is the ${roleName(shown)}.`];
@@ -449,13 +454,10 @@ function investigatorInfo(state: GameState, player: Player): string[] {
 function chefInfo(state: GameState, player: Player): string[] {
   const truthful = !isImpaired(player);
   const seats = seatedPlayers(state);
+  const evilFlags = seats.map((seat) => (truthful ? registersAsEvil(state, seat, "chef") : chance(state, 0.5)));
   let pairs = 0;
   for (let i = 0; i < seats.length; i += 1) {
-    const a = seats[i]!;
-    const b = seats[(i + 1) % seats.length]!;
-    const aEvil = truthful ? registersAsEvil(state, a, "chef") : chance(state, 0.5);
-    const bEvil = truthful ? registersAsEvil(state, b, "chef") : chance(state, 0.5);
-    if (aEvil && bEvil) pairs += 1;
+    if (evilFlags[i] && evilFlags[(i + 1) % seats.length]) pairs += 1;
   }
   if (!truthful) {
     pairs = Math.max(0, Math.min(seats.length, pairs + (chance(state, 0.5) ? 1 : -1)));
@@ -548,8 +550,8 @@ export function handleNightChoose(state: GameState, playerId: string, targetIds:
   if (step === "fortuneTeller") {
     if (unique.length !== 2) throw new Error("Choose two players");
     state.nightActions.fortuneTellerPicks = unique;
-    state.nightPrompts[playerId] = promptFor(state, actor, step);
     addJournal(state, playerId, `You checked ${unique.map((id) => requirePlayer(state, id).name).join(" and ")}.`);
+    state.nightPrompts[playerId] = promptFor(state, actor, step);
     return;
   }
   if (unique.length !== 1) throw new Error("Choose one player");
@@ -601,11 +603,15 @@ function resolveImpAttack(state: GameState, imp: Player, target: Player): void {
     addJournal(state, imp.id, `You chose ${target.name}.`);
     return;
   }
+  if (target.protected) {
+    addJournal(state, imp.id, `You attacked ${target.name}, but they survived.`);
+    return;
+  }
   if (target.id === imp.id) {
     killPlayer(state, imp, "night");
     const heirs = livingMinions(state);
     if (heirs.length > 0) {
-      const heir = pickOne(state, heirs);
+      const heir = heirs.find((p) => p.role === "scarletwoman") ?? pickOne(state, heirs);
       heir.role = "imp";
       heir.believedRole = "imp";
       state.nightActions.starPassTargetId = heir.id;
@@ -614,10 +620,6 @@ function resolveImpAttack(state: GameState, imp: Player, target: Player): void {
     } else {
       addJournal(state, imp.id, "You killed yourself.");
     }
-    return;
-  }
-  if (target.protected) {
-    addJournal(state, imp.id, `You attacked ${target.name}, but they survived.`);
     return;
   }
   if (target.role === "soldier" && !isImpaired(target)) {
@@ -645,6 +647,9 @@ export function killPlayer(state: GameState, player: Player, cause: "night" | "e
   if (!player.alive) return;
   player.alive = false;
   player.ghostVoteAvailable = true;
+  if (player.role === "poisoner") {
+    for (const p of state.players) p.poisoned = false;
+  }
   if (cause === "night") {
     state.nightActions.deathsTonight.push(player.id);
   }
@@ -716,16 +721,20 @@ export function maybeAdvanceNight(state: GameState): void {
 export function skipNightWait(state: GameState): void {
   if (state.phase !== "night") return;
   const step = currentNightStep(state);
+  const round = state.nightRound;
   if (!step) {
     finishNight(state);
     return;
   }
   autoResolveCurrentStep(state);
+  if (state.phase !== "night" || currentNightStep(state) !== step || state.nightRound !== round) {
+    return;
+  }
   for (const player of state.players) {
     if (!state.nightReadyIds.includes(player.id)) state.nightReadyIds.push(player.id);
   }
   maybeAdvanceNight(state);
-  if (state.phase === "night" && currentNightStep(state) === step) {
+  if (state.phase === "night" && currentNightStep(state) === step && state.nightRound === round) {
     advanceNightStep(state);
   }
 }
@@ -797,6 +806,7 @@ export function beginDayFromDawn(state: GameState): void {
   state.onBlockVotes = 0;
   state.currentNomination = null;
   state.executionMessage = null;
+  state.daySkipIds = [];
   for (const player of state.players) {
     player.nominatedToday = false;
     player.beenNominatedToday = false;

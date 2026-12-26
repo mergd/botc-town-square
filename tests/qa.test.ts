@@ -1,0 +1,253 @@
+import { describe, expect, it } from "vitest";
+import {
+  act,
+  createRoomRecord,
+  joinRoom,
+  startRoom,
+  tickRoom,
+  updateLobby,
+  viewFor,
+} from "../src/server/store";
+import { applyAction, startGame, newGame } from "../src/engine/engine";
+import { currentNightStep } from "../src/engine/night";
+import { OUTSIDER_IDS } from "../src/engine/roles";
+import type { PlayerView } from "../src/engine/types";
+
+function seatedRoom(count = 7) {
+  const room = createRoomRecord("TEST");
+  const tokens: { id: string; token: string; name: string }[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const joined = joinRoom(room, `P${i + 1}`);
+    tokens.push({ id: joined.playerId, token: joined.token, name: `P${i + 1}` });
+  }
+  return { room, tokens };
+}
+
+function advanceThroughNight(room: ReturnType<typeof createRoomRecord>) {
+  for (let i = 0; i < 30 && room.game.phase === "night"; i += 1) {
+    act(room, { hostToken: room.hostToken }, { type: "skipNightWait" });
+  }
+}
+
+describe("host restart, rename, and drag reorder", () => {
+  it("allows host to redeal mid-game or return to lobby while preserving seats", () => {
+    const { room } = seatedRoom(6);
+    startRoom(room, room.hostToken);
+    expect(room.game.phase).toBe("night");
+
+    // Direct redeal mid-game
+    const prevSeed = room.game.rngSeed;
+    act(room, { hostToken: room.hostToken }, { type: "restartGame" });
+    expect(room.game.phase).toBe("night");
+    expect(room.game.nightNumber).toBe(1);
+    expect(room.game.players).toHaveLength(6);
+    expect(room.game.rngSeed).not.toBe(prevSeed);
+
+    // Return to lobby mid-game
+    act(room, { hostToken: room.hostToken }, { type: "playAgain" });
+    expect(room.game.phase).toBe("lobby");
+    expect(room.seats).toHaveLength(6);
+    expect(room.game.players).toHaveLength(6);
+  });
+
+  it("allows host to rename players in lobby and mid-game with duplicate checks", () => {
+    const { room, tokens } = seatedRoom(5);
+    updateLobby(room, room.hostToken, {
+      rename: { playerId: tokens[0]!.id, name: "Alice" },
+    });
+    expect(room.seats[0]!.name).toBe("Alice");
+    expect(room.game.players[0]!.name).toBe("Alice");
+
+    expect(() =>
+      updateLobby(room, room.hostToken, {
+        rename: { playerId: tokens[1]!.id, name: "alice" },
+      }),
+    ).toThrow("already taken");
+
+    startRoom(room, room.hostToken);
+    act(
+      room,
+      { hostToken: room.hostToken },
+      { type: "renamePlayer", playerId: tokens[1]!.id, name: "Bob" },
+    );
+    expect(room.seats[1]!.name).toBe("Bob");
+    expect(room.game.players.find((p) => p.id === tokens[1]!.id)!.name).toBe("Bob");
+  });
+
+  it("reorders seats in lobby", () => {
+    const { room, tokens } = seatedRoom(5);
+    const reversed = [...tokens].reverse().map((t) => t.id);
+    updateLobby(room, room.hostToken, { order: reversed });
+    expect(room.seats.map((s) => s.id)).toEqual(reversed);
+  });
+});
+
+describe("skipOutsiders option", () => {
+  it("excludes all Outsiders plus Baron and Librarian across player counts 5..15", () => {
+    for (let count = 5; count <= 15; count += 1) {
+      for (let trial = 0; trial < 5; trial += 1) {
+        const state = newGame(
+          {
+            discussionSeconds: 180,
+            voteSeconds: 45,
+            nominationSeconds: 180,
+            teensyville: false,
+            skipOutsiders: true,
+          },
+          1000 + count * 100 + trial,
+        );
+        const seats = Array.from({ length: count }, (_, i) => ({
+          id: `p${i}`,
+          name: `P${i}`,
+          isBot: false,
+        }));
+        const started = startGame(state, seats);
+        expect(started.players).toHaveLength(count);
+        for (const player of started.players) {
+          expect(OUTSIDER_IDS).not.toContain(player.role);
+          expect(player.role).not.toBe("baron");
+          expect(player.role).not.toBe("librarian");
+        }
+        expect(started.demonBluffs).toHaveLength(3);
+      }
+    }
+  });
+});
+
+describe("player skip phase", () => {
+  it("advances discussion to nominations and nominations to execution once majority skips", () => {
+    const { room, tokens } = seatedRoom(5);
+    startRoom(room, room.hostToken);
+    advanceThroughNight(room);
+    act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
+    expect(room.game.phase).toBe("discussion");
+
+    // 5 living -> threshold is 3
+    act(room, { playerToken: tokens[0]!.token }, { type: "skipPhase" });
+    act(room, { playerToken: tokens[1]!.token }, { type: "skipPhase" });
+    expect(room.game.phase).toBe("discussion");
+    // Toggle off and back on
+    act(room, { playerToken: tokens[1]!.token }, { type: "skipPhase" });
+    expect((viewFor(room, { playerToken: tokens[1]!.token }) as PlayerView).skipCount).toBe(1);
+    act(room, { playerToken: tokens[1]!.token }, { type: "skipPhase" });
+    act(room, { playerToken: tokens[2]!.token }, { type: "skipPhase" });
+    expect(room.game.phase).toBe("nominations");
+
+    // Now majority skips nominations -> ends day
+    act(room, { playerToken: tokens[0]!.token }, { type: "skipPhase" });
+    act(room, { playerToken: tokens[1]!.token }, { type: "skipPhase" });
+    expect(room.game.phase).toBe("nominations");
+    act(room, { playerToken: tokens[2]!.token }, { type: "skipPhase" });
+    expect(room.game.phase).toBe("execution");
+  });
+});
+
+describe("engine QA fixes", () => {
+  it("skipNightWait only skips one step even when everyone else is ready", () => {
+    const { room } = seatedRoom(12);
+    room.game.rngSeed = 42;
+    startRoom(room, room.hostToken);
+    let tested = false;
+    for (let guard = 0; guard < 15 && room.game.phase === "night"; guard += 1) {
+      const step = currentNightStep(room.game);
+      if (step && (step === "poisoner" || step === "butler" || step === "fortuneTeller")) {
+        const beforeIndex = room.game.nightIndex;
+        for (const p of room.game.players) {
+          if (room.game.nightPrompts[p.id]?.kind === "sleep") {
+            room.game.nightReadyIds.push(p.id);
+          }
+        }
+        act(room, { hostToken: room.hostToken }, { type: "skipNightWait" });
+        if (room.game.phase === "night") {
+          expect(room.game.nightIndex).toBe(beforeIndex + 1);
+        }
+        tested = true;
+        break;
+      }
+      act(room, { hostToken: room.hostToken }, { type: "skipNightWait" });
+    }
+    expect(tested).toBe(true);
+  });
+
+  it("pauses nomination timer during voting so day does not instantly end after vote", () => {
+    const { room, tokens } = seatedRoom(5);
+    startRoom(room, room.hostToken);
+    advanceThroughNight(room);
+    act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
+    act(room, { hostToken: room.hostToken }, { type: "openNominations" });
+    // Pretend only 5 seconds left on nomination timer
+    room.game.nominationEndsAt = Date.now() + 5000;
+    // Nominate a non-virgin
+    const nominee = room.game.players.find((p) => p.role !== "virgin")!;
+    act(room, { playerToken: tokens[0]!.token }, { type: "nominate", targetId: nominee.id });
+    expect(room.game.phase).toBe("voting");
+    // Resolve vote
+    act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
+    expect(room.game.phase).toBe("nominations");
+    // Tick immediately: should NOT end day
+    tickRoom(room);
+    expect(room.game.phase).toBe("nominations");
+    expect(room.game.nominationEndsAt).toBeGreaterThan(Date.now() + 10_000);
+  });
+
+  it("never shows Washerwoman, Librarian, or Investigator themselves", () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const state = newGame(
+        {
+          discussionSeconds: 180,
+          voteSeconds: 45,
+          nominationSeconds: 180,
+          teensyville: false,
+          skipOutsiders: false,
+        },
+        seed * 7919,
+      );
+      const seats = Array.from({ length: 8 }, (_, i) => ({
+        id: `p${i}`,
+        name: `Player_${i}`,
+        isBot: false,
+      }));
+      let g = startGame(state, seats);
+      for (let step = 0; step < 20 && g.phase === "night"; step += 1) {
+        for (const p of g.players) {
+          const prompt = g.nightPrompts[p.id];
+          if (
+            prompt?.kind === "info" &&
+            (prompt.title === "Washerwoman" || prompt.title === "Librarian" || prompt.title === "Investigator")
+          ) {
+            expect(prompt.body).not.toContain(p.name);
+          }
+        }
+        g = applyAction(g, { kind: "host" }, { type: "skipNightWait" });
+      }
+    }
+  });
+
+  it("allows Butler to vote No even before master votes Yes, while blocking Yes", () => {
+    const { room, tokens } = seatedRoom(5);
+    startRoom(room, room.hostToken);
+    advanceThroughNight(room);
+    act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
+    act(room, { hostToken: room.hostToken }, { type: "openNominations" });
+
+    // Force seat 0 to be Butler with seat 1 as master
+    const butler = room.game.players[0]!;
+    const master = room.game.players[1]!;
+    butler.role = "butler";
+    butler.believedRole = "butler";
+    butler.poisoned = false;
+    butler.masterId = master.id;
+    const target = room.game.players[2]!;
+    target.role = "chef";
+
+    act(room, { playerToken: tokens[3]!.token }, { type: "nominate", targetId: target.id });
+    const butlerView = viewFor(room, { playerToken: tokens[0]!.token }) as PlayerView;
+    expect(butlerView.you.canVote).toBe(true);
+    expect(butlerView.you.canVoteYes).toBe(false);
+
+    // Voting Yes before master should fail, voting No should succeed
+    expect(() => act(room, { playerToken: tokens[0]!.token }, { type: "vote", yes: true })).toThrow();
+    act(room, { playerToken: tokens[0]!.token }, { type: "vote", yes: false });
+    expect((viewFor(room, { playerToken: tokens[0]!.token }) as PlayerView).you.hasVoted).toBe(true);
+  });
+});

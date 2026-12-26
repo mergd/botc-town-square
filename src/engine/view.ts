@@ -1,5 +1,5 @@
-import { canNominate, canVote } from "./day";
-import { livingCount, voteThreshold } from "./helpers";
+import { canNominate, canVote, canVoteYes } from "./day";
+import { livingCount, seatedPlayers, voteThreshold } from "./helpers";
 import { ROLES, roleName } from "./roles";
 import type {
   GameState,
@@ -51,20 +51,28 @@ export function publicView(state: GameState): PublicView {
       }).length
     : 0;
 
+  const activeSkipIds = (state.daySkipIds ?? []).filter((id) =>
+    state.players.some((p) => p.id === id && p.alive),
+  );
+  const threshold = voteThreshold(state);
+
   return {
     phase: state.phase,
+    startedAt: state.startedAt,
     nightNumber: state.nightNumber,
     nightRound: state.phase === "night" ? (state.nightRound ?? 1) : null,
     dayNumber: state.dayNumber,
     seats: publicSeats(state),
     livingCount: livingCount(state),
-    voteThreshold: voteThreshold(state),
+    voteThreshold: threshold,
+    skipCount: activeSkipIds.length,
+    skipThreshold: threshold,
     winner: state.winner,
     winReason: state.winReason,
-    dawnDeaths: state.dawnDeaths.map((id) => {
-      const player = state.players.find((p) => p.id === id)!;
-      return { id, name: player.name };
-    }),
+    dawnDeaths: state.dawnDeaths
+      .map((id) => state.players.find((p) => p.id === id))
+      .filter((p): p is Player => Boolean(p))
+      .map((p) => ({ id: p.id, name: p.name })),
     dawnMessage: state.dawnMessage,
     executionMessage: state.executionMessage,
     currentNomination:
@@ -78,7 +86,7 @@ export function publicView(state: GameState): PublicView {
             noCount,
             pendingCount,
             endsAt: nomination.endsAt,
-            votes: state.players.map((p) => ({
+            votes: seatedPlayers(state).map((p) => ({
               playerId: p.id,
               name: p.name,
               yes: nomination.votes[p.id] ?? null,
@@ -208,6 +216,14 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
     slayerAvailable: player.alive && !player.slayerUsed,
     canNominate: canNominate(state, player),
     canVote: canVote(state, player),
+    canVoteYes: canVoteYes(state, player),
+    hasVoted: player.hasVotedThisNomination,
+    myVote: player.currentVote,
+    canSkipPhase:
+      player.alive &&
+      (state.phase === "discussion" ||
+        (state.phase === "nominations" && !state.currentNomination)),
+    hasSkippedPhase: Boolean(state.daySkipIds?.includes(player.id)),
     canUseSlayer:
       player.alive &&
       !player.slayerUsed &&

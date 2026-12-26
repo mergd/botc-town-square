@@ -3,6 +3,7 @@ import {
   advanceFromExecution,
   endDay,
   handleNominate,
+  handleSkipPhase,
   handleSlayerShot,
   handleVote,
   openNominations,
@@ -30,21 +31,29 @@ export const DEFAULT_SETTINGS: RoomSettings = {
   voteSeconds: 45,
   nominationSeconds: 180,
   teensyville: false,
+  skipOutsiders: false,
 };
 
 export function newGame(settings: RoomSettings = DEFAULT_SETTINGS, seed = freshSeed()): GameState {
   return createLobbyState(settings, seed);
 }
 
-export function startGame(state: GameState, seats: LobbySeat[]): GameState {
+export function startGame(
+  state: GameState,
+  seats: LobbySeat[],
+  opts?: { allowActiveRestart?: boolean; seed?: number },
+): GameState {
   const next = cloneState(state);
-  if (next.phase !== "lobby" && next.phase !== "gameover") {
+  if (!opts?.allowActiveRestart && next.phase !== "lobby" && next.phase !== "gameover") {
     throw new Error("The game has already started");
   }
   if (seats.length < 5 || seats.length > 15) {
     throw new Error("Need 5 to 15 players");
   }
-  const fresh = createLobbyState(next.settings, next.rngSeed || freshSeed());
+  const fresh = createLobbyState(
+    next.settings,
+    opts?.seed ?? (opts?.allowActiveRestart ? freshSeed() : next.rngSeed || freshSeed()),
+  );
   applyDeal(fresh, seats);
   fresh.startedAt = Date.now();
   addPublicLog(fresh, "The game begins. Night falls on the town.");
@@ -85,6 +94,10 @@ export function applyAction(
       requirePlayerActor(actor);
       handleVote(next, actor.playerId, action.yes);
       break;
+    case "skipPhase":
+      requirePlayerActor(actor);
+      handleSkipPhase(next, actor.playerId);
+      break;
     case "pauseDiscussion":
       requireHost(actor);
       pauseDiscussion(next);
@@ -116,6 +129,25 @@ export function applyAction(
     case "playAgain":
       requireHost(actor);
       return resetToLobby(next);
+    case "restartGame":
+      requireHost(actor);
+      return startGame(
+        next,
+        next.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot })),
+        { allowActiveRestart: true, seed: freshSeed() },
+      );
+    case "renamePlayer": {
+      requireHost(actor);
+      const trimmed = action.name.trim().slice(0, 20);
+      if (!trimmed) throw new Error("Enter a name");
+      const target = requirePlayer(next, action.playerId);
+      const taken = next.players.some(
+        (p) => p.id !== target.id && p.name.toLowerCase() === trimmed.toLowerCase(),
+      );
+      if (taken) throw new Error("That name is already taken");
+      target.name = trimmed;
+      break;
+    }
     default: {
       const exhaustive: never = action;
       throw new Error(`Unknown action ${(exhaustive as ClientAction).type}`);
@@ -161,17 +193,10 @@ export function tick(state: GameState, now = Date.now()): boolean {
   return changed;
 }
 
-export function armDawnTimer(state: GameState): void {
-  if (state.phase === "dawn" || state.phase === "execution") {
-    state.discussionEndsAt = Date.now() + 7000;
-  }
-}
-
 function advancePhase(state: GameState): void {
   switch (state.phase) {
     case "night":
       skipNightWait(state);
-      if (state.phase === "night") skipNightWait(state);
       break;
     case "dawn":
       beginDayFromDawn(state);
@@ -215,7 +240,7 @@ function requirePlayerActor(
 }
 
 export function markDawn(state: GameState): void {
-  if (state.phase === "dawn" || state.phase === "execution") {
+  if ((state.phase === "dawn" || state.phase === "execution") && !state.discussionEndsAt) {
     state.discussionEndsAt = Date.now() + 7000;
   }
 }

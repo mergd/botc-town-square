@@ -51,6 +51,8 @@ export function createLobbyState(settings: RoomSettings, seed: number): GameStat
     discussionPaused: false,
     discussionRemainingMs: null,
     nominationEndsAt: null,
+    nominationRemainingMs: null,
+    daySkipIds: [],
     currentNomination: null,
     nominationsToday: [],
     onBlockId: null,
@@ -66,10 +68,18 @@ export function createLobbyState(settings: RoomSettings, seed: number): GameStat
   };
 }
 
-export function adjustedDistribution(playerCount: number, hasBaron: boolean) {
+export function adjustedDistribution(playerCount: number, hasBaron: boolean, skipOutsiders = false) {
   const base = DISTRIBUTION[playerCount];
   if (!base) {
     throw new Error("Trouble Brewing supports 5 to 15 players");
+  }
+  if (skipOutsiders) {
+    return {
+      townsfolk: base.townsfolk + base.outsiders,
+      outsiders: 0,
+      minions: base.minions,
+      demons: base.demons,
+    };
   }
   let townsfolk = base.townsfolk;
   let outsiders = base.outsiders;
@@ -96,19 +106,24 @@ export function dealRoles(
   if (count < 5 || count > 15) {
     throw new Error("Need 5 to 15 players");
   }
+  const skipOutsiders = Boolean(state.settings.skipOutsiders);
   const minionCount = DISTRIBUTION[count]!.minions;
-  const minions = shuffle(state, MINION_IDS).slice(0, minionCount);
+  const minionPool = skipOutsiders ? MINION_IDS.filter((id) => id !== "baron") : MINION_IDS;
+  const minions = shuffle(state, minionPool).slice(0, minionCount);
   const hasBaron = minions.includes("baron");
-  const dist = adjustedDistribution(count, hasBaron);
-  const townsfolk = shuffle(state, TOWNSFOLK_IDS).slice(0, dist.townsfolk);
-  const outsiders = shuffle(state, OUTSIDER_IDS).slice(0, dist.outsiders);
+  const dist = adjustedDistribution(count, hasBaron, skipOutsiders);
+  const townsfolkPool = skipOutsiders
+    ? TOWNSFOLK_IDS.filter((id) => id !== "librarian")
+    : TOWNSFOLK_IDS;
+  const townsfolk = shuffle(state, townsfolkPool).slice(0, dist.townsfolk);
+  const outsiders = skipOutsiders ? [] : shuffle(state, OUTSIDER_IDS).slice(0, dist.outsiders);
   const bag = shuffle(state, [...townsfolk, ...outsiders, ...minions, "imp" as RoleId]);
   if (bag.length !== count) {
     throw new Error("Role bag size mismatch");
   }
 
   const inPlay = new Set(bag);
-  const notInPlayTownsfolk = TOWNSFOLK_IDS.filter((id) => !inPlay.has(id));
+  const notInPlayTownsfolk = townsfolkPool.filter((id) => !inPlay.has(id));
   const drunkBelief = bag.includes("drunk")
     ? pickOne(state, notInPlayTownsfolk.length > 0 ? notInPlayTownsfolk : TOWNSFOLK_IDS)
     : null;
@@ -120,8 +135,16 @@ export function dealRoles(
   const redHerringIndex =
     bag.includes("fortuneteller") && goodIndices.length > 0 ? pickOne(state, goodIndices) : null;
 
-  const notInPlayGood = GOOD_ROLE_IDS.filter((id) => !inPlay.has(id) && id !== drunkBelief);
-  const bluffs = shuffle(state, notInPlayGood).slice(0, 3);
+  const preferredBluffPool = skipOutsiders
+    ? townsfolkPool.filter((id) => !inPlay.has(id))
+    : GOOD_ROLE_IDS.filter((id) => !inPlay.has(id) && id !== drunkBelief);
+  const fallbackBluffPool = GOOD_ROLE_IDS.filter(
+    (id) => !inPlay.has(id) && id !== drunkBelief && !preferredBluffPool.includes(id),
+  );
+  const bluffs = [
+    ...shuffle(state, preferredBluffPool),
+    ...shuffle(state, fallbackBluffPool),
+  ].slice(0, 3);
 
   return { roles: bag, drunkBelief, redHerringIndex, bluffs };
 }

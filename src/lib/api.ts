@@ -56,7 +56,12 @@ export async function joinRoom(code: string, name: string, token?: string) {
 export async function updateLobby(
   code: string,
   hostToken: string,
-  patch: { settings?: Partial<RoomSettings>; order?: string[]; kickId?: string },
+  patch: {
+    settings?: Partial<RoomSettings>;
+    order?: string[];
+    kickId?: string;
+    rename?: { playerId: string; name: string };
+  },
 ) {
   return parse(
     await fetch(`/api/rooms/${code}/lobby`, {

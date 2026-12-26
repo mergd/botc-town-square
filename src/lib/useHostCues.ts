@@ -14,7 +14,12 @@ export function useHostCues(view: HostView | null, lobbyPhase: string | undefine
     if (view) previousView.current = view;
     if (!enabled || !phase || !lastPhase) return;
 
-    if (phase === "night" && lastPhase !== "night") {
+    const restarted =
+      Boolean(view?.startedAt) &&
+      Boolean(lastView?.startedAt) &&
+      view?.startedAt !== lastView?.startedAt;
+
+    if (phase === "night" && (lastPhase !== "night" || restarted)) {
       playClocktowerChime("night");
       speakHostLine("Night falls. Everyone check your phones.");
       return;

@@ -33,10 +33,13 @@ export function TownSquare({
             <div className="seat-name">{seat.name}</div>
             {seat.revealedRoleName && <div className="seat-role">{seat.revealedRoleName}</div>}
             <div className="seat-tags">
+              {seat.currentVote === true && <Badge variant="info">Yes</Badge>}
+              {seat.currentVote === false && <Badge variant="neutral">No</Badge>}
               {!seat.alive && (
                 <Badge variant="neutral">{seat.ghostVoteAvailable ? "Ghost" : "Dead"}</Badge>
               )}
               {seat.isOnBlock && <Badge variant="error">Block</Badge>}
+              {!seat.connected && !seat.revealedRole && <Badge variant="neutral">Away</Badge>}
             </div>
           </div>
         );

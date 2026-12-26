@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { TooltipProvider } from "@fldr/ui";
 import HomePage from "./pages/HomePage";
 import HostIndexPage from "./pages/HostIndexPage";
@@ -19,6 +19,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/host/:code" element={<HostRoomPage />} />
           <Route path="/join/:code" element={<JoinPage />} />
           <Route path="/play/:code" element={<PlayPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </TooltipProvider>

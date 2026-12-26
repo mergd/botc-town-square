@@ -97,11 +97,17 @@ export function updateLobby(
     settings?: Partial<RoomSettings>;
     order?: string[];
     kickId?: string;
+    rename?: { playerId: string; name: string };
   },
 ): void {
   requireHost(room, hostToken);
-  if (room.game.phase !== "lobby" && room.game.phase !== "gameover") {
-    throw new Error("Lobby settings can only change between games");
+  if (patch.rename) {
+    renameSeat(room, patch.rename.playerId, patch.rename.name);
+  }
+  if (patch.settings || patch.kickId || patch.order) {
+    if (room.game.phase !== "lobby" && room.game.phase !== "gameover") {
+      throw new Error("Lobby settings can only change between games");
+    }
   }
   if (patch.settings) {
     room.settings = {
@@ -109,6 +115,7 @@ export function updateLobby(
       voteSeconds: clamp(patch.settings.voteSeconds ?? room.settings.voteSeconds, 15, 120),
       nominationSeconds: clamp(patch.settings.nominationSeconds ?? room.settings.nominationSeconds, 30, 600),
       teensyville: patch.settings.teensyville ?? room.settings.teensyville,
+      skipOutsiders: patch.settings.skipOutsiders ?? room.settings.skipOutsiders ?? false,
     };
     room.game.settings = room.settings;
   }
@@ -125,6 +132,18 @@ export function updateLobby(
   }
   syncPlayers(room);
   touchRoom(room);
+}
+
+function renameSeat(room: RoomRecord, playerId: string, name: string): void {
+  const seat = room.seats.find((s) => s.id === playerId);
+  if (!seat) throw new Error("Unknown player");
+  const trimmed = name.trim().slice(0, 20);
+  if (!trimmed) throw new Error("Enter a name");
+  const taken = room.seats.some(
+    (s) => s.id !== seat.id && s.name.toLowerCase() === trimmed.toLowerCase(),
+  );
+  if (taken) throw new Error("That name is already taken");
+  seat.name = trimmed;
 }
 
 export function startRoom(room: RoomRecord, hostToken: string): void {
@@ -148,6 +167,26 @@ export function act(
     const seats = room.seats;
     room.game = newGame(room.settings);
     room.seats = seats;
+    syncPlayers(room);
+    touchRoom(room);
+    return;
+  }
+  if (action.type === "restartGame") {
+    requireHost(room, auth.hostToken ?? "");
+    room.game.settings = room.settings;
+    room.game = startGame(
+      room.game,
+      room.seats.map((s) => ({ id: s.id, name: s.name, isBot: false })),
+      { allowActiveRestart: true },
+    );
+    syncPlayers(room);
+    markDawn(room.game);
+    touchRoom(room);
+    return;
+  }
+  if (action.type === "renamePlayer") {
+    requireHost(room, auth.hostToken ?? "");
+    renameSeat(room, action.playerId, action.name);
     syncPlayers(room);
     touchRoom(room);
     return;
@@ -291,6 +330,8 @@ function isHostAction(action: ClientAction): boolean {
     case "skipNightWait":
     case "advancePhase":
     case "playAgain":
+    case "restartGame":
+    case "renamePlayer":
     case "startGame":
       return true;
     case "nightChoose":
@@ -299,6 +340,7 @@ function isHostAction(action: ClientAction): boolean {
     case "slayerShot":
     case "nominate":
     case "vote":
+    case "skipPhase":
       return false;
     default: {
       const exhaustive: never = action;

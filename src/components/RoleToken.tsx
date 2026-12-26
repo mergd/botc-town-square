@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { roleArtSrc } from "@/lib/roleArt";
 import { ROLES } from "@/engine/roles";
 import type { RoleId } from "@/engine/types";
@@ -13,6 +13,9 @@ export function RoleToken({
   label?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+  }, [role]);
   const name = label ?? ROLES[role].name;
   return (
     <span className={`role-token role-token-${size}`} title={name}>

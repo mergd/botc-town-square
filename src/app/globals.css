@@ -3,7 +3,7 @@
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 
 /* The standalone stylesheet is precompiled, so list any utility it doesn't already ship. */
-@source inline("break-all max-h-40 max-h-64 max-w-xl mb-4 mt-3 mt-auto rounded-3xl text-4xl capitalize shrink-0");
+@source inline("break-all max-h-40 max-h-64 max-w-xl mb-4 mt-1 mt-2 mt-3 mt-auto py-8 rounded-3xl text-4xl capitalize shrink-0 flex-1 underline justify-center");
 @source inline("tracking-[0.18em] tracking-[0.2em] tracking-tight");
 @source inline("sm:flex-wrap sm:text-lg sm:text-xl sm:text-2xl sm:text-3xl sm:text-4xl sm:text-5xl sm:w-auto");
 
@@ -205,10 +205,9 @@ body {
 
 .ready-list {
   display: flex;
-  margin-top: 10px;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 0;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -255,6 +254,7 @@ body {
   font-size: clamp(2rem, 8vw, 4.5rem);
   letter-spacing: -0.04em;
   font-weight: 700;
+  line-height: 1;
 }
 
 .role-card {
@@ -336,7 +336,7 @@ body {
 }
 
 .phase-banner {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -375,6 +375,70 @@ body {
   min-height: 44px;
 }
 
+.seat-order-row {
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+  border: 1px solid transparent;
+}
+
+.seat-order-row.is-dragging {
+  border-color: var(--color-kumo-brand);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  opacity: 0.92;
+  position: relative;
+  z-index: 10;
+}
+
+.drag-handle {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-kumo-subtle);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.drag-handle:hover {
+  color: var(--color-kumo-default);
+  background: color-mix(in srgb, var(--color-kumo-elevated) 70%, transparent);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.rename-input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-kumo-line);
+  background: var(--color-kumo-base);
+  color: var(--color-kumo-default);
+  font-size: 0.9375rem;
+}
+
+.rename-input:focus {
+  outline: 2px solid var(--color-kumo-brand);
+  outline-offset: 1px;
+}
+
+.restart-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--color-kumo-line);
+  background: var(--color-kumo-tint);
+}
+
 .script-sheet {
   margin-top: 12px;
 }
@@ -402,19 +466,88 @@ body {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
+.page-shell-host {
+  max-width: min(98rem, 100%);
+}
+
 .host-lobby-grid,
 .host-game-grid {
   display: grid;
   gap: 16px;
 }
 
+.host-seat-scroll {
+  max-height: 54dvh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.host-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 @media (min-width: 1024px) {
   .host-lobby-grid {
-    grid-template-columns: 280px 1fr;
+    grid-template-columns: 320px 1fr;
+    align-items: start;
   }
 
   .host-game-grid {
-    grid-template-columns: 1fr 320px;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+    flex: 1;
+  }
+
+  .page-shell-host .seat-ring {
+    --seat-width: 124px;
+    --seat-height: 152px;
+    width: min(100%, 66dvh, 760px);
+    height: min(62dvh, 660px);
+  }
+}
+
+@media (min-width: 1440px) {
+  .host-lobby-grid {
+    grid-template-columns: 380px 1fr;
+    gap: 24px;
+  }
+
+  .host-game-grid {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 24px;
+  }
+
+  .page-shell-host .seat-ring {
+    --seat-width: 144px;
+    --seat-height: 168px;
+    width: min(100%, 72dvh, 880px);
+    height: min(68dvh, 740px);
+  }
+
+  .page-shell-host .seat-avatar,
+  .page-shell-host .role-token-md {
+    width: 72px;
+    height: 72px;
+    font-size: 1.125rem;
+  }
+
+  .page-shell-host .seat-name {
+    font-size: 1.0625rem;
+  }
+
+  .page-shell-host .seat-role {
+    font-size: 0.875rem;
+  }
+
+  .page-shell-host .phase-banner {
+    font-size: 1rem;
+  }
+
+  .page-shell-host .ready-chip {
+    font-size: 0.9375rem;
+    padding: 4px 10px;
   }
 }
 

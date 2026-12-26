@@ -21,13 +21,8 @@ export function useSeatOrder(
   const queue = useRef<Promise<void>>(Promise.resolve());
   const seats = arrange(serverSeats, order);
 
-  const move = (id: string, dir: -1 | 1) => {
+  const commitOrder = (next: string[]) => {
     if (!hostToken) return;
-    const next = arrange(serverSeats, latest.current).map((seat) => seat.id);
-    const from = next.indexOf(id);
-    const to = from + dir;
-    if (from < 0 || to < 0 || to >= next.length) return;
-    [next[from], next[to]] = [next[to]!, next[from]!];
     latest.current = next;
     setOrder(next);
 
@@ -47,5 +42,26 @@ export function useSeatOrder(
     });
   };
 
-  return { seats, move };
+  const move = (id: string, dir: -1 | 1) => {
+    if (!hostToken) return;
+    const next = arrange(serverSeats, latest.current).map((seat) => seat.id);
+    const from = next.indexOf(id);
+    const to = from + dir;
+    if (from < 0 || to < 0 || to >= next.length) return;
+    [next[from], next[to]] = [next[to]!, next[from]!];
+    commitOrder(next);
+  };
+
+  const reorder = (nextIds: string[]) => {
+    const currentIds = arrange(serverSeats, latest.current).map((seat) => seat.id);
+    if (
+      nextIds.length === currentIds.length &&
+      nextIds.every((id, index) => id === currentIds[index])
+    ) {
+      return;
+    }
+    commitOrder(nextIds);
+  };
+
+  return { seats, move, reorder };
 }
