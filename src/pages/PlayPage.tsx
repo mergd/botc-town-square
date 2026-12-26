@@ -43,6 +43,7 @@ import { useCountdown } from "@/lib/useCountdown";
 import { useRoom } from "@/lib/useRoom";
 import { useSeatOrder } from "@/lib/useSeatOrder";
 import { isLegalNightTarget } from "@/engine/helpers";
+import { getScript } from "@/engine/scripts";
 import type { GrimoireSeat, PlayerView, SpectatorView } from "@/engine/types";
 
 export default function PlayPage() {
@@ -784,7 +785,12 @@ export default function PlayPage() {
 
             {playerView.you.canNominate && (
               <NominatePanel
-                seats={playerView.seats.filter((s) => !s.beenNominatedToday && !s.isTraveller)}
+                seats={playerView.seats.filter(
+                  (s) =>
+                    !s.beenNominatedToday &&
+                    !s.isTraveller &&
+                    (s.alive || Boolean(getScript(playerView.settings.scriptId).allowDeadNominations)),
+                )}
                 onNominate={(targetId) => void act({ type: "nominate", targetId }).catch(() => undefined)}
               />
             )}

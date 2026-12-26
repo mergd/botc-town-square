@@ -20,6 +20,8 @@ export interface ScriptDef {
   outsiderModifiers: Partial<Record<RoleId, number | "pm1">>;
   /** Public day-action buttons enabled by this script. */
   dayActions: DayActionKind[];
+  /** Whether dead players may be nominated (e.g. Bad Moon Rising for Zombuul). */
+  allowDeadNominations?: boolean;
   /** Roles whose Night 1 effect must resolve before Night 1 info roles read state. */
   firstNightBarrierRoles: RoleId[];
   firstNightWaves: NightStepId[][];
@@ -94,6 +96,7 @@ export const SCRIPTS: Record<ScriptId, ScriptDef> = {
     skipOutsiderExcludedRoles: ["godfather"],
     outsiderModifiers: { godfather: "pm1" },
     dayActions: [],
+    allowDeadNominations: true,
     firstNightBarrierRoles: ["sailor", "courtier", "pukka"],
     firstNightWaves: [
       ["minionInfo", "demonInfo", "sailor", "courtier", "devilsAdvocate", "lunatic"],

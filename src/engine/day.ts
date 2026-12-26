@@ -184,6 +184,9 @@ export function handleNominate(state: GameState, nominatorId: string, nomineeId:
   if (!nominator.alive) throw new Error("Dead players cannot nominate");
   if (nominator.nominatedToday) throw new Error("You have already nominated today");
   if (isTraveller(nominee)) throw new Error("Travellers are exiled, not nominated");
+  if (!nominee.alive && !getScript(state.settings.scriptId).allowDeadNominations) {
+    throw new Error("Dead players cannot be nominated on this script");
+  }
   if (nominee.beenNominatedToday) throw new Error("That player has already been nominated today");
   if (state.butcherExtraOpen && nominator.role !== "butcher") {
     throw new Error("Only the Butcher may nominate after the first execution");
