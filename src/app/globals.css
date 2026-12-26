@@ -3371,7 +3371,8 @@ html:-webkit-full-screen {
 
 .page-shell.is-tv-mode .tv-hud,
 .page-shell.is-tv-mode > header {
-  padding-right: min(42vw, 280px);
+  padding-right: min(38vw, 240px);
+  align-items: center;
 }
 
 .page-shell.is-tv-mode .tv-hud-meta {
@@ -3399,33 +3400,28 @@ html:-webkit-full-screen {
 }
 
 .page-shell.is-tv-mode .tv-table-stage {
+  container-type: size;
   flex: 1;
   min-height: 0;
   width: 100%;
   height: 100%;
 }
 
-.page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact {
-  width: min(100%, calc(100dvh - 9.5rem), 78vmin);
-  --seat-width: 108px;
-}
-
+.page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact,
 .page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact.is-size-lg {
-  --seat-width: 92px;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  max-width: none;
+  --seat-width: 18%;
 }
 
 .page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact .seat-avatar,
-.page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact .role-token-md {
-  width: clamp(48px, 5.4vmin, 78px);
-  height: clamp(48px, 5.4vmin, 78px);
-  font-size: clamp(0.85rem, 1.4vmin, 1.15rem);
-}
-
+.page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact .role-token-md,
 .page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact.is-size-lg .seat-avatar,
 .page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact.is-size-lg .role-token-md {
-  width: clamp(38px, 4.4vmin, 64px);
-  height: clamp(38px, 4.4vmin, 64px);
-  font-size: clamp(0.75rem, 1.2vmin, 1rem);
+  width: clamp(46px, 11cqh, 92px);
+  height: clamp(46px, 11cqh, 92px);
+  font-size: clamp(0.85rem, 2.1cqh, 1.2rem);
 }
 
 .page-shell.is-tv-mode .tv-table-stage .seat-name {
@@ -3459,6 +3455,7 @@ html:-webkit-full-screen {
 
 .page-shell.is-tv-mode .tv-chat-rail {
   min-height: 0;
+  padding-top: 42px;
 }
 
 .page-shell.is-tv-mode .tv-chat-title {
@@ -3565,8 +3562,10 @@ html:-webkit-full-screen {
     gap: 12px 22px;
   }
 
-  .page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact {
-    width: min(100%, calc(100dvh - 8.5rem), 82vmin);
+  .page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact,
+  .page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact.is-size-lg {
+    width: min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
   }
 }
 
@@ -3576,8 +3575,10 @@ html:-webkit-full-screen {
     gap: 16px 28px;
   }
 
-  .page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact {
-    width: min(100%, calc(100dvh - 8rem), 86vmin);
+  .page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact,
+  .page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact.is-size-lg {
+    width: min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
   }
 }
 

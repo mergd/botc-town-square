@@ -49,6 +49,10 @@ export default function HostRoomPage() {
   const { tvMode, browserFullscreen, enterTvMode, exitTvMode, reenterFullscreen } = useTvMode();
 
   useEffect(() => {
+    if (tvMode) setDrawerOverride("none");
+  }, [tvMode]);
+
+  useEffect(() => {
     setHostToken(loadHost(code)?.hostToken ?? null);
     setSoundOn(loadSoundEnabled());
     const url = `${window.location.origin}/join/${code}`;
@@ -181,6 +185,12 @@ export default function HostRoomPage() {
           {!isInGame && <Text variant="secondary">{lobby?.name || "Town Square"}</Text>}
           <div className="flex flex-wrap items-baseline gap-2.5 sm:gap-3">
             <h1 className="host-room-code text-2xl font-semibold tracking-tight sm:text-4xl">{code}</h1>
+            {tvMode && hostView && hostView.timer.kind !== "none" && (
+              <div className="tv-hud-timer">
+                <span className="tv-hud-timer-kind">{hostView.timer.kind}</span>
+                <span className="tv-hud-timer-val">{formatMs(remainingMs)}</span>
+              </div>
+            )}
             {isInGame ? (
               <span className="tv-hud-meta">
                 {lobby?.name && (
@@ -215,7 +225,7 @@ export default function HostRoomPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          {hostView && hostView.timer.kind !== "none" && (
+          {!tvMode && hostView && hostView.timer.kind !== "none" && (
             <div className="tv-hud-timer">
               <span className="tv-hud-timer-kind">{hostView.timer.kind}</span>
               <span className="tv-hud-timer-val">{formatMs(remainingMs)}</span>
@@ -280,7 +290,10 @@ export default function HostRoomPage() {
           activeDrawer={activeDrawer}
           onToggleSound={toggleSound}
           onToggleDrawer={toggleDrawer}
-          onExitTv={exitTvMode}
+          onExitTv={() => {
+            setDrawerOverride(null);
+            exitTvMode();
+          }}
           onReenterFullscreen={reenterFullscreen}
         />
       )}
