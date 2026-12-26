@@ -21,6 +21,7 @@ import { SlayerAnnouncement } from "@/components/SlayerAnnouncement";
 import { TownSquare } from "@/components/TownSquare";
 import { fetchQr, sendAction, startRoom, updateLobby, type LobbySeat, type RoomPayload } from "@/lib/api";
 import { loadSoundEnabled, saveSoundEnabled, unlockHostAudio } from "@/lib/hostAudio";
+import { seatColor } from "@/lib/playerColor";
 import { loadHost } from "@/lib/session";
 import { useCountdown } from "@/lib/useCountdown";
 import { useHostCues } from "@/lib/useHostCues";
@@ -500,7 +501,11 @@ function LobbySeatList({
               ) : (
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="truncate font-medium" onDoubleClick={() => beginEdit(seat)}>
+                    <span
+                      className="truncate font-medium"
+                      style={{ color: seatColor(index).fg }}
+                      onDoubleClick={() => beginEdit(seat)}
+                    >
                       {seat.name}
                     </span>
                     {!seat.connected && <Badge variant="neutral">Away</Badge>}
@@ -766,9 +771,9 @@ function HostGame({
             <Collapsible.DefaultTrigger>Grimoire</Collapsible.DefaultTrigger>
             <Collapsible.DefaultPanel>
               <div className="flex flex-col gap-2">
-                {view.grimoire.map((seat) => (
+                {view.grimoire.map((seat, index) => (
                   <div key={seat.playerId} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="truncate">
+                    <span className="truncate font-medium" style={{ color: seatColor(seat.seat ?? index).fg }}>
                       {seat.name}
                       {!seat.alive ? " †" : ""}
                     </span>
@@ -791,7 +796,7 @@ function HostGame({
           <Collapsible.DefaultTrigger>Rename players</Collapsible.DefaultTrigger>
           <Collapsible.DefaultPanel>
             <div className="flex flex-col gap-2">
-              {view.seats.map((seat) => (
+              {view.seats.map((seat, index) => (
                 <div key={seat.id} className="flex items-center justify-between gap-2 text-sm">
                   {editingId === seat.id ? (
                     <form
@@ -835,7 +840,9 @@ function HostGame({
                     </form>
                   ) : (
                     <>
-                      <span className="truncate">{seat.name}</span>
+                      <span className="truncate font-medium" style={{ color: seatColor(seat.seat ?? index).fg }}>
+                        {seat.name}
+                      </span>
                       <Button
                         size="sm"
                         variant="secondary"

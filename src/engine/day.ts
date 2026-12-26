@@ -341,6 +341,8 @@ function beginNightAfterDay(state: GameState): void {
   state.discussionEndsAt = Date.now() + 7000;
   state.nominationEndsAt = null;
   state.nominationRemainingMs = null;
+  state.onBlockId = null;
+  state.onBlockVotes = 0;
   state.daySkipIds = [];
 }
 

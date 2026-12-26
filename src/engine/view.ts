@@ -25,6 +25,7 @@ function publicGhostVote(state: GameState, player: Player): boolean {
 }
 
 export function publicSeats(state: GameState): PublicSeat[] {
+  const showBlock = state.phase === "nominations" || state.phase === "voting";
   return [...state.players]
     .sort((a, b) => a.seat - b.seat)
     .map((player) => ({
@@ -37,7 +38,7 @@ export function publicSeats(state: GameState): PublicSeat[] {
       ghostVoteAvailable: publicGhostVote(state, player),
       nominatedToday: player.nominatedToday,
       beenNominatedToday: player.beenNominatedToday,
-      isOnBlock: state.onBlockId === player.id,
+      isOnBlock: showBlock && state.onBlockId === player.id,
       currentVote: player.currentVote,
       ready: state.phase === "night" && state.nightReadyIds.includes(player.id),
       revealedRole: state.phase === "gameover" ? player.role : null,
@@ -68,6 +69,7 @@ export function publicView(state: GameState): PublicView {
       : livingCount(state);
   const threshold =
     state.phase === "night" ? Math.ceil(publicLiving / 2) : voteThreshold(state);
+  const showBlock = state.phase === "nominations" || state.phase === "voting";
 
   return {
     phase: state.phase,
@@ -115,13 +117,14 @@ export function publicView(state: GameState): PublicView {
       onBlock: record.onBlock,
       tied: record.tied,
     })),
-    onBlock: state.onBlockId
-      ? {
-          id: state.onBlockId,
-          name: state.players.find((p) => p.id === state.onBlockId)?.name ?? "Unknown",
-          votes: state.onBlockVotes,
-        }
-      : null,
+    onBlock:
+      showBlock && state.onBlockId
+        ? {
+            id: state.onBlockId,
+            name: state.players.find((p) => p.id === state.onBlockId)?.name ?? "Unknown",
+            votes: state.onBlockVotes,
+          }
+        : null,
     timer: timerView(state),
     publicLog: state.publicLog,
     settings: state.settings,

@@ -9,6 +9,7 @@ import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { SlayerAnnouncement } from "@/components/SlayerAnnouncement";
 import { TownSquare } from "@/components/TownSquare";
 import { sendAction } from "@/lib/api";
+import { seatColor } from "@/lib/playerColor";
 import { clearPlayer, loadPlayer } from "@/lib/session";
 import { useCompletedRound } from "@/lib/useCompletedRound";
 import { useCountdown } from "@/lib/useCountdown";
@@ -151,12 +152,22 @@ export default function PlayPage() {
       ? playerView.you.actualRoleName
       : playerView?.you.believedRoleName;
 
+  const mySeatIndex =
+    playerView?.seats.find((s) => s.id === playerView.you.playerId)?.seat ??
+    myLobbySeat?.seat ??
+    null;
+
   return (
     <main className="page-shell page-shell-narrow flex min-h-dvh flex-col">
       <header className="flex items-center justify-between gap-3 py-1">
         <div className="min-w-0">
           <Text variant="secondary">{code}</Text>
-          <div className="truncate font-semibold">{displayName}</div>
+          <div
+            className="truncate font-semibold"
+            style={mySeatIndex !== null ? { color: seatColor(mySeatIndex).fg } : undefined}
+          >
+            {displayName}
+          </div>
         </div>
         {playerView && playerView.timer.kind !== "none" && (
           <div className="phone-timer">
@@ -173,9 +184,9 @@ export default function PlayPage() {
             <LayerCard.Primary>
               <p className="text-sm text-kumo-subtle">Waiting for the host to start. Stay on this screen.</p>
               <div className="mt-2 flex flex-col gap-1">
-                {lobby?.seats.map((seat) => (
+                {lobby?.seats.map((seat, index) => (
                   <div key={seat.id} className="lobby-row">
-                    <span>
+                    <span style={{ color: seatColor(seat.seat ?? index).fg }}>
                       {seat.name}
                       {seat.id === session?.playerId ? " (you)" : ""}
                     </span>
@@ -281,9 +292,9 @@ export default function PlayPage() {
                 )}
               {playerView.phase === "gameover" && (
                 <div className="mt-2 flex flex-col gap-1">
-                  {playerView.seats.map((seat) => (
+                  {playerView.seats.map((seat, index) => (
                     <div key={seat.id} className="flex items-center justify-between gap-2 rounded-xl bg-kumo-tint px-2.5 py-1.5 text-sm">
-                      <span className="truncate">
+                      <span className="truncate" style={{ color: seatColor(seat.seat ?? index).fg }}>
                         {seat.name}
                         {!seat.alive ? " †" : ""}
                       </span>

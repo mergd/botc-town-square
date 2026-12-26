@@ -1,5 +1,6 @@
 import { Badge } from "@fldr/ui";
 import { RoleToken } from "@/components/RoleToken";
+import { seatColor } from "@/lib/playerColor";
 import type { PublicSeat } from "@/engine/types";
 
 export function TownSquare({
@@ -17,6 +18,7 @@ export function TownSquare({
         const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
         const left = `calc(50% + ${Math.cos(angle).toFixed(4)} * (50% - var(--seat-width) / 2))`;
         const top = `calc(50% + ${Math.sin(angle).toFixed(4)} * (50% - var(--seat-height) / 2))`;
+        const color = seatColor(seat.seat ?? index);
         return (
           <div key={seat.id} className="seat-node" style={{ left, top }}>
             {seat.revealedRole ? (
@@ -24,11 +26,18 @@ export function TownSquare({
             ) : (
               <div
                 className={`seat-avatar ${seat.alive ? "" : "dead"} ${seat.isOnBlock || highlightId === seat.id ? "block" : ""}`}
+                style={{
+                  backgroundColor: color.bg,
+                  borderColor: color.border,
+                  color: color.fg,
+                }}
               >
                 {seat.name.slice(0, 2).toUpperCase()}
               </div>
             )}
-            <div className="seat-name">{seat.name}</div>
+            <div className="seat-name" style={{ color: seat.alive ? color.fg : undefined }}>
+              {seat.name}
+            </div>
             {seat.revealedRoleName && <div className="seat-role">{seat.revealedRoleName}</div>}
             <div className="seat-tags">
               {seat.currentVote === true && <Badge variant="info">Yes</Badge>}

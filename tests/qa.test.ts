@@ -412,4 +412,37 @@ describe("engine QA fixes", () => {
     expect(room.game.phase).toBe("nominations");
     expect(ghost.ghostVoteAvailable).toBe(true);
   });
+
+  it("clears onBlock as soon as the day ends so it never lingers into execution, night, or dawn", () => {
+    const { room, tokens } = seatedRoom(5);
+    startRoom(room, room.hostToken);
+    advanceThroughNight(room);
+    act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
+    act(room, { hostToken: room.hostToken }, { type: "openNominations" });
+
+    for (const p of room.game.players) {
+      if (p.role !== "imp") {
+        p.role = "chef";
+        p.believedRole = "chef";
+      }
+    }
+    const nonImp = room.game.players.filter((p) => p.role !== "imp");
+    const tokenOf = (id: string) => tokens.find((t) => t.id === id)!.token;
+    act(room, { playerToken: tokenOf(nonImp[0]!.id) }, { type: "nominate", targetId: nonImp[1]!.id });
+    for (const p of room.game.players) {
+      act(room, { playerToken: tokenOf(p.id) }, { type: "vote", yes: true });
+    }
+    expect(viewFor(room, { hostToken: room.hostToken }).onBlock?.id).toBe(nonImp[1]!.id);
+
+    // End day -> execution phase: onBlock must be cleared!
+    act(room, { hostToken: room.hostToken }, { type: "endDay" });
+    expect(room.game.phase).toBe("execution");
+    expect(viewFor(room, { hostToken: room.hostToken }).onBlock).toBeNull();
+    expect(viewFor(room, { hostToken: room.hostToken }).seats.some((s) => s.isOnBlock)).toBe(false);
+
+    // Advance into Night 2: still null!
+    act(room, { hostToken: room.hostToken }, { type: "advancePhase" });
+    expect(room.game.phase).toBe("night");
+    expect(viewFor(room, { hostToken: room.hostToken }).onBlock).toBeNull();
+  });
 });

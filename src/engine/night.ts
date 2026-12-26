@@ -146,6 +146,9 @@ export function beginNight(state: GameState): void {
   state.nightReadyIds = [];
   state.dawnDeaths = [];
   state.dawnMessage = "";
+  state.onBlockId = null;
+  state.onBlockVotes = 0;
+  state.executionMessage = null;
   state.lastSlayerShot = null;
   addPublicLog(state, `Night ${state.nightNumber} begins.`, "phase");
   openCurrentNightStep(state);
