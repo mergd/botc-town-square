@@ -39,6 +39,7 @@ export default function PlayPage() {
   const code = raw.toUpperCase();
   const [session, setSession] = useState(() => loadPlayer(code));
   const [hidden, setHidden] = useState(false);
+  const [showGrimoire, setShowGrimoire] = useState(true);
   const [picks, setPicks] = useState<string[]>([]);
   const [tab, setTab] = useState<"table" | "journal" | "script" | "host">("table");
   const [error, setError] = useState<string | null>(null);
@@ -159,6 +160,7 @@ export default function PlayPage() {
     setError(null);
     setPendingKey(null);
     setHidden(false);
+    setShowGrimoire(true);
     setTab("table");
   }, [playerView?.startedAt, lobby?.phase === "lobby"]);
 
@@ -186,6 +188,13 @@ export default function PlayPage() {
       setPendingKey(null);
     }
   };
+
+  const activeGrimoire =
+    playerView?.phase !== "gameover"
+      ? (prompt?.grimoire ?? playerView?.you.spyGrimoire?.seats ?? null)
+      : null;
+  const grimoireNight = prompt?.grimoire ? playerView?.nightNumber : playerView?.you.spyGrimoire?.night;
+  const visibleGrimoire = activeGrimoire && showGrimoire && !hidden ? activeGrimoire : null;
 
   const livingTargets = useMemo(
     () => playerView?.seats.filter((s) => !(prompt?.forbiddenIds ?? []).includes(s.id)) ?? [],
@@ -554,7 +563,35 @@ export default function PlayPage() {
               {playerView.phase === "night" && (
                 <ReadyStatus seats={seats} round={playerView.nightRound} showNames={false} />
               )}
-              <TownSquare seats={seats} highlightId={playerView.currentNomination?.nomineeId} />
+              {activeGrimoire && (
+                <div className="grimoire-bar">
+                  <span className="grimoire-bar-label">
+                    Grimoire{grimoireNight ? ` · Night ${grimoireNight}` : ""}
+                  </span>
+                  <button
+                    type="button"
+                    className="grimoire-bar-toggle"
+                    onClick={() => setShowGrimoire((v) => !v)}
+                    disabled={hidden}
+                  >
+                    {visibleGrimoire ? (
+                      <>
+                        <Eye size={14} aria-hidden /> Shown on table
+                      </>
+                    ) : (
+                      <>
+                        <EyeSlash size={14} aria-hidden /> {hidden ? "Masked" : "Hidden"}
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+              <TownSquare
+                seats={seats}
+                highlightId={playerView.currentNomination?.nomineeId}
+                grimoire={visibleGrimoire}
+              />
+              {visibleGrimoire && <GrimoireNotes seats={visibleGrimoire} />}
               {playerView.onBlock && !playerView.currentNomination && playerView.phase !== "gameover" && (
                 <p className="phase-note">
                   On the block: <ColoredText text={playerView.onBlock.name} seats={playerView.seats} /> ({playerView.onBlock.votes} votes)
@@ -638,6 +675,7 @@ export default function PlayPage() {
                 chooseCount={chooseCount}
                 believedRole={playerView.you.believedRole}
                 hidden={hidden}
+                onViewTable={tab !== "table" ? () => setTab("table") : undefined}
                 onPick={(id) =>
                   setPicks((current) =>
                     current.includes(id)
@@ -656,15 +694,6 @@ export default function PlayPage() {
                     : undefined
                 }
               />
-            )}
-
-            {playerView.you.spyGrimoire && !prompt?.grimoire && (
-              <LayerCard>
-                <LayerCard.Secondary>Spy grimoire · Night {playerView.you.spyGrimoire.night}</LayerCard.Secondary>
-                <LayerCard.Primary>
-                  <SpyGrimoireList seats={playerView.you.spyGrimoire.seats} />
-                </LayerCard.Primary>
-              </LayerCard>
             )}
 
             {playerView.phase === "dawn" && (
@@ -807,20 +836,20 @@ function PlayerPickerGrid({
   );
 }
 
-function SpyGrimoireList({ seats }: { seats: GrimoireSeat[] }) {
+function GrimoireNotes({ seats }: { seats: GrimoireSeat[] }) {
+  const notes: { key: string; label: string; tone: "drunk" | "poison" | "herring" }[] = [];
+  for (const s of seats) {
+    if (s.isDrunk) notes.push({ key: `${s.playerId}-drk`, label: `Drunk: ${s.name} (saw ${s.believedRoleName})`, tone: "drunk" });
+    if (s.poisoned) notes.push({ key: `${s.playerId}-psn`, label: `Poisoned: ${s.name}`, tone: "poison" });
+    if (s.isRedHerring) notes.push({ key: `${s.playerId}-rh`, label: `Red Herring: ${s.name}`, tone: "herring" });
+  }
+  if (notes.length === 0) return null;
   return (
-    <div className="max-h-56 overflow-auto text-sm">
-      {seats.map((seat) => (
-        <div key={seat.playerId} className="flex items-center gap-2 py-1">
-          <RoleToken role={seat.role} size="sm" />
-          <span className="truncate">
-            {seat.name}
-            {!seat.alive ? " †" : ""}: {seat.roleName}
-            {seat.isDrunk ? ` (saw ${seat.believedRoleName})` : ""}
-            {seat.poisoned ? " · Poisoned" : ""}
-            {seat.isRedHerring ? " · Red Herring" : ""}
-          </span>
-        </div>
+    <div className="grimoire-notes">
+      {notes.map((n) => (
+        <span key={n.key} className={`grimoire-note is-${n.tone}`}>
+          {n.label}
+        </span>
       ))}
     </div>
   );
@@ -836,6 +865,7 @@ function NightPanel({
   chooseCount,
   believedRole,
   hidden,
+  onViewTable,
   onPick,
   onConfirm,
   onSkip,
@@ -849,6 +879,7 @@ function NightPanel({
   chooseCount: number;
   believedRole: PlayerView["you"]["believedRole"];
   hidden: boolean;
+  onViewTable?: () => void;
   onPick: (id: string) => void;
   onConfirm: () => void;
   onSkip?: () => void;
@@ -874,7 +905,11 @@ function NightPanel({
             <RoleToken role={believedRole} size="sm" />
           )}
           <div className="min-w-0 flex-1">
-            {showBody && <p className="text-sm text-kumo-subtle">{prompt.body}</p>}
+            {showBody && (
+              <p className="text-sm text-kumo-subtle">
+                {prompt.grimoire ? "Grimoire is open on the table above." : prompt.body}
+              </p>
+            )}
             {prompt.infoLines?.map((line) => (
               <p key={line} className="font-medium">
                 {line}
@@ -900,13 +935,12 @@ function NightPanel({
             {prompt.evilInfo.bluffs && <p>Bluffs: {prompt.evilInfo.bluffs.join(", ")}</p>}
           </div>
         )}
-        {prompt.grimoire && (
-          <Collapsible.Root className="mb-2" defaultOpen>
-            <Collapsible.DefaultTrigger>Grimoire</Collapsible.DefaultTrigger>
-            <Collapsible.DefaultPanel>
-              <SpyGrimoireList seats={prompt.grimoire} />
-            </Collapsible.DefaultPanel>
-          </Collapsible.Root>
+        {prompt.grimoire && onViewTable && (
+          <div className="mb-2">
+            <Button variant="outline" size="sm" className="w-full" onClick={onViewTable}>
+              <Eye size={15} aria-hidden /> View Grimoire on table
+            </Button>
+          </div>
         )}
         {!ready && prompt.kind === "choose" && (
           <div className="mb-2 flex flex-col gap-1.5">

@@ -2,7 +2,7 @@ import { Skull } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { RoleToken } from "@/components/RoleToken";
 import { seatColor } from "@/lib/playerColor";
-import type { PublicSeat } from "@/engine/types";
+import type { GrimoireSeat, PublicSeat } from "@/engine/types";
 
 function tableSizeTier(count: number): "sm" | "md" | "lg" {
   if (count <= 7) return "sm";
@@ -14,17 +14,20 @@ export function TownSquare({
   seats,
   highlightId,
   center,
+  grimoire,
 }: {
   seats: PublicSeat[];
   highlightId?: string | null;
   center?: ReactNode;
+  grimoire?: GrimoireSeat[] | null;
 }) {
   const count = Math.max(seats.length, 1);
   const alive = seats.filter((s) => s.alive).length;
   const tier = tableSizeTier(seats.length);
+  const grimById = grimoire ? new Map(grimoire.map((g) => [g.playerId, g])) : null;
 
   return (
-    <div className={`seat-ring is-compact is-size-${tier}`}>
+    <div className={`seat-ring is-compact is-size-${tier} ${grimById ? "has-grimoire" : ""}`}>
       <div className={`seat-table is-size-${tier}`}>
         <div className="seat-table-center">
           {center ?? (
@@ -41,15 +44,22 @@ export function TownSquare({
         const top = `calc(50% + ${Math.sin(angle).toFixed(4)} * var(--orbit-r))`;
         const color = seatColor(seat.seat ?? index);
         const onBlock = seat.isOnBlock || highlightId === seat.id;
+        const grim = grimById?.get(seat.id);
+        const displayRole = seat.revealedRole ?? grim?.role ?? null;
+        const displayRoleName = seat.revealedRoleName ?? grim?.roleName ?? null;
+        const isGrimEvil = grim?.alignment === "evil";
+
         return (
           <div
             key={seat.id}
-            className={`seat-node ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"}`}
+            className={`seat-node ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${isGrimEvil ? "is-grim-evil" : ""}`}
             style={{ left, top }}
           >
             <div className="seat-avatar-wrap">
-              {seat.revealedRole ? (
-                <RoleToken role={seat.revealedRole} size="md" />
+              {displayRole ? (
+                <div className={`seat-token-wrap ${seat.alive ? "" : "is-dead"} ${onBlock ? "block" : ""}`}>
+                  <RoleToken role={displayRole} size="md" />
+                </div>
               ) : (
                 <div
                   className={`seat-avatar ${seat.alive ? "" : "dead"} ${onBlock ? "block" : ""}`}
@@ -69,7 +79,26 @@ export function TownSquare({
             <div className="seat-name" style={{ color: seat.alive ? color.fg : undefined }}>
               {seat.name}
             </div>
-            {seat.revealedRoleName && <div className="seat-role">{seat.revealedRoleName}</div>}
+            {displayRoleName && <div className="seat-role">{displayRoleName}</div>}
+            {grim && (grim.isDrunk || grim.poisoned || grim.isRedHerring) && (
+              <div className="seat-grim-tags">
+                {grim.isDrunk && (
+                  <span className="seat-grim-tag is-drunk" title={`Drunk (saw ${grim.believedRoleName})`}>
+                    Drk
+                  </span>
+                )}
+                {grim.poisoned && (
+                  <span className="seat-grim-tag is-poison" title="Poisoned">
+                    Psn
+                  </span>
+                )}
+                {grim.isRedHerring && (
+                  <span className="seat-grim-tag is-herring" title="Fortune Teller Red Herring">
+                    RH
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         );
       })}

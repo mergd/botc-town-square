@@ -1896,3 +1896,146 @@ body {
   }
 }
 
+/* Spy Grimoire overlay on TownSquare */
+.grimoire-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 312px;
+  margin: 0 auto 6px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--gold-line);
+  background: #14161c;
+  font-size: 0.75rem;
+}
+
+.grimoire-bar-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-accent);
+}
+
+.grimoire-bar-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--color-kumo-line);
+  background: var(--color-kumo-base);
+  color: var(--color-kumo-default);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.grimoire-bar-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.seat-ring.is-compact.has-grimoire {
+  width: min(100%, 316px);
+  --seat-width: 68px;
+}
+
+.seat-ring.is-compact.has-grimoire.is-size-lg {
+  --seat-width: 58px;
+}
+
+.seat-token-wrap {
+  display: inline-flex;
+  border-radius: 999px;
+}
+
+.seat-token-wrap.is-dead .role-token {
+  opacity: 0.45;
+  filter: grayscale(0.5);
+}
+
+.seat-token-wrap.block .role-token {
+  outline: 3px solid var(--color-kumo-danger);
+}
+
+.seat-node.is-grim-evil .role-token {
+  border-color: rgba(220, 38, 38, 0.8);
+  outline: 1.5px solid rgba(220, 38, 38, 0.45);
+}
+
+.seat-ring.has-grimoire .seat-role {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #e2d5bc;
+  font-weight: 600;
+}
+
+.seat-grim-tags {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 1px;
+}
+
+.seat-grim-tag {
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 0.5625rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+.seat-grim-tag.is-drunk {
+  background: #3b2a12;
+  color: #f3c87a;
+}
+
+.seat-grim-tag.is-poison {
+  background: #2b1838;
+  color: #d8b4fe;
+}
+
+.seat-grim-tag.is-herring {
+  background: #3a1418;
+  color: #fca5a5;
+}
+
+.grimoire-notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.grimoire-note {
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid var(--color-kumo-line);
+  background: #14161c;
+}
+
+.grimoire-note.is-drunk {
+  border-color: rgba(201, 162, 89, 0.45);
+  color: #f3c87a;
+}
+
+.grimoire-note.is-poison {
+  border-color: rgba(168, 85, 247, 0.45);
+  color: #d8b4fe;
+}
+
+.grimoire-note.is-herring {
+  border-color: rgba(220, 38, 38, 0.45);
+  color: #fca5a5;
+}
+
+
