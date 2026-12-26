@@ -28,6 +28,7 @@ body {
   width: 100%;
   max-width: 72rem;
   margin: 0 auto;
+  overflow-x: hidden;
   padding:
     max(10px, env(safe-area-inset-top))
     max(12px, env(safe-area-inset-right))
@@ -118,14 +119,14 @@ body {
 }
 
 .role-token-sm {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   margin: 0;
 }
 
 .role-token-lg {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
 }
 
 .role-token-fallback {
@@ -267,7 +268,7 @@ body {
   display: block;
   width: 100%;
   margin-top: 4px;
-  border-radius: 16px;
+  border-radius: 14px;
   padding: 10px 12px;
   text-align: left;
   color: inherit;
@@ -282,7 +283,14 @@ body {
 }
 
 .role-card .role-token {
+  width: 44px;
+  height: 44px;
   margin: 0;
+}
+
+.role-card.is-concealed {
+  padding-top: 9px;
+  padding-bottom: 9px;
 }
 
 .role-card-eyebrow {
@@ -298,6 +306,13 @@ body {
   font-weight: 650;
   line-height: 1.15;
   letter-spacing: -0.01em;
+}
+
+.role-card-hint {
+  font-size: 0.875rem;
+  font-weight: 550;
+  line-height: 1.2;
+  color: var(--color-kumo-subtle);
 }
 
 .role-card-toggle {
@@ -468,6 +483,14 @@ body {
   animation: journal-in 220ms ease-out;
 }
 
+.journal-concealed {
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 0.8125rem;
+  color: var(--color-kumo-subtle);
+  background: var(--color-kumo-tint);
+}
+
 .play-rail-tabs .journal-feed {
   max-height: min(52dvh, 520px);
 }
@@ -608,7 +631,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 34px;
+  min-height: 44px;
   border-radius: 9px;
   font-size: 0.875rem;
   font-weight: 600;
@@ -660,13 +683,13 @@ body {
   }
 
   .role-token-sm {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
   }
 
   .role-token-lg {
-    width: 76px;
-    height: 76px;
+    width: 52px;
+    height: 52px;
   }
 
   .seat-name {
@@ -684,18 +707,27 @@ body {
 
   .role-card {
     margin-top: 8px;
-    border-radius: 20px;
-    padding: 16px 18px;
+    border-radius: 16px;
+    padding: 12px 14px;
+  }
+
+  .role-card .role-token {
+    width: 48px;
+    height: 48px;
   }
 
   .role-card-name {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
+  }
+
+  .role-card-hint {
+    font-size: 0.9375rem;
   }
 
   .role-card-body {
-    margin-top: 12px;
-    padding-top: 12px;
-    font-size: 0.9375rem;
+    margin-top: 10px;
+    padding-top: 10px;
+    font-size: 0.875rem;
   }
 
   .phase-banner {
@@ -1011,8 +1043,8 @@ body {
 .slayer-panel-close {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--color-kumo-line);
   border-radius: 999px;
   background: var(--color-kumo-base);
@@ -1468,6 +1500,25 @@ body {
   opacity: 0.6;
 }
 
+.seat-node.is-self .seat-avatar,
+.seat-node.is-self .role-token {
+  box-shadow: 0 0 0 2px var(--gold-accent);
+}
+
+.seat-bot {
+  position: absolute;
+  bottom: 1px;
+  left: -4px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-kumo-elevated);
+  color: var(--color-kumo-subtle);
+  border: 1px solid var(--color-kumo-line);
+}
+
 .seat-vote {
   position: absolute;
   top: -4px;
@@ -1807,6 +1858,25 @@ body {
   flex: none;
 }
 
+.script-role-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.script-role-row .role-token {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .script-role-row .role-token {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 @keyframes gameover-pop {
   from {
     transform: scale(0.95);
@@ -1897,6 +1967,12 @@ body {
   color: #f4ead6;
 }
 
+.action-toast-icon .role-token {
+  width: 34px;
+  height: 34px;
+  margin: 0;
+}
+
 .action-toast.is-danger .action-toast-icon {
   color: #f87171;
 }
@@ -1932,8 +2008,8 @@ body {
 
 .action-toast-close {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
   border: 0;
   background: rgba(255, 255, 255, 0.07);
@@ -2014,7 +2090,8 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 8px;
+  min-height: 36px;
+  padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid var(--color-kumo-line);
   background: var(--color-kumo-base);
@@ -2156,23 +2233,27 @@ body {
   height: 22px;
 }
 
-.phase-dial-wheel.is-night {
+.phase-dial-wheel.is-entering.is-night {
   animation: dial-rotate-night 620ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
 }
 
-.phase-dial-wheel.is-dawn,
-.phase-dial-wheel.is-day {
+.phase-dial-wheel.is-entering.is-dawn,
+.phase-dial-wheel.is-entering.is-day {
   animation: dial-rotate-day 620ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
 }
 
 .phase-dial-wheel.is-night .phase-dial-emblem {
+  animation: moon-sway 5.5s ease-in-out infinite;
+}
+
+.phase-dial-wheel.is-entering.is-night .phase-dial-emblem {
   animation:
     emblem-spin-night 680ms cubic-bezier(0.22, 1.15, 0.36, 1) both,
     moon-sway 5.5s ease-in-out 720ms infinite;
 }
 
-.phase-dial-wheel.is-dawn .phase-dial-emblem,
-.phase-dial-wheel.is-day .phase-dial-emblem {
+.phase-dial-wheel.is-entering.is-dawn .phase-dial-emblem,
+.phase-dial-wheel.is-entering.is-day .phase-dial-emblem {
   animation: emblem-spin-day 680ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
 }
 
@@ -2185,7 +2266,7 @@ body {
   color: #e6cfa2;
 }
 
-.dawn-banner {
+.dawn-banner.is-entering {
   transform-origin: 50% 220%;
   animation: dial-rotate-day 560ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
 }
@@ -3023,6 +3104,232 @@ body {
 .elo-delta.is-down {
   background: rgba(185, 28, 28, 0.25);
   color: #fca5a5;
+}
+
+/* Town table / list view */
+.town-board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.town-view-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  width: min(100%, 240px);
+  margin: 0 auto;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--color-kumo-tint);
+}
+
+.town-view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-kumo-subtle);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.town-view-btn.is-active {
+  color: var(--color-kumo-default);
+  background: var(--color-kumo-elevated);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.town-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.town-list-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  color: var(--color-kumo-subtle);
+  font-size: 0.8125rem;
+}
+
+.town-list-summary strong {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: #f4ead6;
+}
+
+.town-list-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.town-list-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--color-kumo-line);
+  background: var(--color-kumo-elevated);
+}
+
+.town-list-row.is-self {
+  border-color: var(--gold-line);
+  background: color-mix(in srgb, var(--gold-accent) 10%, var(--color-kumo-elevated));
+}
+
+.town-list-row.is-block {
+  border-color: color-mix(in srgb, var(--color-kumo-danger) 55%, var(--color-kumo-line));
+}
+
+.town-list-row.is-dead {
+  opacity: 0.78;
+}
+
+.town-list-row.is-away {
+  opacity: 0.7;
+}
+
+.town-list-row.is-grim-evil {
+  border-color: rgba(220, 38, 38, 0.55);
+}
+
+.town-list-seat {
+  flex: none;
+  width: 1.4rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-kumo-subtle);
+  text-align: center;
+}
+
+.town-list-avatar-wrap {
+  position: relative;
+  flex: none;
+}
+
+.town-list-avatar,
+.town-list .role-token-sm {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+}
+
+.town-list-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.town-list-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.town-list-row.is-dead .town-list-name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.town-list-you {
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-accent);
+}
+
+.town-list-role {
+  margin-top: 1px;
+  font-size: 0.75rem;
+  color: #e2d5bc;
+}
+
+.town-list-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.town-list-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--color-kumo-line);
+  background: var(--color-kumo-tint);
+  color: var(--color-kumo-subtle);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.town-list-badge.is-dead,
+.town-list-badge.is-away,
+.town-list-badge.is-waiting {
+  color: var(--color-kumo-subtle);
+}
+
+.town-list-badge.is-bot {
+  color: var(--color-kumo-default);
+}
+
+.town-list-badge.is-block,
+.town-list-badge.is-no {
+  border-color: color-mix(in srgb, var(--color-kumo-danger) 45%, var(--color-kumo-line));
+  color: #fca5a5;
+}
+
+.town-list-badge.is-yes,
+.town-list-badge.is-ready {
+  border-color: color-mix(in srgb, var(--color-kumo-success) 45%, var(--color-kumo-line));
+  color: #86efac;
+}
+
+.town-list-badge.is-drunk {
+  border-color: rgba(201, 162, 89, 0.45);
+  color: #f3c87a;
+}
+
+.town-list-badge.is-poison {
+  border-color: rgba(168, 85, 247, 0.45);
+  color: #d8b4fe;
+}
+
+.town-list-badge.is-herring {
+  border-color: rgba(220, 38, 38, 0.45);
+  color: #fca5a5;
+}
+
+@media (pointer: coarse) {
+  .town-view-btn {
+    min-height: 44px;
+  }
+
+  .lobby-row {
+    min-height: 44px;
+  }
 }
 
 

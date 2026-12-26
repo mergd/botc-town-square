@@ -1,4 +1,4 @@
-import { Skull } from "@phosphor-icons/react";
+import { CheckCircle, Robot, Skull } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { RoleToken } from "@/components/RoleToken";
 import { seatColor } from "@/lib/playerColor";
@@ -15,11 +15,15 @@ export function TownSquare({
   highlightId,
   center,
   grimoire,
+  selfId,
+  showReady = false,
 }: {
   seats: PublicSeat[];
   highlightId?: string | null;
   center?: ReactNode;
   grimoire?: GrimoireSeat[] | null;
+  selfId?: string | null;
+  showReady?: boolean;
 }) {
   const count = Math.max(seats.length, 1);
   const alive = seats.filter((s) => s.alive).length;
@@ -48,12 +52,14 @@ export function TownSquare({
         const displayRole = seat.revealedRole ?? grim?.role ?? null;
         const displayRoleName = seat.revealedRoleName ?? grim?.roleName ?? null;
         const isGrimEvil = grim?.alignment === "evil";
+        const isSelf = selfId === seat.id;
 
         return (
           <div
             key={seat.id}
-            className={`seat-node ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${isGrimEvil ? "is-grim-evil" : ""}`}
+            className={`seat-node ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${isGrimEvil ? "is-grim-evil" : ""} ${isSelf ? "is-self" : ""}`}
             style={{ left, top }}
+            title={seat.name}
           >
             <div className="seat-avatar-wrap">
               {displayRole ? (
@@ -68,6 +74,11 @@ export function TownSquare({
                   {seat.alive ? seat.name.slice(0, 2).toUpperCase() : <Skull size="55%" weight="fill" aria-hidden />}
                 </div>
               )}
+              {showReady && seat.alive && seat.ready && (
+                <span className="seat-ready" title="Ready">
+                  <CheckCircle size={14} weight="fill" aria-hidden />
+                </span>
+              )}
               {seat.currentVote !== null && (
                 <span className={`seat-vote ${seat.currentVote ? "is-yes" : "is-no"}`}>
                   {seat.currentVote ? "Y" : "N"}
@@ -75,6 +86,11 @@ export function TownSquare({
               )}
               {!seat.alive && seat.ghostVoteAvailable && <span className="seat-ghost" title="Ghost vote left" />}
               {seat.isOnBlock && <span className="seat-block-flag">Block</span>}
+              {seat.isBot && (
+                <span className="seat-bot" title="Bot">
+                  <Robot size={10} weight="fill" aria-hidden />
+                </span>
+              )}
             </div>
             <div className="seat-name" style={{ color: seat.alive ? color.fg : undefined }}>
               {seat.name}

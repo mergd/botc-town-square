@@ -24,7 +24,7 @@ export function ScriptList({ scriptId }: { scriptId?: ScriptId }) {
           <h3 className="mb-2 text-xs uppercase tracking-[0.18em] text-kumo-subtle">{group.type}</h3>
           <div className="flex flex-col gap-2">
             {group.ids.map((id) => (
-              <div key={id} className="flex items-start gap-3">
+              <div key={id} className="script-role-row">
                 <RoleToken role={id} size="sm" />
                 <div>
                   <div className="font-medium">{ROLES[id].name}</div>

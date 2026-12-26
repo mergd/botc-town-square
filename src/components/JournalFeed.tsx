@@ -29,16 +29,20 @@ interface NamedSeat {
 export function JournalFeed({
   entries,
   seats,
+  hidden = false,
   emptyLabel = "No journal entries yet.",
 }: {
   entries: JournalEntry[];
   seats: NamedSeat[];
+  hidden?: boolean;
   emptyLabel?: string;
 }) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const stickToBottomRef = useRef(true);
-  const lastId = entries.at(-1)?.id ?? "";
-  const items = useMemo(() => buildJournalFeed(entries), [entries]);
+  const visible = hidden ? entries.filter((entry) => !entry.private) : entries;
+  const concealedPrivate = hidden && entries.some((entry) => entry.private);
+  const lastId = visible.at(-1)?.id ?? "";
+  const items = useMemo(() => buildJournalFeed(visible), [visible]);
 
   const scrollToBottomIfStuck = () => {
     const el = scrollerRef.current;
@@ -48,7 +52,7 @@ export function JournalFeed({
 
   useEffect(() => {
     scrollToBottomIfStuck();
-  }, [entries.length, lastId]);
+  }, [visible.length, lastId, concealedPrivate]);
 
   useEffect(() => {
     const el = scrollerRef.current;
@@ -69,7 +73,12 @@ export function JournalFeed({
         stickToBottomRef.current = distance < NEAR_BOTTOM_PX;
       }}
     >
-      {entries.length === 0 && <p className="journal-feed-empty">{emptyLabel}</p>}
+      {concealedPrivate && (
+        <p className="journal-concealed">Private notes are hidden with your role.</p>
+      )}
+      {visible.length === 0 && !concealedPrivate && (
+        <p className="journal-feed-empty">{emptyLabel}</p>
+      )}
       {items.map((item) => {
         if (item.type === "divider") {
           return (

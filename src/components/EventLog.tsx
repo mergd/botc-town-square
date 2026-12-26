@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Crosshair,
   Crown,
@@ -48,7 +48,36 @@ function LogIcon({ kind, text }: { kind: PublicLogKind; text: string }) {
       ) : (
         <Sun size={15} weight="fill" aria-hidden />
       );
+    default: {
+      const exhaustive: never = kind;
+      return exhaustive;
+    }
   }
+}
+
+function useLatestEnter(latestId: string | null): boolean {
+  const seen = useRef<string | null>(null);
+  const [play, setPlay] = useState(false);
+
+  useEffect(() => {
+    if (latestId === null) return;
+    if (seen.current === null) {
+      seen.current = latestId;
+      return;
+    }
+    if (seen.current !== latestId) {
+      seen.current = latestId;
+      setPlay(true);
+    }
+  }, [latestId]);
+
+  useEffect(() => {
+    if (!play) return;
+    const timeout = window.setTimeout(() => setPlay(false), 280);
+    return () => window.clearTimeout(timeout);
+  }, [play]);
+
+  return play;
 }
 
 export function EventLog({
@@ -63,6 +92,8 @@ export function EventLog({
   variant?: "card" | "stream";
 }) {
   const listRef = useRef<HTMLOListElement | null>(null);
+  const latestId = entries.at(-1)?.id ?? null;
+  const animateLatest = useLatestEnter(latestId);
 
   useEffect(() => {
     if (variant !== "stream") return;
@@ -89,7 +120,7 @@ export function EventLog({
           return (
             <li
               key={entry.id}
-              className={`tv-chat-msg is-${kind} ${age === 0 ? "is-latest" : age > 5 ? "is-older" : ""}`}
+              className={`tv-chat-msg is-${kind} ${age === 0 && animateLatest ? "is-latest" : age > 5 ? "is-older" : ""}`}
             >
               <span className="tv-chat-badge">{phaseChip(entry)}</span>
               <span className="tv-chat-icon">
@@ -113,7 +144,7 @@ export function EventLog({
         return (
           <li
             key={entry.id}
-            className={`event-log-item is-${kind} ${idx === 0 ? "is-latest" : ""}`}
+            className={`event-log-item is-${kind} ${idx === 0 && animateLatest ? "is-latest" : ""}`}
           >
             <span className="event-log-icon">
               <LogIcon kind={kind} text={entry.text} />
