@@ -170,6 +170,13 @@ export function openCurrentNightStep(state: GameState): void {
   state.nightPrompts = {};
   state.nightWaveSteps = {};
   if (!wave || wave.length === 0) {
+    if (state.nightNumber === 1 && (state.nightRound ?? 0) === 0) {
+      state.nightRound = 1;
+      for (const player of state.players) {
+        state.nightPrompts[player.id] = SLEEP_PROMPT;
+      }
+      return;
+    }
     finishNight(state);
     return;
   }
@@ -195,6 +202,13 @@ export function openCurrentNightStep(state: GameState): void {
   }
 
   if (!hasAnyActor) {
+    if (state.nightNumber === 1 && (state.nightRound ?? 0) === 0) {
+      state.nightRound = 1;
+      for (const player of state.players) {
+        state.nightPrompts[player.id] = SLEEP_PROMPT;
+      }
+      return;
+    }
     advanceNightStep(state);
     return;
   }

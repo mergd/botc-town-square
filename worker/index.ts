@@ -7,6 +7,14 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    if (request.method === "GET" && url.pathname === "/api/version") {
+      const asset = await env.ASSETS.fetch(new Request(new URL("/version.json", url.origin)));
+      const headers = new Headers(asset.headers);
+      headers.set("content-type", "application/json");
+      headers.set("cache-control", "no-store, no-cache, must-revalidate");
+      return new Response(asset.body, { status: asset.status, headers });
+    }
+
     if (request.method === "POST" && url.pathname === "/api/rooms") {
       for (let attempt = 0; attempt < 12; attempt += 1) {
         const code = makeRoomCode();
