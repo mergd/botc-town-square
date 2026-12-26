@@ -17,6 +17,7 @@ export interface RoomRecord {
   name?: string | null;
   hostToken: string;
   designatedHostId?: string | null;
+  designatedHostCleared?: boolean;
   seats: SeatRecord[];
   settings: RoomSettings;
   game: GameState;
@@ -41,6 +42,7 @@ export function createRoomRecord(code: string): RoomRecord {
     name: null,
     hostToken: makeSecret(),
     designatedHostId: null,
+    designatedHostCleared: false,
     seats: [],
     settings: { ...DEFAULT_SETTINGS },
     game: newGame(DEFAULT_SETTINGS),
@@ -100,6 +102,7 @@ export function joinRoom(
     connected: true,
   };
   room.seats.push(seat);
+  assignDefaultDesignatedHost(room);
   syncPlayers(room);
   return { playerId: seat.id, token: seat.token };
 }
@@ -150,6 +153,7 @@ export function updateLobby(
       throw new Error("Unknown player");
     }
     room.designatedHostId = nextId;
+    room.designatedHostCleared = nextId === null;
   }
   if (patch.settings || patch.kickId || patch.order || patch.addBots || patch.clearBots) {
     if (room.game.phase !== "lobby" && room.game.phase !== "gameover") {
@@ -169,11 +173,8 @@ export function updateLobby(
     room.game.settings = room.settings;
   }
   if (patch.clearBots) {
-    const botIds = new Set(room.seats.filter((s) => s.isBot).map((s) => s.id));
     room.seats = room.seats.filter((s) => !s.isBot);
-    if (room.designatedHostId && botIds.has(room.designatedHostId)) {
-      room.designatedHostId = null;
-    }
+    reassignDesignatedHostIfMissing(room);
   }
   if (patch.addBots && patch.addBots > 0) {
     const toAdd = Math.min(Math.floor(patch.addBots), Math.max(0, 15 - room.seats.length));
@@ -197,9 +198,7 @@ export function updateLobby(
   }
   if (patch.kickId) {
     room.seats = room.seats.filter((s) => s.id !== patch.kickId);
-    if (room.designatedHostId === patch.kickId) {
-      room.designatedHostId = null;
-    }
+    reassignDesignatedHostIfMissing(room);
   }
   if (patch.order) {
     const map = new Map(room.seats.map((s) => [s.id, s]));
@@ -431,6 +430,25 @@ function phaseDeadline(game: GameState): number | null {
       return exhaustive;
     }
   }
+}
+
+function firstHumanSeatId(room: RoomRecord): string | null {
+  return room.seats.find((seat) => !seat.isBot)?.id ?? null;
+}
+
+function designatedHostStillSeated(room: RoomRecord): boolean {
+  return Boolean(room.designatedHostId && room.seats.some((seat) => seat.id === room.designatedHostId));
+}
+
+function assignDefaultDesignatedHost(room: RoomRecord): void {
+  if (room.designatedHostCleared || designatedHostStillSeated(room)) return;
+  room.designatedHostId = firstHumanSeatId(room);
+}
+
+function reassignDesignatedHostIfMissing(room: RoomRecord): void {
+  if (designatedHostStillSeated(room)) return;
+  if (room.designatedHostId) room.designatedHostId = null;
+  assignDefaultDesignatedHost(room);
 }
 
 function isAuthorizedHost(room: RoomRecord, auth: HostAuth): boolean {

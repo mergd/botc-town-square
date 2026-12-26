@@ -26,6 +26,7 @@ import { ActionToast } from "@/components/ActionToast";
 import { TownSquare } from "@/components/TownSquare";
 import { getScript } from "@/engine/scripts";
 import { fetchQr, sendAction, startRoom, updateLobby, type RoomPayload } from "@/lib/api";
+import { designatedHostAfterRemoval } from "@/lib/designatedHost";
 import { loadSoundEnabled, saveSoundEnabled, stopHostSpeech, unlockHostAudio } from "@/lib/hostAudio";
 import { ColoredText } from "@/components/ColoredText";
 import { loadHost } from "@/lib/session";
@@ -129,10 +130,11 @@ export default function HostRoomPage() {
       nextLobby = { ...nextLobby, name: trimmed || null };
     }
     if (patch.kickId) {
+      const seats = nextLobby.seats.filter((seat) => seat.id !== patch.kickId);
       nextLobby = {
         ...nextLobby,
-        seats: nextLobby.seats.filter((seat) => seat.id !== patch.kickId),
-        designatedHostId: nextLobby.designatedHostId === patch.kickId ? null : nextLobby.designatedHostId,
+        seats,
+        designatedHostId: designatedHostAfterRemoval(seats, nextLobby.designatedHostId, patch.kickId),
       };
     }
     if ("designatedHostId" in patch) {
