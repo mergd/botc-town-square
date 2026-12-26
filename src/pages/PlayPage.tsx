@@ -17,6 +17,7 @@ import { Badge, Button, Collapsible, LayerCard, Select, Text } from "@fldr/ui";
 import { GameOverBanner } from "@/components/GameOverBanner";
 import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
 import { LobbySeatList } from "@/components/LobbySeatList";
+import { isDevMode } from "@/lib/devMode";
 import { PhaseDial } from "@/components/PhaseDial";
 import { ReadyButton } from "@/components/ReadyButton";
 import { ReadyStatus } from "@/components/ReadyStatus";
@@ -352,7 +353,8 @@ export default function PlayPage() {
                       void patchLobby({ designatedHostId: playerId }).catch(() => undefined)
                     }
                   />
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  {isDevMode() && (
+<div className="mt-3 flex flex-wrap gap-2">
                     {lobbySeats.length < 7 && (
                       <Button
                         type="button"
@@ -388,6 +390,7 @@ export default function PlayPage() {
                       </Button>
                     )}
                   </div>
+)}
                   <Collapsible.Root className="mt-3">
                     <Collapsible.DefaultTrigger>Game settings</Collapsible.DefaultTrigger>
                     <Collapsible.DefaultPanel>

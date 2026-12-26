@@ -1,3 +1,4 @@
+import { isDevMode } from "@/lib/devMode";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -320,7 +321,8 @@ export default function HostRoomPage() {
                 onKick={(playerId) => void patchLobby({ kickId: playerId }).catch(() => undefined)}
                 onSetDesignatedHost={(playerId) => void patchLobby({ designatedHostId: playerId }).catch(() => undefined)}
               />
-              <div className="mt-3 flex flex-wrap gap-2">
+              {isDevMode() && (
+<div className="mt-3 flex flex-wrap gap-2">
                 {seats.length < 7 && (
                   <Button
                     type="button"
@@ -356,6 +358,7 @@ export default function HostRoomPage() {
                   </Button>
                 )}
               </div>
+)}
               <Collapsible.Root className="mt-4">
                 <Collapsible.DefaultTrigger>Game settings</Collapsible.DefaultTrigger>
                 <Collapsible.DefaultPanel>
