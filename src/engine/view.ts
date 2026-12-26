@@ -71,6 +71,12 @@ export function publicView(state: GameState): PublicView {
   const threshold =
     state.phase === "night" ? Math.ceil(publicLiving / 2) : voteThreshold(state);
   const showBlock = state.phase === "nominations" || state.phase === "voting";
+  const humanPlayers = state.players.filter((p) => !p.isBot);
+  const voterPool = humanPlayers.length > 0 ? humanPlayers : state.players;
+  const activeNewGameVotes = (state.newGameVoteIds ?? []).filter((id) =>
+    voterPool.some((p) => p.id === id),
+  );
+  const newGameVoteThreshold = Math.max(1, Math.ceil(voterPool.length / 2));
 
   return {
     phase: state.phase,
@@ -83,6 +89,8 @@ export function publicView(state: GameState): PublicView {
     voteThreshold: threshold,
     skipCount: activeSkipIds.length,
     skipThreshold: threshold,
+    newGameVoteCount: activeNewGameVotes.length,
+    newGameVoteThreshold,
     winner: state.winner,
     winReason: state.winReason,
     dawnDeaths: state.dawnDeaths
@@ -261,6 +269,8 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
       (state.phase === "discussion" ||
         (state.phase === "nominations" && !state.currentNomination)),
     hasSkippedPhase: Boolean(state.daySkipIds?.includes(player.id)),
+    canVoteNewGame: state.phase === "gameover",
+    hasVotedNewGame: Boolean(state.newGameVoteIds?.includes(player.id)),
     canUseSlayer:
       hasSlayerOnScript &&
       player.alive &&

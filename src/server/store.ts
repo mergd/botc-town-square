@@ -262,6 +262,16 @@ export function act(
     touchRoom(room);
     return;
   }
+  if (action.type === "voteNewGame") {
+    const seat = room.seats.find((s) => secretsMatch(s.token, auth.playerToken));
+    if (!seat) throw new Error("Not authorized");
+    room.game.settings = room.settings;
+    room.game = applyAction(room.game, { kind: "player", playerId: seat.id }, action);
+    syncPlayers(room);
+    markDawn(room.game);
+    touchRoom(room);
+    return;
+  }
   if (isHostAction(action) && isAuthorizedHost(room, auth)) {
     room.game = applyAction(room.game, { kind: "host" }, action);
     markDawn(room.game);
@@ -427,6 +437,7 @@ function isHostAction(action: ClientAction): boolean {
     case "nominate":
     case "vote":
     case "skipPhase":
+    case "voteNewGame":
       return false;
     default: {
       const exhaustive: never = action;

@@ -530,6 +530,14 @@ export default function PlayPage() {
                     winReason={playerView.winReason}
                     seats={playerView.seats}
                     you={playerView.you}
+                    newGameVoteCount={playerView.newGameVoteCount}
+                    newGameVoteThreshold={playerView.newGameVoteThreshold}
+                    hasVotedNewGame={playerView.you.hasVotedNewGame}
+                    onVoteNewGame={
+                      playerView.you.canVoteNewGame
+                        ? () => void act({ type: "voteNewGame" }).catch(() => undefined)
+                        : undefined
+                    }
                     onRestart={
                       isDesignatedHost
                         ? () => void act({ type: "restartGame" }).catch(() => undefined)

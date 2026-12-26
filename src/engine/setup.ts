@@ -60,6 +60,7 @@ export function createLobbyState(settings: RoomSettings, seed: number): GameStat
     nominationEndsAt: null,
     nominationRemainingMs: null,
     daySkipIds: [],
+    newGameVoteIds: [],
     currentNomination: null,
     nominationsToday: [],
     onBlockId: null,

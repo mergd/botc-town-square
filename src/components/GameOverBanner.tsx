@@ -58,6 +58,10 @@ export function GameOverBanner({
   you,
   onRestart,
   onLobby,
+  newGameVoteCount = 0,
+  newGameVoteThreshold = 0,
+  hasVotedNewGame = false,
+  onVoteNewGame,
   showRoster = true,
 }: {
   winner: Winner | null;
@@ -67,6 +71,10 @@ export function GameOverBanner({
   you?: PlayerPrivateView;
   onRestart?: () => void;
   onLobby?: () => void;
+  newGameVoteCount?: number;
+  newGameVoteThreshold?: number;
+  hasVotedNewGame?: boolean;
+  onVoteNewGame?: () => void;
   showRoster?: boolean;
 }) {
   if (!winner) return null;
@@ -115,7 +123,12 @@ export function GameOverBanner({
             {you.isDrunk ? ` (believed ${you.believedRoleName})` : ""}
           </div>
         )}
-        {(onRestart || onLobby) && (
+        {!onVoteNewGame && newGameVoteCount > 0 && newGameVoteThreshold > 0 && (
+          <p className="gameover-reason">
+            {newGameVoteCount} / {newGameVoteThreshold} players voted for a new game
+          </p>
+        )}
+        {(onRestart || onLobby || onVoteNewGame) && (
           <div className="gameover-actions">
             {onRestart && (
               <Button className="mobile-cta-btn flex-1" variant="primary" size="lg" onClick={onRestart}>
@@ -126,6 +139,19 @@ export function GameOverBanner({
             {onLobby && (
               <Button className="mobile-action-btn flex-1" variant="secondary" size="lg" onClick={onLobby}>
                 Back to lobby
+              </Button>
+            )}
+            {!onRestart && onVoteNewGame && (
+              <Button
+                className="mobile-cta-btn flex-1"
+                variant={hasVotedNewGame ? "secondary" : "primary"}
+                size="lg"
+                onClick={onVoteNewGame}
+              >
+                <ArrowCounterClockwise size={20} weight="bold" aria-hidden />
+                {hasVotedNewGame
+                  ? `Voted for new game (${newGameVoteCount}/${newGameVoteThreshold}) · Tap to undo`
+                  : `Vote for new game (${newGameVoteCount}/${newGameVoteThreshold})`}
               </Button>
             )}
           </div>

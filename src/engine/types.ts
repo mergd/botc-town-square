@@ -356,6 +356,7 @@ export interface GameState {
   nominationEndsAt: number | null;
   nominationRemainingMs?: number | null;
   daySkipIds?: string[];
+  newGameVoteIds?: string[];
   currentNomination: NominationState | null;
   nominationsToday: DayVoteRecord[];
   onBlockId: string | null;
@@ -397,6 +398,7 @@ export type ClientAction =
   | { type: "nominate"; targetId: string }
   | { type: "vote"; yes: boolean }
   | { type: "skipPhase" }
+  | { type: "voteNewGame" }
   | { type: "pauseDiscussion" }
   | { type: "resumeDiscussion" }
   | { type: "addDiscussionMinute" }
@@ -436,6 +438,8 @@ export interface PublicView {
   voteThreshold: number;
   skipCount: number;
   skipThreshold: number;
+  newGameVoteCount: number;
+  newGameVoteThreshold: number;
   winner: Winner | null;
   winReason: string | null;
   dawnDeaths: { id: string; name: string }[];
@@ -501,6 +505,8 @@ export interface PlayerPrivateView {
   myVote: boolean | null;
   canSkipPhase: boolean;
   hasSkippedPhase: boolean;
+  canVoteNewGame: boolean;
+  hasVotedNewGame: boolean;
   canUseSlayer: boolean;
   nightPrompt: NightPrompt | null;
   spyGrimoire: { night: number; seats: GrimoireSeat[] } | null;

@@ -389,6 +389,8 @@ function HostGame({
               seats={view.seats}
               grimoire={view.grimoire}
               showRoster={false}
+              newGameVoteCount={view.newGameVoteCount}
+              newGameVoteThreshold={view.newGameVoteThreshold}
               onRestart={() => void act({ type: "restartGame" }).catch(() => undefined)}
               onLobby={() => void act({ type: "playAgain" }).catch(() => undefined)}
             />

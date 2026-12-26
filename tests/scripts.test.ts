@@ -138,4 +138,32 @@ describe("Multi-script support (TB, BMR, S&V)", () => {
     updateLobby(room, room.hostToken, { clearBots: true });
     expect(room.seats).toHaveLength(0);
   });
+
+  it("triggers a new game once a majority of players vote for a new game after gameover", () => {
+    const state = startGame(
+      newGame({ ...DEFAULT_SETTINGS, scriptId: "tb" }, 55),
+      makeSeats(5),
+      { seed: 55 },
+    );
+    state.phase = "gameover";
+    state.winner = "good";
+    state.winReason = "The Demon is dead.";
+
+    // 5 players -> threshold 3
+    let next = applyAction(state, { kind: "player", playerId: "p1" }, { type: "voteNewGame" });
+    expect(next.phase).toBe("gameover");
+    expect(next.newGameVoteIds).toEqual(["p1"]);
+
+    // Toggle off and back on
+    next = applyAction(next, { kind: "player", playerId: "p1" }, { type: "voteNewGame" });
+    expect(next.newGameVoteIds).toEqual([]);
+    next = applyAction(next, { kind: "player", playerId: "p1" }, { type: "voteNewGame" });
+    next = applyAction(next, { kind: "player", playerId: "p2" }, { type: "voteNewGame" });
+    expect(next.phase).toBe("gameover");
+
+    // 3rd vote hits majority -> starts fresh game
+    next = applyAction(next, { kind: "player", playerId: "p3" }, { type: "voteNewGame" });
+    expect(["night", "dawn"]).toContain(next.phase);
+    expect(next.winner).toBeNull();
+  });
 });

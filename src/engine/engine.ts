@@ -99,6 +99,27 @@ export function applyAction(
       requirePlayerActor(actor);
       handleSkipPhase(next, actor.playerId);
       break;
+    case "voteNewGame": {
+      requirePlayerActor(actor);
+      if (next.phase !== "gameover") throw new Error("You can only vote for a new game after the game ends");
+      const humans = next.players.filter((p) => !p.isBot);
+      const pool = humans.length > 0 ? humans : next.players;
+      const current = (next.newGameVoteIds ?? []).filter((id) => pool.some((p) => p.id === id));
+      if (current.includes(actor.playerId)) {
+        next.newGameVoteIds = current.filter((id) => id !== actor.playerId);
+      } else {
+        next.newGameVoteIds = [...current, actor.playerId];
+      }
+      const needed = Math.max(1, Math.ceil(pool.length / 2));
+      if (next.newGameVoteIds.length >= needed) {
+        return startGame(
+          next,
+          next.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot })),
+          { allowActiveRestart: true, seed: freshSeed() },
+        );
+      }
+      break;
+    }
     case "pauseDiscussion":
       requireHost(actor);
       pauseDiscussion(next);
