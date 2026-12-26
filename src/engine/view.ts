@@ -202,6 +202,7 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
           .map((p) => ({
             id: p.id,
             name: p.name,
+            roleType: (ROLES[p.role].type === "demon" ? "demon" : "minion") as "demon" | "minion",
             roleName: ROLES[player.role].type === "demon" || ROLES[p.role].type === "demon" ? roleName(p.role) : undefined,
           }))
       : [];

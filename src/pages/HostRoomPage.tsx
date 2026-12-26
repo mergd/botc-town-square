@@ -21,6 +21,7 @@ import { SlayerAnnouncement } from "@/components/SlayerAnnouncement";
 import { TownSquare } from "@/components/TownSquare";
 import { fetchQr, sendAction, startRoom, updateLobby, type RoomPayload } from "@/lib/api";
 import { loadSoundEnabled, saveSoundEnabled, stopHostSpeech, unlockHostAudio } from "@/lib/hostAudio";
+import { ColoredText } from "@/components/ColoredText";
 import { seatColor } from "@/lib/playerColor";
 import { loadHost } from "@/lib/session";
 import { useCountdown } from "@/lib/useCountdown";
@@ -362,7 +363,7 @@ function HostGame({
               </div>
             )}
             {view.onBlock && !view.currentNomination && (
-              <div className="mt-2 text-lg sm:text-xl">On the block: {view.onBlock.name} ({view.onBlock.votes})</div>
+              <div className="mt-2 text-lg sm:text-xl">On the block: <ColoredText text={view.onBlock.name} seats={view.seats} /> ({view.onBlock.votes})</div>
             )}
             {(view.phase === "discussion" || (view.phase === "nominations" && !view.currentNomination)) &&
               view.skipCount > 0 && (
@@ -392,7 +393,7 @@ function HostGame({
         <LayerCard>
           <LayerCard.Secondary>Town log · {view.publicLog.length}</LayerCard.Secondary>
           <LayerCard.Primary>
-            <EventLog entries={view.publicLog} />
+            <EventLog entries={view.publicLog} seats={view.seats} />
           </LayerCard.Primary>
         </LayerCard>
         {view.nominationsToday.length > 0 && view.phase !== "night" && view.phase !== "gameover" && (

@@ -24,6 +24,7 @@ import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { SlayerAnnouncement } from "@/components/SlayerAnnouncement";
 import { TownSquare } from "@/components/TownSquare";
 import { sendAction, startRoom, updateLobby } from "@/lib/api";
+import { ColoredText } from "@/components/ColoredText";
 import { seatColor } from "@/lib/playerColor";
 import { clearPlayer, loadPlayer } from "@/lib/session";
 import { useCompletedRound } from "@/lib/useCompletedRound";
@@ -411,9 +412,15 @@ export default function PlayPage() {
               <div className="role-card-body">
                 <p className="text-kumo-subtle">{playerView.you.believedAbility}</p>
                 {playerView.you.teammates.length > 0 && (
-                  <p className="mt-1 text-sm">
-                    Evil: {playerView.you.teammates.map((t) => t.name).join(", ")}
-                  </p>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+                    <span>Evil team:</span>
+                    {playerView.you.teammates.map((t) => (
+                      <span key={t.id} className={`team-tag is-${t.roleType}`}>
+                        <span className="team-tag-kind">{t.roleType === "demon" ? "Demon" : "Minion"}</span>
+                        <ColoredText text={t.name} seats={playerView.seats} />
+                      </span>
+                    ))}
+                  </div>
                 )}
                 {playerView.you.bluffs.length > 0 && (
                   <p className="mt-1 text-sm">Bluffs: {playerView.you.bluffs.join(", ")}</p>
@@ -479,7 +486,7 @@ export default function PlayPage() {
               <TownSquare seats={seats} highlightId={playerView.currentNomination?.nomineeId} />
               {playerView.onBlock && !playerView.currentNomination && playerView.phase !== "gameover" && (
                 <p className="phase-note">
-                  On the block: {playerView.onBlock.name} ({playerView.onBlock.votes} votes)
+                  On the block: <ColoredText text={playerView.onBlock.name} seats={playerView.seats} /> ({playerView.onBlock.votes} votes)
                 </p>
               )}
               {(playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage) &&
@@ -766,8 +773,19 @@ function NightPanel({
         </div>
         {prompt.evilInfo && (
           <div className="mb-2 text-sm">
-            {prompt.evilInfo.demonName && <p>Demon: {prompt.evilInfo.demonName}</p>}
-            {prompt.evilInfo.minionNames && <p>Minions: {prompt.evilInfo.minionNames.join(", ") || "none"}</p>}
+            {prompt.evilInfo.demonName && (
+              <p className="flex flex-wrap items-center gap-1.5">
+                <span className="team-tag is-demon"><span className="team-tag-kind">Demon</span>{prompt.evilInfo.demonName}</span>
+              </p>
+            )}
+            {prompt.evilInfo.minionNames && (
+              <p className="flex flex-wrap items-center gap-1.5">
+                {prompt.evilInfo.minionNames.length === 0 && <span>Minions: none</span>}
+                {prompt.evilInfo.minionNames.map((n) => (
+                  <span key={n} className="team-tag is-minion"><span className="team-tag-kind">Minion</span>{n}</span>
+                ))}
+              </p>
+            )}
             {prompt.evilInfo.bluffs && <p>Bluffs: {prompt.evilInfo.bluffs.join(", ")}</p>}
           </div>
         )}

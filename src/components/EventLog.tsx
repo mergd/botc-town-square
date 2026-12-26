@@ -7,6 +7,7 @@ import {
   Skull,
   Sun,
 } from "@phosphor-icons/react";
+import { ColoredText } from "@/components/ColoredText";
 import type { PublicLogEntry, PublicLogKind } from "@/engine/types";
 
 function inferKind(entry: PublicLogEntry): PublicLogKind {
@@ -52,8 +53,10 @@ function LogIcon({ kind, text }: { kind: PublicLogKind; text: string }) {
 export function EventLog({
   entries,
   maxHeightClass = "log-scroll",
+  seats = [],
 }: {
   entries: PublicLogEntry[];
+  seats?: { name: string; seat?: number | null }[];
   maxHeightClass?: string;
 }) {
   const ordered = [...entries].reverse();
@@ -72,7 +75,7 @@ export function EventLog({
             <span className="event-log-icon">
               <LogIcon kind={kind} text={entry.text} />
             </span>
-            <span className="event-log-text">{entry.text}</span>
+            <span className="event-log-text"><ColoredText text={entry.text} seats={seats} /></span>
             <span className="event-log-phase">{phaseChip(entry)}</span>
           </li>
         );

@@ -352,7 +352,7 @@ export interface PlayerPrivateView {
   canUseSlayer: boolean;
   nightPrompt: NightPrompt | null;
   journal: JournalEntry[];
-  teammates: { id: string; name: string; roleName?: string }[];
+  teammates: { id: string; name: string; roleName?: string; roleType: "demon" | "minion" }[];
   bluffs: string[];
 }
 
