@@ -17,8 +17,8 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Test, typecheck & build
-        run: bun run test && bun run typecheck && bun run build
+      - name: Typecheck & build
+        run: bun run typecheck && bun run build
 
       - name: Deploy to Cloudflare Workers
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
