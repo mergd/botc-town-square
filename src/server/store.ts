@@ -8,6 +8,7 @@ export interface SeatRecord {
   name: string;
   token: string;
   connected: boolean;
+  isBot?: boolean;
 }
 
 export interface RoomRecord {
@@ -96,6 +97,24 @@ export function joinRoom(
   return { playerId: seat.id, token: seat.token };
 }
 
+const BOT_NAMES = [
+  "Bot Ada",
+  "Bot Bram",
+  "Bot Cora",
+  "Bot Dax",
+  "Bot Etta",
+  "Bot Finn",
+  "Bot Gwen",
+  "Bot Hugo",
+  "Bot Iris",
+  "Bot Jude",
+  "Bot Kira",
+  "Bot Liam",
+  "Bot Mara",
+  "Bot Nico",
+  "Bot Opal",
+];
+
 export function updateLobby(
   room: RoomRecord,
   auth: HostAuth,
@@ -106,6 +125,8 @@ export function updateLobby(
     kickId?: string;
     rename?: { playerId: string; name: string };
     designatedHostId?: string | null;
+    addBots?: number;
+    clearBots?: boolean;
   },
 ): void {
   requireHost(room, auth);
@@ -123,13 +144,14 @@ export function updateLobby(
     }
     room.designatedHostId = nextId;
   }
-  if (patch.settings || patch.kickId || patch.order) {
+  if (patch.settings || patch.kickId || patch.order || patch.addBots || patch.clearBots) {
     if (room.game.phase !== "lobby" && room.game.phase !== "gameover") {
       throw new Error("Lobby settings can only change between games");
     }
   }
   if (patch.settings) {
     room.settings = {
+      scriptId: patch.settings.scriptId ?? room.settings.scriptId ?? "tb",
       discussionSeconds: clamp(patch.settings.discussionSeconds ?? room.settings.discussionSeconds, 30, 600),
       voteSeconds: clamp(patch.settings.voteSeconds ?? room.settings.voteSeconds, 15, 120),
       nominationSeconds: clamp(patch.settings.nominationSeconds ?? room.settings.nominationSeconds, 30, 600),
@@ -137,6 +159,33 @@ export function updateLobby(
       skipOutsiders: patch.settings.skipOutsiders ?? room.settings.skipOutsiders ?? false,
     };
     room.game.settings = room.settings;
+  }
+  if (patch.clearBots) {
+    const botIds = new Set(room.seats.filter((s) => s.isBot).map((s) => s.id));
+    room.seats = room.seats.filter((s) => !s.isBot);
+    if (room.designatedHostId && botIds.has(room.designatedHostId)) {
+      room.designatedHostId = null;
+    }
+  }
+  if (patch.addBots && patch.addBots > 0) {
+    const toAdd = Math.min(Math.floor(patch.addBots), Math.max(0, 15 - room.seats.length));
+    for (let i = 0; i < toAdd; i += 1) {
+      const taken = new Set(room.seats.map((s) => s.name.toLowerCase()));
+      const base = BOT_NAMES.find((n) => !taken.has(n.toLowerCase())) ?? `Bot ${room.seats.length + 1}`;
+      let name = base;
+      let suffix = 2;
+      while (taken.has(name.toLowerCase())) {
+        name = `${base} ${suffix}`;
+        suffix += 1;
+      }
+      room.seats.push({
+        id: makeId("b"),
+        name,
+        token: makeSecret(),
+        connected: true,
+        isBot: true,
+      });
+    }
   }
   if (patch.kickId) {
     room.seats = room.seats.filter((s) => s.id !== patch.kickId);
@@ -173,7 +222,7 @@ export function startRoom(room: RoomRecord, auth: HostAuth): void {
   room.game.settings = room.settings;
   room.game = startGame(
     room.game,
-    room.seats.map((s) => ({ id: s.id, name: s.name, isBot: false })),
+    room.seats.map((s) => ({ id: s.id, name: s.name, isBot: Boolean(s.isBot) })),
   );
   markDawn(room.game);
   touchRoom(room);
@@ -198,7 +247,7 @@ export function act(
     room.game.settings = room.settings;
     room.game = startGame(
       room.game,
-      room.seats.map((s) => ({ id: s.id, name: s.name, isBot: false })),
+      room.seats.map((s) => ({ id: s.id, name: s.name, isBot: Boolean(s.isBot) })),
       { allowActiveRestart: true },
     );
     syncPlayers(room);
@@ -255,6 +304,7 @@ export function lobbySnapshot(room: RoomRecord) {
       name: s.name,
       seat: index,
       connected: s.connected,
+      isBot: Boolean(s.isBot),
     })),
   };
 }
@@ -338,7 +388,7 @@ function syncPlayers(room: RoomRecord): void {
     id: seat.id,
     name: seat.name,
     seat: index,
-    isBot: false,
+    isBot: Boolean(seat.isBot),
     connected: seat.connected,
     alive: true,
     ghostVoteAvailable: false,

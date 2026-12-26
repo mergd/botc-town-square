@@ -184,6 +184,14 @@ function startVote(state: GameState, nominator: Player, nominee: Player): void {
     player.hasVotedThisNomination = false;
     player.currentVote = null;
   }
+  // Have alive bots vote automatically for smooth QA testing
+  for (const player of state.players) {
+    if (state.phase !== "voting" || !state.currentNomination) break;
+    if (!player.isBot || !player.alive) continue;
+    const yes = ((state.rngSeed + state.dayNumber + player.seat + state.nominationsToday.length) % 2) === 0;
+    const allowedYes = canVoteYes(state, player);
+    handleVote(state, player.id, yes && allowedYes);
+  }
 }
 
 export function handleVote(state: GameState, playerId: string, yes: boolean): void {

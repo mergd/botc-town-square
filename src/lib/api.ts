@@ -6,6 +6,7 @@ export interface LobbySeat {
   name: string;
   seat: number;
   connected: boolean;
+  isBot?: boolean;
 }
 
 export interface LobbySnapshot {
@@ -75,6 +76,8 @@ export async function updateLobby(
     kickId?: string;
     rename?: { playerId: string; name: string };
     designatedHostId?: string | null;
+    addBots?: number;
+    clearBots?: boolean;
   },
 ) {
   return parse(

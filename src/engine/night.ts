@@ -233,6 +233,46 @@ export function openCurrentNightStep(state: GameState): void {
       state.nightReadyIds.push(player.id);
     }
   }
+  autoActBots(state);
+}
+
+function autoActBots(state: GameState): void {
+  const round = state.nightRound;
+  for (const player of state.players) {
+    if (state.phase !== "night" || state.nightRound !== round) return;
+    if (!player.isBot || state.nightReadyIds.includes(player.id)) continue;
+    const prompt = state.nightPrompts[player.id];
+    if (!prompt || prompt.kind === "sleep" || prompt.kind === "ready") {
+      if (!state.nightReadyIds.includes(player.id)) state.nightReadyIds.push(player.id);
+      continue;
+    }
+    if (prompt.kind === "choose") {
+      const candidates = state.players.filter((p) => {
+        if ((prompt.forbiddenIds ?? []).includes(p.id)) return false;
+        if (prompt.allowDead) return !p.alive;
+        return p.alive || prompt.allowDead;
+      });
+      const needed = prompt.chooseCount ?? 1;
+      if (candidates.length < needed && prompt.allowSkip) {
+        handleNightChoose(state, player.id, []);
+      } else if (candidates.length >= needed) {
+        const picks = shuffle(state, candidates).slice(0, needed);
+        handleNightChoose(state, player.id, picks.map((p) => p.id));
+      }
+      if (
+        state.phase === "night" &&
+        state.nightRound === round &&
+        state.nightPrompts[player.id]?.kind === "info"
+      ) {
+        handleNightConfirm(state, player.id);
+      }
+      continue;
+    }
+    handleNightConfirm(state, player.id);
+  }
+  if (state.phase === "night" && state.nightRound === round) {
+    maybeAdvanceNight(state);
+  }
 }
 
 function firstNightMinionEvilInfo(state: GameState, player: Player) {

@@ -207,6 +207,7 @@ export function LobbySeatList({
                         Host
                       </Badge>
                     )}
+                    {seat.isBot && <Badge variant="neutral">Bot</Badge>}
                     {!seat.connected && <Badge variant="neutral">Away</Badge>}
                   </div>
                   <div className="text-xs text-kumo-subtle">Seat {index + 1}</div>

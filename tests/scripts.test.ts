@@ -116,4 +116,26 @@ describe("Multi-script support (TB, BMR, S&V)", () => {
       }
     }
   });
+
+  it("supports adding/clearing QA bots, persisting scriptId, and auto-playing bot nights", () => {
+    const room = createRoomRecord("BOTS");
+    updateLobby(room, room.hostToken, { settings: { scriptId: "snv" }, addBots: 7 });
+    expect(room.settings.scriptId).toBe("snv");
+    expect(room.seats).toHaveLength(7);
+    expect(room.seats.every((s) => s.isBot)).toBe(true);
+    expect(lobbySnapshot(room).seats.every((s) => s.isBot)).toBe(true);
+
+    // An all-bot game auto-resolves Night 1 straight to Dawn
+    room.game = startGame(
+      newGame(room.settings, 19),
+      room.seats.map((s) => ({ id: s.id, name: s.name, isBot: Boolean(s.isBot) })),
+      { seed: 19 },
+    );
+    expect(["dawn", "gameover"]).toContain(room.game.phase);
+
+    // Clearing bots back in lobby works
+    room.game.phase = "lobby";
+    updateLobby(room, room.hostToken, { clearBots: true });
+    expect(room.seats).toHaveLength(0);
+  });
 });

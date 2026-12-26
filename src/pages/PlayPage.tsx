@@ -10,6 +10,7 @@ import {
   FastForward,
   Hand,
   Play,
+  Robot,
   X,
   XCircle,
 } from "@phosphor-icons/react";
@@ -92,6 +93,8 @@ export default function PlayPage() {
     kickId?: string;
     rename?: { playerId: string; name: string };
     designatedHostId?: string | null;
+    addBots?: number;
+    clearBots?: boolean;
   }) => {
     if (!playerAuth || !lobby) return;
     const previous = lobby;
@@ -321,6 +324,42 @@ export default function PlayPage() {
                       void patchLobby({ designatedHostId: playerId }).catch(() => undefined)
                     }
                   />
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {lobbySeats.length < 7 && (
+                      <Button
+                        type="button"
+                        className="mobile-action-btn"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void patchLobby({ addBots: 7 - lobbySeats.length }).catch(() => undefined)}
+                      >
+                        <Robot size={16} weight="bold" aria-hidden />
+                        Fill to 7 with bots
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      className="mobile-action-btn"
+                      variant="secondary"
+                      size="sm"
+                      disabled={lobbySeats.length >= 15}
+                      onClick={() => void patchLobby({ addBots: 1 }).catch(() => undefined)}
+                    >
+                      <Robot size={16} weight="bold" aria-hidden />
+                      +1 Bot
+                    </Button>
+                    {lobbySeats.some((s) => s.isBot) && (
+                      <Button
+                        type="button"
+                        className="mobile-action-btn"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void patchLobby({ clearBots: true }).catch(() => undefined)}
+                      >
+                        Clear bots
+                      </Button>
+                    )}
+                  </div>
                   <Collapsible.Root className="mt-3">
                     <Collapsible.DefaultTrigger>Game settings</Collapsible.DefaultTrigger>
                     <Collapsible.DefaultPanel>
