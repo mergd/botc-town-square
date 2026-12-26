@@ -2,7 +2,22 @@ import { useEffect, useMemo, useRef } from "react";
 import { Moon, Sun } from "@phosphor-icons/react";
 import { ColoredText } from "@/components/ColoredText";
 import type { JournalEntry } from "@/engine/types";
-import { buildJournalFeed, periodKey, periodLabel } from "@/lib/journalPhase";
+import { buildJournalFeed, periodKey, periodLabel, type JournalPeriodKind } from "@/lib/journalPhase";
+
+function PhaseIcon({ kind }: { kind: JournalPeriodKind }) {
+  switch (kind) {
+    case "setup":
+      return null;
+    case "night":
+      return <Moon size={13} weight="fill" aria-hidden />;
+    case "day":
+      return <Sun size={13} weight="fill" aria-hidden />;
+    default: {
+      const exhaustive: never = kind;
+      return exhaustive;
+    }
+  }
+}
 
 const NEAR_BOTTOM_PX = 64;
 
@@ -25,15 +40,23 @@ export function JournalFeed({
   const lastId = entries.at(-1)?.id ?? "";
   const items = useMemo(() => buildJournalFeed(entries), [entries]);
 
-  useEffect(() => {
+  const scrollToBottomIfStuck = () => {
     const el = scrollerRef.current;
     if (!el || !stickToBottomRef.current) return;
     el.scrollTop = el.scrollHeight;
+  };
+
+  useEffect(() => {
+    scrollToBottomIfStuck();
   }, [entries.length, lastId]);
 
-  if (entries.length === 0) {
-    return <p className="journal-feed-empty">{emptyLabel}</p>;
-  }
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => scrollToBottomIfStuck());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
@@ -46,19 +69,15 @@ export function JournalFeed({
         stickToBottomRef.current = distance < NEAR_BOTTOM_PX;
       }}
     >
+      {entries.length === 0 && <p className="journal-feed-empty">{emptyLabel}</p>}
       {items.map((item) => {
         if (item.type === "divider") {
-          const night = item.period.kind === "night";
           return (
             <div
               key={`phase-${periodKey(item.period)}`}
               className={`journal-phase is-${item.period.kind}`}
             >
-              {item.period.kind === "setup" ? null : night ? (
-                <Moon size={13} weight="fill" aria-hidden />
-              ) : (
-                <Sun size={13} weight="fill" aria-hidden />
-              )}
+              <PhaseIcon kind={item.period.kind} />
               <span>{periodLabel(item.period)}</span>
             </div>
           );

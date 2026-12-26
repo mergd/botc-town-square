@@ -1,4 +1,4 @@
-import { addJournal, addPublicLog } from "./log";
+import { addJournal, addJournalAll, addPublicLog } from "./log";
 import {
   actingRole,
   aliveNeighbours,
@@ -139,6 +139,7 @@ export function beginNight(state: GameState): void {
   state.lastSlayerShot = null;
   state.lastAnnouncement = null;
   addPublicLog(state, `Night ${state.nightNumber} begins.`, "phase");
+  addJournalAll(state, `Night ${state.nightNumber} begins.`);
   openCurrentNightStep(state);
 }
 
@@ -967,4 +968,5 @@ export function beginDayFromDawn(state: GameState): void {
     player.currentVote = null;
   }
   addPublicLog(state, `Day ${state.dayNumber} discussion begins.`, "phase");
+  addJournalAll(state, `Day ${state.dayNumber} discussion begins.`);
 }

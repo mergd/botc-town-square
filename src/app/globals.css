@@ -469,7 +469,7 @@ body {
 }
 
 .play-rail-tabs .journal-feed {
-  max-height: min(46dvh, 440px);
+  max-height: min(52dvh, 520px);
 }
 
 .play-gameover-subview .journal-feed {

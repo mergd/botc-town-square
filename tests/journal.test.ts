@@ -21,6 +21,7 @@ describe("journal phase metadata", () => {
 
     expect(journal[0]?.phase).toBe("lobby");
     expect(journal[0]?.private).toBe(true);
+    expect(journal.some((entry) => entry.text === "Night 1 begins." && entry.phase === "night" && !entry.private)).toBe(true);
     expect(game.publicLog.some((entry) => entry.phase === "lobby" || entry.phase === "night")).toBe(true);
     expect(game.publicLog.every((entry) => entry.phase)).toBe(true);
   });
@@ -38,6 +39,7 @@ describe("journal phase metadata", () => {
 
     beginDayFromDawn(game);
     expect(game.dayNumber).toBe(1);
+    expect((game.journals[player.id] ?? []).some((entry) => entry.text === "Day 1 discussion begins." && entry.phase === "discussion")).toBe(true);
   });
 });
 
