@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   BookOpen,
-  CornersIn,
   CornersOut,
   Crosshair,
   Crown,
@@ -24,6 +23,7 @@ import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { StandingsBoard } from "@/components/StandingsBoard";
 import { ActionToast } from "@/components/ActionToast";
 import { TownSquare } from "@/components/TownSquare";
+import { TvModeControls } from "@/components/TvModeControls";
 import { getScript } from "@/engine/scripts";
 import { fetchQr, sendAction, startRoom, updateLobby, type RoomPayload } from "@/lib/api";
 import { designatedHostAfterRemoval } from "@/lib/designatedHost";
@@ -34,6 +34,7 @@ import { useCountdown } from "@/lib/useCountdown";
 import { useHostCues } from "@/lib/useHostCues";
 import { formatMs, useRoom } from "@/lib/useRoom";
 import { useSeatOrder } from "@/lib/useSeatOrder";
+import { useTvMode } from "@/lib/useTvMode";
 import type { HostView, PlayerStanding } from "@/engine/types";
 
 export default function HostRoomPage() {
@@ -44,8 +45,8 @@ export default function HostRoomPage() {
   const [joinUrl, setJoinUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(() => loadSoundEnabled());
-  const [fullscreen, setFullscreen] = useState(false);
   const [drawerOverride, setDrawerOverride] = useState<"none" | "host" | "script" | null>(null);
+  const { tvMode, browserFullscreen, enterTvMode, exitTvMode, reenterFullscreen } = useTvMode();
 
   useEffect(() => {
     setHostToken(loadHost(code)?.hostToken ?? null);
@@ -60,20 +61,6 @@ export default function HostRoomPage() {
     window.addEventListener("pointerdown", unlock, { once: true });
     return () => window.removeEventListener("pointerdown", unlock);
   }, []);
-
-  useEffect(() => {
-    const onFsChange = () => setFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener("fullscreenchange", onFsChange);
-    return () => document.removeEventListener("fullscreenchange", onFsChange);
-  }, []);
-
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      void document.documentElement.requestFullscreen?.().catch(() => undefined);
-    } else {
-      void document.exitFullscreen?.().catch(() => undefined);
-    }
-  };
 
   const { lobby, view, error: roomError, applyPayload: applyRoom, setLobby } = useRoom(
     code,
@@ -185,8 +172,9 @@ export default function HostRoomPage() {
 
   return (
     <main
-      className={`page-shell ${isInGame ? "page-shell-tv" : "page-shell-host"} flex min-h-dvh flex-col gap-2 sm:gap-3`}
+      className={`page-shell ${isInGame ? "page-shell-tv" : "page-shell-host"} ${tvMode ? "is-tv-mode" : ""} flex min-h-dvh flex-col gap-2 sm:gap-3`}
       data-phase={hostView?.phase ?? lobby?.phase ?? "lobby"}
+      data-tv-mode={tvMode ? "on" : "off"}
     >
       <header className={isInGame ? "tv-hud" : "flex flex-wrap items-end justify-between gap-2 sm:gap-3"}>
         <div className="min-w-0">
@@ -233,7 +221,7 @@ export default function HostRoomPage() {
               <span className="tv-hud-timer-val">{formatMs(remainingMs)}</span>
             </div>
           )}
-          {isInGame && (
+          {!tvMode && isInGame && (
             <>
               <Button
                 className="mobile-header-btn"
@@ -257,30 +245,45 @@ export default function HostRoomPage() {
               </Button>
             </>
           )}
-          <Button
-            className="mobile-header-btn"
-            variant="secondary"
-            size="sm"
-            aria-pressed={soundOn}
-            onClick={toggleSound}
-          >
-            {soundOn ? <SpeakerHigh size={17} /> : <SpeakerSlash size={17} />}
-            {soundOn ? "Sound" : "Muted"}
-          </Button>
-          {typeof document !== "undefined" && document.fullscreenEnabled && (
+          {!tvMode && (
             <Button
               className="mobile-header-btn"
               variant="secondary"
               size="sm"
-              aria-pressed={fullscreen}
-              onClick={toggleFullscreen}
+              aria-pressed={soundOn}
+              onClick={toggleSound}
             >
-              {fullscreen ? <CornersIn size={17} /> : <CornersOut size={17} />}
-              {fullscreen ? "Exit" : "TV"}
+              {soundOn ? <SpeakerHigh size={17} /> : <SpeakerSlash size={17} />}
+              {soundOn ? "Sound" : "Muted"}
+            </Button>
+          )}
+          {!tvMode && (
+            <Button
+              className="mobile-header-btn"
+              variant="secondary"
+              size="sm"
+              aria-pressed={false}
+              onClick={enterTvMode}
+            >
+              <CornersOut size={17} />
+              TV
             </Button>
           )}
         </div>
       </header>
+
+      {tvMode && (
+        <TvModeControls
+          browserFullscreen={browserFullscreen}
+          soundOn={soundOn}
+          isInGame={isInGame}
+          activeDrawer={activeDrawer}
+          onToggleSound={toggleSound}
+          onToggleDrawer={toggleDrawer}
+          onExitTv={exitTvMode}
+          onReenterFullscreen={reenterFullscreen}
+        />
+      )}
 
       {!lobby && !roomError && (
         <div className="py-8 text-center text-kumo-subtle">Loading room…</div>

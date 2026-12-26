@@ -3332,6 +3332,267 @@ body {
   }
 }
 
+/* True fullscreen TV presentation */
+html.is-tv-mode,
+html.is-tv-mode body,
+html.is-tv-mode .town-shell {
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #07080c;
+}
+
+html:fullscreen,
+html:-webkit-full-screen {
+  background: #07080c;
+}
+
+.page-shell.is-tv-mode,
+.page-shell.page-shell-tv.is-tv-mode,
+.page-shell.page-shell-host.is-tv-mode {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  min-height: 100dvh;
+  margin: 0;
+  padding:
+    max(6px, env(safe-area-inset-top))
+    max(8px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  gap: 8px;
+  overflow: hidden;
+}
+
+.page-shell.is-tv-mode .host-room-code {
+  font-size: clamp(1.7rem, 3.2vw, 3.1rem);
+}
+
+.page-shell.is-tv-mode .tv-hud,
+.page-shell.is-tv-mode > header {
+  padding-right: min(42vw, 280px);
+}
+
+.page-shell.is-tv-mode .tv-hud-meta {
+  font-size: clamp(0.9rem, 1.3vw, 1.15rem);
+}
+
+.page-shell.is-tv-mode .tv-hud-timer {
+  padding: 4px 14px;
+}
+
+.page-shell.is-tv-mode .tv-hud-timer-val {
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+}
+
+.page-shell.is-tv-mode .tv-stage-layout {
+  flex: 1;
+  min-height: 0;
+  gap: 10px 18px;
+}
+
+.page-shell.is-tv-mode .tv-center-stage {
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+}
+
+.page-shell.is-tv-mode .tv-table-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact {
+  width: min(100%, calc(100dvh - 9.5rem), 78vmin);
+  --seat-width: 108px;
+}
+
+.page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact.is-size-lg {
+  --seat-width: 92px;
+}
+
+.page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact .seat-avatar,
+.page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact .role-token-md {
+  width: clamp(48px, 5.4vmin, 78px);
+  height: clamp(48px, 5.4vmin, 78px);
+  font-size: clamp(0.85rem, 1.4vmin, 1.15rem);
+}
+
+.page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact.is-size-lg .seat-avatar,
+.page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact.is-size-lg .role-token-md {
+  width: clamp(38px, 4.4vmin, 64px);
+  height: clamp(38px, 4.4vmin, 64px);
+  font-size: clamp(0.75rem, 1.2vmin, 1rem);
+}
+
+.page-shell.is-tv-mode .tv-table-stage .seat-name {
+  font-size: clamp(0.9rem, 1.5vmin, 1.2rem);
+}
+
+.page-shell.is-tv-mode .tv-table-stage .seat-role {
+  font-size: clamp(0.75rem, 1.2vmin, 0.95rem);
+}
+
+.page-shell.is-tv-mode .tv-table-stage .seat-table-center strong {
+  font-size: clamp(2.2rem, 5.4vmin, 3.6rem);
+}
+
+.page-shell.is-tv-mode .phase-dial-window.is-lg .phase-banner {
+  font-size: clamp(1.15rem, 2.2vw, 1.85rem);
+}
+
+.page-shell.is-tv-mode .phase-dial-window.is-lg .phase-emblem {
+  width: clamp(34px, 4vw, 54px);
+  height: clamp(34px, 4vw, 54px);
+}
+
+.page-shell.is-tv-mode .tv-callout {
+  font-size: clamp(1.2rem, 2.3vw, 1.9rem);
+}
+
+.page-shell.is-tv-mode .tv-callout-sub {
+  font-size: clamp(0.95rem, 1.5vw, 1.2rem);
+}
+
+.page-shell.is-tv-mode .tv-chat-rail {
+  min-height: 0;
+}
+
+.page-shell.is-tv-mode .tv-chat-title {
+  font-size: clamp(0.75rem, 1.1vw, 0.95rem);
+}
+
+.page-shell.is-tv-mode .tv-chat-msg {
+  font-size: clamp(0.9rem, 1.25vw, 1.08rem);
+  padding: 8px 10px;
+}
+
+.page-shell.is-tv-mode .tv-vote-pill {
+  font-size: clamp(0.82rem, 1.15vw, 1rem);
+  padding: 6px 10px;
+}
+
+.page-shell.is-tv-mode .tv-gameover-screen {
+  width: min(100%, 1080px);
+}
+
+.page-shell.is-tv-mode .action-toast-wrap {
+  width: min(calc(100vw - 32px), 560px);
+}
+
+.page-shell.is-tv-mode .action-toast-title {
+  font-size: 1.05rem;
+}
+
+.page-shell.is-tv-mode .action-toast-detail {
+  font-size: 0.98rem;
+}
+
+.page-shell.is-tv-mode .host-lobby-grid {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.page-shell.is-tv-mode .qr-box {
+  max-width: min(42vw, 360px);
+}
+
+.tv-mode-controls {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(8, 9, 13, 0.28);
+  opacity: 0.22;
+  transition: opacity 160ms ease, background-color 160ms ease;
+}
+
+.tv-mode-controls:hover,
+.tv-mode-controls:focus-within,
+.tv-mode-controls.is-windowed {
+  opacity: 1;
+  background: rgba(8, 9, 13, 0.72);
+}
+
+.tv-mode-ctrl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(244, 239, 230, 0.92);
+  cursor: pointer;
+}
+
+.tv-mode-ctrl span {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.tv-mode-ctrl:hover,
+.tv-mode-ctrl:focus-visible,
+.tv-mode-ctrl.is-active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tv-mode-ctrl.is-emphasis {
+  background: rgba(201, 162, 89, 0.18);
+  color: #f4ead6;
+}
+
+.tv-mode-ctrl.is-exit {
+  padding-right: 10px;
+}
+
+@media (min-width: 1024px) {
+  .page-shell.is-tv-mode .tv-stage-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 22vw);
+    gap: 12px 22px;
+  }
+
+  .page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact {
+    width: min(100%, calc(100dvh - 8.5rem), 82vmin);
+  }
+}
+
+@media (min-width: 1600px) {
+  .page-shell.is-tv-mode .tv-stage-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 24vw);
+    gap: 16px 28px;
+  }
+
+  .page-shell.is-tv-mode .tv-table-stage .seat-ring.is-compact {
+    width: min(100%, calc(100dvh - 8rem), 86vmin);
+  }
+}
+
+@media (max-width: 1023px) {
+  .page-shell.is-tv-mode {
+    overflow: auto;
+  }
+
+  .page-shell.is-tv-mode .tv-hud,
+  .page-shell.is-tv-mode > header {
+    padding-right: 0;
+    padding-top: 40px;
+  }
+}
+
 
 
 
