@@ -1,7 +1,7 @@
 import { livingCount, livingPlayers } from "./helpers";
 import { ROLES } from "./roles";
 import type { GameState, Winner } from "./types";
-import { addPublicLog } from "./log";
+import { addJournalAll, addPublicLog } from "./log";
 
 export function demonDealt(state: GameState): boolean {
   return state.players.some((player) => {
@@ -87,7 +87,9 @@ function finish(state: GameState, winner: Winner, reason: string): Winner {
   state.winReason = reason;
   state.phase = "gameover";
   state.currentNomination = null;
-  addPublicLog(state, `${winner === "good" ? "Good" : "Evil"} wins. ${reason}`, "win");
+  const winText = `${winner === "good" ? "Good" : "Evil"} wins. ${reason}`;
+  addPublicLog(state, winText, "win");
+  addJournalAll(state, winText);
   return winner;
 }
 

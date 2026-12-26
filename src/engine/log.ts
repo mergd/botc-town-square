@@ -1,11 +1,17 @@
 import { makeId } from "./ids";
 import type { GameState, Phase, PublicLogKind } from "./types";
 
-export function addPublicLog(state: GameState, text: string, kind?: PublicLogKind): void {
+export function addPublicLog(
+  state: GameState,
+  text: string,
+  kind?: PublicLogKind,
+  phase: Phase = state.phase,
+): void {
   state.publicLog.push({
     id: makeId("p"),
     night: state.nightNumber,
     day: state.dayNumber,
+    phase,
     text,
     kind,
   });

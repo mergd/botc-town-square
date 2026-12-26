@@ -15,6 +15,7 @@ import {
 } from "@phosphor-icons/react";
 import { Badge, Button, Collapsible, LayerCard, Select, Text } from "@fldr/ui";
 import { GameOverBanner } from "@/components/GameOverBanner";
+import { JournalFeed } from "@/components/JournalFeed";
 import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
 import { LobbySeatList } from "@/components/LobbySeatList";
 import { isDevMode } from "@/lib/devMode";
@@ -512,15 +513,12 @@ export default function PlayPage() {
               )}
 
               {gameOverView === "journal" && (
-                <div className="play-gameover-subview flex flex-col gap-2">
-                  {playerView.you.journal.length === 0 && (
-                    <p className="py-4 text-center text-sm text-kumo-subtle">No journal entries.</p>
-                  )}
-                  {[...playerView.you.journal].reverse().map((entry) => (
-                    <div key={entry.id} className="journal-entry">
-                      <ColoredText text={entry.text} seats={playerView.seats} />
-                    </div>
-                  ))}
+                <div className="play-gameover-subview">
+                  <JournalFeed
+                    entries={playerView.you.journal}
+                    seats={playerView.seats}
+                    emptyLabel="No journal entries."
+                  />
                 </div>
               )}
 
@@ -689,15 +687,8 @@ export default function PlayPage() {
             {!isDesktop && activeTab === "table" && tableEl}
 
             {activeTab === "journal" && (
-              <div className="flex flex-col gap-2 py-2">
-                {playerView.you.journal.length === 0 && (
-                  <p className="py-2 text-center text-xs text-kumo-subtle">No journal entries yet.</p>
-                )}
-                {[...playerView.you.journal].reverse().map((entry) => (
-                  <div key={entry.id} className="journal-entry">
-                    <ColoredText text={entry.text} seats={playerView.seats} />
-                  </div>
-                ))}
+              <div className="py-2">
+                <JournalFeed entries={playerView.you.journal} seats={playerView.seats} />
               </div>
             )}
 

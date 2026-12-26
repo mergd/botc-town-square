@@ -935,9 +935,9 @@ export function finishNight(state: GameState): void {
   state.dawnDeaths = deaths.map((p) => p.id);
   state.dawnMessage =
     deaths.length === 0 ? "No one died in the night." : `${deaths.map((p) => p.name).join(", ")} died in the night.`;
-  addPublicLog(state, state.dawnMessage, deaths.length > 0 ? "death" : "phase");
+  addPublicLog(state, state.dawnMessage, deaths.length > 0 ? "death" : "phase", "dawn");
   for (const player of state.players) {
-    addJournal(state, player.id, state.dawnMessage, false);
+    addJournal(state, player.id, state.dawnMessage, false, "dawn");
   }
   state.phase = "dawn";
   state.nightPrompts = {};

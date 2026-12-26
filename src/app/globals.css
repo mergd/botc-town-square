@@ -353,11 +353,140 @@ body {
   color: var(--color-kumo-subtle);
 }
 
-.journal-entry {
-  padding: 7px 10px;
-  border-radius: 10px;
+.journal-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(58dvh, 540px);
+  overflow-y: auto;
+  padding: 4px 2px 10px;
+  scrollbar-width: thin;
+}
+
+.journal-feed-empty {
+  padding: 18px 8px;
+  text-align: center;
   font-size: 0.8125rem;
+  color: var(--color-kumo-subtle);
+}
+
+.journal-phase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0;
+  color: var(--color-kumo-subtle);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.journal-phase::before,
+.journal-phase::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, currentColor 45%, var(--color-kumo-line)),
+    transparent
+  );
+}
+
+.journal-phase.is-setup {
+  color: var(--color-kumo-subtle);
+}
+
+.journal-phase.is-night {
+  color: #c4b5fd;
+}
+
+.journal-phase.is-day {
+  color: #f5c56b;
+}
+
+.journal-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: min(100%, 34rem);
+}
+
+.journal-group.is-private {
+  align-self: flex-start;
+}
+
+.journal-group.is-public {
+  align-self: stretch;
+  max-width: 100%;
+}
+
+.journal-speaker {
+  padding: 0 10px 1px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-kumo-subtle);
+}
+
+.journal-group.is-private .journal-speaker {
+  color: #c4b5fd;
+}
+
+.journal-bubble {
+  padding: 8px 12px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
   background: var(--color-kumo-tint);
+}
+
+.journal-group.is-public .journal-bubble {
+  border: 1px solid var(--color-kumo-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-kumo-elevated) 82%, var(--color-kumo-tint));
+}
+
+.journal-group.is-private .journal-bubble {
+  border: 1px solid color-mix(in srgb, #a78bfa 30%, transparent);
+  border-left: 3px solid #a78bfa;
+  border-radius: 14px;
+  background: color-mix(in srgb, #a78bfa 12%, var(--color-kumo-elevated));
+}
+
+.journal-bubble.is-first {
+  border-top-left-radius: 6px;
+}
+
+.journal-bubble.is-last {
+  border-bottom-left-radius: 6px;
+}
+
+.journal-bubble.is-latest {
+  animation: journal-in 220ms ease-out;
+}
+
+.play-rail-tabs .journal-feed {
+  max-height: min(46dvh, 440px);
+}
+
+.play-gameover-subview .journal-feed {
+  max-height: min(68dvh, 640px);
+}
+
+@keyframes journal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journal-bubble.is-latest {
+    animation: none;
+  }
 }
 
 .lobby-row {

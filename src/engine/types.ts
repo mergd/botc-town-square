@@ -207,7 +207,7 @@ export interface JournalEntry {
   id: string;
   night: number;
   day: number;
-  phase: Phase;
+  phase?: Phase;
   text: string;
   private: boolean;
 }
@@ -225,6 +225,7 @@ export interface PublicLogEntry {
   id: string;
   night: number;
   day: number;
+  phase?: Phase;
   text: string;
   kind?: PublicLogKind;
 }

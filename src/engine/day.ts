@@ -23,6 +23,7 @@ export function openNominations(state: GameState): void {
   state.daySkipIds = [];
   state.nominationEndsAt = Date.now() + state.settings.nominationSeconds * 1000;
   addPublicLog(state, "Nominations are open.", "phase");
+  addJournalAll(state, "Nominations are open.");
 }
 
 export function handleSkipPhase(state: GameState, playerId: string): void {
@@ -149,12 +150,14 @@ export function handleNominate(state: GameState, nominatorId: string, nomineeId:
     state.minionNominatedToday = true;
   }
   addPublicLog(state, `${nominator.name} nominates ${nominee.name}.`, "nomination");
+  addJournalAll(state, `${nominator.name} nominates ${nominee.name}.`);
 
   // Witch curse: if cursed player nominates while more than 3 players live, they die immediately
   if (state.nightActions.witchCursedId === nominator.id && livingCount(state) > 3) {
     state.nightActions.witchCursedId = null;
     killPlayer(state, nominator, "execution");
     addPublicLog(state, `A curse strikes ${nominator.name} dead upon nominating!`, "death");
+    addJournalAll(state, `A curse strikes ${nominator.name} dead upon nominating!`);
     state.lastAnnouncement = {
       id: makeId("ann"),
       kind: "witch",
@@ -182,6 +185,7 @@ function tryVirgin(state: GameState, nominator: Player, nominee: Player): boolea
     (nominator.role === "spy" && registersAsType(state, nominator, "townsfolk", "undertaker"));
   if (!nominatorIsTownsfolk) return false;
   addPublicLog(state, `${nominee.name} is the Virgin. ${nominator.name} is executed immediately.`, "execution");
+  addJournalAll(state, `${nominee.name} is the Virgin. ${nominator.name} is executed immediately.`);
   state.lastAnnouncement = {
     id: makeId("ann"),
     kind: "virgin",
@@ -352,6 +356,7 @@ export function endDay(state: GameState): void {
   }
   state.executionMessage = "No one is executed today.";
   addPublicLog(state, state.executionMessage, "execution");
+  addJournalAll(state, state.executionMessage);
   state.nightActions.executedTodayId = null;
   state.nightActions.executedTodayRole = null;
   if (state.mastermindDay) {
@@ -394,6 +399,7 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
     if (foolSaves) player.foolUsed = true;
     state.executionMessage = `${player.name} is executed, but does not die!`;
     addPublicLog(state, state.executionMessage, "execution");
+    addJournalAll(state, state.executionMessage);
     state.lastAnnouncement = {
       id: makeId("ann"),
       kind: "survived",
@@ -414,6 +420,7 @@ function executePlayer(state: GameState, player: Player, cause: "execution" | "v
 
   state.executionMessage = `${player.name} is executed.`;
   addPublicLog(state, state.executionMessage, "execution");
+  addJournalAll(state, state.executionMessage);
   if (cause !== "virgin") {
     state.lastAnnouncement = {
       id: makeId("ann"),
