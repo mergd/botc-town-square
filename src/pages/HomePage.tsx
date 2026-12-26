@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Input, LayerCard, Text } from "@fldr/ui";
+import { Button, Input, LayerCard } from "@fldr/ui";
 import { createRoom, joinRoom } from "@/lib/api";
 import { loadPlayer, saveHost, savePlayer } from "@/lib/session";
 
@@ -50,16 +50,21 @@ export default function HomePage() {
   };
 
   return (
-    <main className="page-shell flex min-h-dvh flex-col justify-center gap-8">
-      <div className="max-w-2xl">
-        <Text variant="secondary">Unofficial automated Storyteller</Text>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">Town Square</h1>
-        <p className="mt-3 max-w-xl text-base text-kumo-subtle sm:text-lg">
-          Host Trouble Brewing on a shared screen. Friends join from their phones. Nights, votes, and
-          wins run themselves.
-        </p>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
+    <main className="page-shell flex min-h-dvh flex-col justify-center gap-5 py-6">
+      <section className="home-hero">
+        <img src="/ui/hero-banner.webp" alt="" className="home-hero-img" aria-hidden="true" />
+        <div className="home-hero-scrim" aria-hidden="true" />
+        <div className="home-hero-content">
+          <p className="home-hero-eyebrow">
+            Unofficial automated Storyteller · Trouble Brewing
+          </p>
+          <h1 className="home-hero-title">Town Square</h1>
+          <p className="home-hero-sub">
+            Host on a shared screen. Friends join from their phones. Nights, votes, and wins run themselves.
+          </p>
+        </div>
+      </section>
+      <div className="grid gap-3.5 md:grid-cols-2">
         <LayerCard>
           <LayerCard.Secondary>Host a game</LayerCard.Secondary>
           <LayerCard.Primary>

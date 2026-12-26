@@ -41,9 +41,13 @@ export default function JoinPage() {
 
   return (
     <main className="page-shell page-shell-narrow flex min-h-dvh flex-col justify-center gap-4">
-      <div className="text-center">
-        <p className="text-sm text-kumo-subtle">You're joining</p>
-        <h1 className="text-4xl font-semibold tracking-[0.2em]">{roomCode}</h1>
+      <div className="join-hero">
+        <img src="/ui/hero-banner.webp" alt="" className="join-hero-img" aria-hidden="true" />
+        <div className="join-hero-scrim" aria-hidden="true" />
+        <div className="join-hero-content">
+          <p className="join-hero-eyebrow">Joining Town Square</p>
+          <h1 className="join-hero-code">{roomCode}</h1>
+        </div>
       </div>
       <LayerCard>
         <LayerCard.Primary>

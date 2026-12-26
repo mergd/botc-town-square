@@ -1,4 +1,4 @@
-import { ArrowCounterClockwise, Crown, Flame, Skull, Trophy } from "@phosphor-icons/react";
+import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { Button } from "@fldr/ui";
 import { RoleToken } from "@/components/RoleToken";
 import { ROLES } from "@/engine/roles";
@@ -96,15 +96,15 @@ export function GameOverBanner({
         { team: "good" as const, label: "Good team", won: false, rows: goodTeam },
       ];
 
-  const HeroIcon = playerWon === false ? Skull : playerWon === true ? Trophy : isGoodWin ? Crown : Flame;
+  const crestSrc = isGoodWin ? "/ui/crest-good.webp" : "/ui/crest-evil.webp";
   const title =
-    playerWon === true ? "Victory" : playerWon === false ? "Defeat" : isGoodWin ? "Good wins" : "Evil wins";
+    playerWon === true ? "Victory" : playerWon === false ? "Defeat" : isGoodWin ? "Good Wins" : "Evil Wins";
 
   return (
     <div className="gameover-stack">
       <div className={`gameover-hero ${toneClass}`} role="status" aria-live="polite">
-        <div className="go-icon">
-          <HeroIcon size={34} weight="fill" aria-hidden />
+        <div className="go-crest">
+          <img src={crestSrc} alt="" aria-hidden="true" />
         </div>
         <div className="go-eyebrow">{isGoodWin ? "Good team wins" : "Evil team wins"}</div>
         <h2 className="gameover-title">{title}</h2>

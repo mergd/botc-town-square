@@ -159,7 +159,10 @@ export default function HostRoomPage() {
   }
 
   return (
-    <main className="page-shell page-shell-host flex min-h-dvh flex-col gap-2 sm:gap-4">
+    <main
+      className="page-shell page-shell-host flex min-h-dvh flex-col gap-2 sm:gap-3"
+      data-phase={hostView?.phase ?? lobby?.phase ?? "lobby"}
+    >
       <header className="flex flex-wrap items-end justify-between gap-2 sm:gap-3">
         <div>
           <Text variant="secondary">Town Square</Text>
@@ -340,30 +343,41 @@ function HostGame({
           </div>
         ) : (
           <div className="mb-3 text-center">
-            <div className="phase-banner">{phaseLabel}</div>
+            <div className="phase-banner-row">
+              {view.phase === "night" && (
+                <img src="/ui/moon-night.webp" alt="" className="phase-emblem" aria-hidden="true" />
+              )}
+              {view.phase === "dawn" && (
+                <img src="/ui/dawn-sun.webp" alt="" className="phase-emblem" aria-hidden="true" />
+              )}
+              <div className="phase-banner">{phaseLabel}</div>
+            </div>
             {view.phase === "dawn" && view.dawnMessage && (
-              <div className="mt-2 text-xl font-semibold sm:text-2xl">{view.dawnMessage}</div>
+              <div className="mt-1.5 text-xl font-semibold sm:text-2xl">
+                <ColoredText text={view.dawnMessage} seats={view.seats} />
+              </div>
             )}
             {view.lastSlayerShot && view.phase !== "night" && (
               <div className={`slayer-banner ${view.lastSlayerShot.hit ? "is-hit" : "is-miss"}`}>
                 <Crosshair size={16} weight="bold" aria-hidden />
                 <span>
-                  <strong>{view.lastSlayerShot.shooterName}</strong> claimed Slayer on{" "}
-                  <strong>{view.lastSlayerShot.targetName}</strong> —{" "}
+                  <ColoredText text={view.lastSlayerShot.shooterName} seats={view.seats} /> claimed Slayer on{" "}
+                  <ColoredText text={view.lastSlayerShot.targetName} seats={view.seats} /> —{" "}
                   {view.lastSlayerShot.hit ? `${view.lastSlayerShot.targetName} died!` : "nothing happened"}
                 </span>
               </div>
             )}
             {view.currentNomination && (
-              <div className="mt-2 text-xl font-semibold sm:text-2xl">
-                {view.currentNomination.nominatorName} nominates {view.currentNomination.nomineeName}
+              <div className="mt-1.5 text-xl font-semibold sm:text-2xl">
+                <ColoredText text={view.currentNomination.nominatorName} seats={view.seats} /> nominates{" "}
+                <ColoredText text={view.currentNomination.nomineeName} seats={view.seats} />
                 <div className="text-base text-kumo-subtle sm:text-lg">
                   {view.currentNomination.yesCount} yes · {view.currentNomination.noCount} no · need {view.voteThreshold}
                 </div>
               </div>
             )}
             {view.onBlock && !view.currentNomination && (
-              <div className="mt-2 text-lg sm:text-xl">On the block: <ColoredText text={view.onBlock.name} seats={view.seats} /> ({view.onBlock.votes})</div>
+              <div className="mt-1.5 text-lg sm:text-xl">On the block: <ColoredText text={view.onBlock.name} seats={view.seats} /> ({view.onBlock.votes})</div>
             )}
             {(view.phase === "discussion" || (view.phase === "nominations" && !view.currentNomination)) &&
               view.skipCount > 0 && (
@@ -373,7 +387,9 @@ function HostGame({
                 </div>
               )}
             {view.executionMessage && view.phase !== "night" && view.phase !== "dawn" && (
-              <div className="mt-2 text-xl font-semibold sm:text-2xl">{view.executionMessage}</div>
+              <div className="mt-1.5 text-xl font-semibold sm:text-2xl">
+                <ColoredText text={view.executionMessage} seats={view.seats} />
+              </div>
             )}
           </div>
         )}

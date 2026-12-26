@@ -258,7 +258,10 @@ export default function PlayPage() {
     : (["table", "journal", "script"] as const);
 
   return (
-    <main className="page-shell page-shell-narrow flex min-h-dvh flex-col">
+    <main
+      className="page-shell page-shell-narrow flex min-h-dvh flex-col"
+      data-phase={playerView?.phase ?? "lobby"}
+    >
       <header className="flex items-center justify-between gap-3 py-1">
         <div className="min-w-0">
           <Text variant="secondary">{code}</Text>
@@ -493,7 +496,10 @@ export default function PlayPage() {
                 playerView.phase !== "night" &&
                 playerView.phase !== "gameover" && (
                   <p className="phase-note">
-                    {playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage}
+                    <ColoredText
+                      text={(playerView.phase === "dawn" ? playerView.dawnMessage : playerView.executionMessage) ?? ""}
+                      seats={playerView.seats}
+                    />
                   </p>
                 )}
             </div>
@@ -503,7 +509,7 @@ export default function PlayPage() {
             <div className="flex flex-col gap-2 py-2">
               {[...playerView.you.journal].reverse().map((entry) => (
                 <div key={entry.id} className="journal-entry">
-                  {entry.text}
+                  <ColoredText text={entry.text} seats={playerView.seats} />
                 </div>
               ))}
             </div>
@@ -589,9 +595,9 @@ export default function PlayPage() {
             )}
 
             {playerView.phase === "dawn" && (
-              <div className="ready-done" role="status">
-                <CheckCircle size={24} weight="fill" aria-hidden />
-                Night complete, look up
+              <div className="dawn-banner" role="status">
+                <img src="/ui/dawn-sun.webp" alt="" className="phase-emblem" aria-hidden="true" />
+                <span>Night complete — look up</span>
               </div>
             )}
 
@@ -783,7 +789,9 @@ function NightPanel({
       <LayerCard.Secondary>{prompt.title}</LayerCard.Secondary>
       <LayerCard.Primary>
         <div className="mb-2 flex items-start gap-2.5">
-          {maskToken ? (
+          {prompt.kind === "sleep" ? (
+            <img src="/ui/moon-night.webp" alt="" className="role-token role-token-sm" aria-hidden="true" />
+          ) : maskToken ? (
             <span className="role-token role-token-sm text-kumo-subtle" aria-hidden>
               <EyeSlash size={16} />
             </span>
