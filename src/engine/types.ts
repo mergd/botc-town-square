@@ -1,4 +1,7 @@
+export type ScriptId = "tb" | "bmr" | "snv";
+
 export type RoleId =
+  // Trouble Brewing (22)
   | "washerwoman"
   | "librarian"
   | "investigator"
@@ -20,7 +23,59 @@ export type RoleId =
   | "spy"
   | "scarletwoman"
   | "baron"
-  | "imp";
+  | "imp"
+  // Bad Moon Rising (25)
+  | "grandmother"
+  | "sailor"
+  | "chambermaid"
+  | "exorcist"
+  | "innkeeper"
+  | "gambler"
+  | "gossip"
+  | "courtier"
+  | "professor"
+  | "minstrel"
+  | "tealady"
+  | "pacifist"
+  | "fool"
+  | "goon"
+  | "lunatic"
+  | "tinker"
+  | "moonchild"
+  | "godfather"
+  | "devilsadvocate"
+  | "assassin"
+  | "mastermind"
+  | "zombuul"
+  | "pukka"
+  | "shabaloth"
+  | "po"
+  // Sects & Violets (25)
+  | "clockmaker"
+  | "dreamer"
+  | "snakecharmer"
+  | "mathematician"
+  | "flowergirl"
+  | "towncrier"
+  | "oracle"
+  | "savant"
+  | "seamstress"
+  | "philosopher"
+  | "artist"
+  | "juggler"
+  | "sage"
+  | "mutant"
+  | "sweetheart"
+  | "barber"
+  | "klutz"
+  | "eviltwin"
+  | "witch"
+  | "cerenovus"
+  | "pithag"
+  | "fanggu"
+  | "vigormortis"
+  | "nodashii"
+  | "vortox";
 
 export type RoleType = "townsfolk" | "outsider" | "minion" | "demon";
 export type Alignment = "good" | "evil";
@@ -38,8 +93,10 @@ export type Phase =
 export type Winner = "good" | "evil";
 
 export type NightStepId =
+  // Shared
   | "minionInfo"
   | "demonInfo"
+  // Trouble Brewing
   | "poisoner"
   | "monk"
   | "spy"
@@ -54,7 +111,45 @@ export type NightStepId =
   | "imp"
   | "starPass"
   | "ravenkeeper"
-  | "undertaker";
+  | "undertaker"
+  // Bad Moon Rising
+  | "grandmother"
+  | "sailor"
+  | "courtier"
+  | "godfather"
+  | "devilsAdvocate"
+  | "lunatic"
+  | "exorcist"
+  | "innkeeper"
+  | "gambler"
+  | "assassin"
+  | "professor"
+  | "chambermaid"
+  | "zombuul"
+  | "pukka"
+  | "shabaloth"
+  | "po"
+  // Sects & Violets
+  | "clockmaker"
+  | "dreamer"
+  | "snakeCharmer"
+  | "mathematician"
+  | "flowergirl"
+  | "townCrier"
+  | "oracle"
+  | "savant"
+  | "seamstress"
+  | "philosopher"
+  | "artist"
+  | "sage"
+  | "evilTwin"
+  | "witch"
+  | "cerenovus"
+  | "pitHag"
+  | "fangGu"
+  | "vigormortis"
+  | "noDashii"
+  | "vortox";
 
 export type PromptKind =
   | "sleep"
@@ -84,6 +179,11 @@ export interface Player {
   believedRole: RoleId;
   poisoned: boolean;
   protected: boolean;
+  drunk?: boolean;
+  foolUsed?: boolean;
+  onceUsed?: boolean;
+  zombuulFakeDead?: boolean;
+  alignmentOverride?: Alignment;
   masterId: string | null;
   slayerUsed: boolean;
   virginAbilityUsed: boolean;
@@ -94,6 +194,7 @@ export interface Player {
 }
 
 export interface RoomSettings {
+  scriptId?: ScriptId;
   discussionSeconds: number;
   voteSeconds: number;
   nominationSeconds: number;
@@ -142,8 +243,10 @@ export interface NightPrompt {
   kind: PromptKind;
   title: string;
   body: string;
-  chooseCount?: 1 | 2;
+  chooseCount?: 1 | 2 | 3;
   allowSelf?: boolean;
+  allowDead?: boolean;
+  allowSkip?: boolean;
   forbiddenIds?: string[];
   infoLines?: string[];
   evilInfo?: {
@@ -198,6 +301,17 @@ export interface NightActionState {
   deathsTonight: string[];
   executedTodayId: string | null;
   executedTodayRole: RoleId | null;
+  // Multi-script per-night transient fields
+  exorcistTargetId?: string | null;
+  demonExorcised?: boolean;
+  daProtectedId?: string | null;
+  witchCursedId?: string | null;
+  lunaticTargetId?: string | null;
+  wokeTonightIds?: string[];
+  chambermaidPicks?: string[];
+  dreamerTargetId?: string | null;
+  seamstressPicks?: string[];
+  demonKilledIds?: string[];
 }
 
 export interface GameState {
@@ -234,6 +348,22 @@ export interface GameState {
   executionMessage: string | null;
   lastSlayerShot?: SlayerShotEvent | null;
   pendingScarletWoman: boolean;
+  // Multi-script persistent state
+  grandchildId?: string | null;
+  evilTwinGoodId?: string | null;
+  fangGuJumped?: boolean;
+  poCharged?: boolean;
+  pukkaTargetId?: string | null;
+  mastermindDay?: boolean;
+  demonVotedToday?: boolean;
+  minionNominatedToday?: boolean;
+  anomalyCount?: number;
+  lastDaTargetId?: string | null;
+  lastExorcistTargetId?: string | null;
+  courtierDrunkId?: string | null;
+  courtierDrunkNights?: number;
+  minstrelDrunkDay?: boolean;
+  lastShabalothVictims?: string[];
   publicLog: PublicLogEntry[];
   journals: Record<string, JournalEntry[]>;
   rngSeed: number;

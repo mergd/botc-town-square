@@ -27,6 +27,7 @@ import type { ClientAction, GameState, RoomSettings } from "./types";
 import { checkWinCondition } from "./win";
 
 export const DEFAULT_SETTINGS: RoomSettings = {
+  scriptId: "tb",
   discussionSeconds: 180,
   voteSeconds: 45,
   nominationSeconds: 180,

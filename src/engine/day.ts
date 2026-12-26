@@ -134,7 +134,18 @@ export function handleNominate(state: GameState, nominatorId: string, nomineeId:
 
   nominator.nominatedToday = true;
   nominee.beenNominatedToday = true;
+  if (ROLES[nominator.role].type === "minion") {
+    state.minionNominatedToday = true;
+  }
   addPublicLog(state, `${nominator.name} nominates ${nominee.name}.`, "nomination");
+
+  // Witch curse: if cursed player nominates while more than 3 players live, they die immediately
+  if (state.nightActions.witchCursedId === nominator.id && livingCount(state) > 3) {
+    state.nightActions.witchCursedId = null;
+    killPlayer(state, nominator, "execution");
+    addPublicLog(state, `A curse strikes ${nominator.name} dead upon nominating!`, "death");
+    if (checkWinCondition(state)) return;
+  }
 
   if (tryVirgin(state, nominator, nominee)) {
     return;
@@ -228,6 +239,9 @@ export function resolveVote(state: GameState): void {
         }
       }
       yesIds.push(player.id);
+      if (ROLES[player.role].type === "demon") {
+        state.demonVotedToday = true;
+      }
     } else if (vote === false) {
       noIds.push(player.id);
     }
@@ -298,19 +312,112 @@ export function endDay(state: GameState): void {
   addPublicLog(state, state.executionMessage, "execution");
   state.nightActions.executedTodayId = null;
   state.nightActions.executedTodayRole = null;
-  if (checkWinCondition(state, { mayorCheck: true })) return;
+  if (state.mastermindDay) {
+    state.mastermindDay = false;
+    if (checkWinCondition(state)) return;
+  }
+  if (checkWinCondition(state, { mayorCheck: true, vortoxNoExec: true })) return;
   beginNightAfterDay(state);
 }
 
+function teaLadyProtects(state: GameState, target: Player): boolean {
+  const tl = state.players.find((p) => p.alive && p.role === "tealady" && !p.poisoned && !p.drunk);
+  if (!tl) return false;
+  const alive = state.players.filter((p) => p.alive);
+  const idx = alive.findIndex((p) => p.id === tl.id);
+  if (idx < 0 || alive.length < 3) return false;
+  const left = alive[(idx - 1 + alive.length) % alive.length]!;
+  const right = alive[(idx + 1) % alive.length]!;
+  if (left.id !== target.id && right.id !== target.id) return false;
+  return (
+    (left.alignmentOverride ?? ROLES[left.role].alignment) === "good" &&
+    (right.alignmentOverride ?? ROLES[right.role].alignment) === "good"
+  );
+}
+
 function executePlayer(state: GameState, player: Player, cause: "execution" | "virgin"): void {
-  const saint = player.role === "saint" && !player.poisoned;
+  const alignment = player.alignmentOverride ?? ROLES[player.role].alignment;
+
+  // Check execution survival abilities (BMR)
+  const daProtected = state.nightActions.daProtectedId === player.id;
+  const foolSaves = player.role === "fool" && !player.foolUsed && !player.poisoned && !player.drunk;
+  const sailorSaves = player.role === "sailor" && !player.poisoned && !player.drunk;
+  const teaLadySaves = teaLadyProtects(state, player);
+  const pacifistSaves =
+    alignment === "good" &&
+    state.players.some((p) => p.alive && p.role === "pacifist" && !p.poisoned && !p.drunk) &&
+    ((state.rngSeed + state.dayNumber) % 2 === 0);
+
+  if (daProtected || foolSaves || sailorSaves || teaLadySaves || pacifistSaves) {
+    if (foolSaves) player.foolUsed = true;
+    state.executionMessage = `${player.name} is executed, but does not die!`;
+    addPublicLog(state, state.executionMessage, "execution");
+    state.nightActions.executedTodayId = player.id;
+    state.nightActions.executedTodayRole = player.role;
+    beginNightAfterDay(state);
+    return;
+  }
+
+  const saint = player.role === "saint" && !player.poisoned && !player.drunk;
+  const goodTwin =
+    state.evilTwinGoodId === player.id &&
+    state.players.some((p) => p.alive && p.role === "eviltwin" && !p.poisoned && !p.drunk);
+
   state.executionMessage = `${player.name} is executed.`;
   addPublicLog(state, state.executionMessage, "execution");
   state.nightActions.executedTodayId = player.id;
   state.nightActions.executedTodayRole = player.role;
+
+  // Mastermind day execution resolves immediately
+  if (state.mastermindDay) {
+    state.mastermindDay = false;
+    killPlayer(state, player, cause);
+    if (checkWinCondition(state, { mastermindExecutedAlignment: alignment })) return;
+    beginNightAfterDay(state);
+    return;
+  }
+
+  // Zombuul first death: appears dead while secretly still alive
+  if (player.role === "zombuul" && !player.zombuulFakeDead && !player.poisoned && !player.drunk) {
+    player.zombuulFakeDead = true;
+    killPlayer(state, player, cause);
+    addJournal(state, player.id, "Zombuul: You appear dead to the town, but you still live.");
+    beginNightAfterDay(state);
+    return;
+  }
+
   killPlayer(state, player, cause);
+
+  // Minstrel: executing a Minion makes everyone else drunk until dusk tomorrow
+  if (
+    ROLES[player.role].type === "minion" &&
+    state.players.some((p) => p.alive && p.role === "minstrel" && !p.poisoned && !p.drunk)
+  ) {
+    state.minstrelDrunkDay = true;
+    for (const p of state.players) {
+      if (p.id !== player.id) p.drunk = true;
+    }
+  }
+
+  // Sweetheart: when Sweetheart dies, 1 random alive player becomes drunk
+  if (player.role === "sweetheart") {
+    const others = state.players.filter((p) => p.alive && p.id !== player.id);
+    if (others.length > 0) {
+      others[state.dayNumber % others.length]!.drunk = true;
+    }
+  }
+
+  // Mastermind: if Demon died by execution and Mastermind is alive, play 1 more day
+  if (
+    ROLES[player.role].type === "demon" &&
+    cause === "execution" &&
+    state.players.some((p) => p.alive && p.role === "mastermind" && !p.poisoned && !p.drunk)
+  ) {
+    state.mastermindDay = true;
+  }
+
   maybeScarletWoman(state);
-  if (checkWinCondition(state, { saintExecuted: saint })) return;
+  if (checkWinCondition(state, { saintExecuted: saint, goodTwinExecuted: goodTwin })) return;
   if (cause === "virgin") {
     beginNightAfterDay(state);
     return;

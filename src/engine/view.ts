@@ -1,6 +1,7 @@
 import { canNominate, canVote, canVoteYes } from "./day";
 import { livingCount, seatedPlayers, voteThreshold } from "./helpers";
 import { ROLES, roleName } from "./roles";
+import { getScript } from "./scripts";
 import type {
   GameState,
   GrimoireSeat,
@@ -195,10 +196,12 @@ export function hostView(state: GameState, roomCode: string): HostView {
 
 export function playerPrivateView(state: GameState, player: Player): PlayerPrivateView {
   const believed = ROLES[player.believedRole];
+  const myAlignment = player.alignmentOverride ?? ROLES[player.role].alignment;
+  const hasSlayerOnScript = getScript(state.settings.scriptId).townsfolk.includes("slayer");
   const teammates =
-    state.players.length >= 7 && !state.settings.teensyville && ROLES[player.role].alignment === "evil"
+    state.players.length >= 7 && !state.settings.teensyville && myAlignment === "evil"
       ? state.players
-          .filter((p) => p.id !== player.id && ROLES[p.role].alignment === "evil")
+          .filter((p) => p.id !== player.id && (p.alignmentOverride ?? ROLES[p.role].alignment) === "evil")
           .map((p) => ({
             id: p.id,
             name: p.name,
@@ -222,7 +225,7 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
     believedRoleName: believed.name,
     believedAbility: believed.ability,
     believedType: believed.type,
-    alignmentHint: believed.alignment,
+    alignmentHint: player.alignmentOverride ?? believed.alignment,
     actualRole: state.phase === "gameover" ? player.role : null,
     actualRoleName: state.phase === "gameover" ? roleName(player.role) : null,
     isDrunk: state.phase === "gameover" ? player.role === "drunk" : false,
@@ -231,7 +234,7 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
     masterName: player.masterId
       ? state.players.find((p) => p.id === player.masterId)?.name ?? null
       : null,
-    slayerAvailable: player.alive && !player.slayerUsed,
+    slayerAvailable: hasSlayerOnScript && player.alive && !player.slayerUsed,
     canNominate: canNominate(state, player),
     canVote: canVote(state, player),
     canVoteYes: canVoteYes(state, player),
@@ -243,6 +246,7 @@ export function playerPrivateView(state: GameState, player: Player): PlayerPriva
         (state.phase === "nominations" && !state.currentNomination)),
     hasSkippedPhase: Boolean(state.daySkipIds?.includes(player.id)),
     canUseSlayer:
+      hasSlayerOnScript &&
       player.alive &&
       !player.slayerUsed &&
       (state.phase === "discussion" || state.phase === "nominations"),

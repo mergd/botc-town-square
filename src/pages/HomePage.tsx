@@ -56,7 +56,7 @@ export default function HomePage() {
         <div className="home-hero-scrim" aria-hidden="true" />
         <div className="home-hero-content">
           <p className="home-hero-eyebrow">
-            Unofficial automated Storyteller · Trouble Brewing
+            Automated Storyteller · Trouble Brewing · Bad Moon Rising · Sects &amp; Violets
           </p>
           <h1 className="home-hero-title">Town Square</h1>
           <p className="home-hero-sub">

@@ -2039,3 +2039,30 @@ body {
   }
 }
 
+/* Gothic monogram fallback tokens for roles without raster art */
+.role-token-fallback {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.role-token.is-type-townsfolk {
+  border-color: rgba(125, 175, 225, 0.45);
+  background: radial-gradient(circle at 35% 30%, #1c2838, #0e1218);
+  color: #cfe3f8;
+}
+.role-token.is-type-outsider {
+  border-color: rgba(110, 196, 185, 0.45);
+  background: radial-gradient(circle at 35% 30%, #182b2c, #0e1218);
+  color: #bde7e0;
+}
+.role-token.is-type-minion {
+  border-color: rgba(217, 130, 62, 0.5);
+  background: radial-gradient(circle at 35% 30%, #311d14, #0e1014);
+  color: #f3c497;
+}
+.role-token.is-type-demon {
+  border-color: rgba(205, 56, 56, 0.58);
+  background: radial-gradient(circle at 35% 30%, #341316, #0d0e12);
+  color: #f4a4a4;
+}
+

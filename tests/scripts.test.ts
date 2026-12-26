@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { applyAction, DEFAULT_SETTINGS, newGame, startGame } from "../src/engine/engine";
+import { ROLES } from "../src/engine/roles";
+import { getScript, SCRIPT_LIST } from "../src/engine/scripts";
+import { createRoomRecord, lobbySnapshot, updateLobby } from "../src/server/store";
+import type { ScriptId } from "../src/engine/types";
+
+function makeSeats(n: number) {
+  return Array.from({ length: n }, (_, i) => ({
+    id: `p${i + 1}`,
+    name: `Player ${i + 1}`,
+    isBot: false,
+  }));
+}
+
+describe("Multi-script support (TB, BMR, S&V)", () => {
+  it("defines valid role pools for all 3 base editions", () => {
+    expect(SCRIPT_LIST.map((s) => s.id)).toEqual(["tb", "bmr", "snv"]);
+    for (const script of SCRIPT_LIST) {
+      const all = [...script.townsfolk, ...script.outsiders, ...script.minions, ...script.demons];
+      expect(new Set(all).size).toBe(all.length);
+      for (const id of all) {
+        expect(ROLES[id]).toBeDefined();
+      }
+    }
+  });
+
+  for (const scriptId of ["tb", "bmr", "snv"] as ScriptId[]) {
+    it(`deals and plays through Night 1 -> Day 1 -> Night 2 cleanly on ${scriptId}`, () => {
+      const script = getScript(scriptId);
+      const allowed = new Set([
+        ...script.townsfolk,
+        ...script.outsiders,
+        ...script.minions,
+        ...script.demons,
+      ]);
+
+      for (const count of [6, 10]) {
+        for (const seed of [11, 29, 73]) {
+          let state = startGame(
+            newGame({ ...DEFAULT_SETTINGS, scriptId }, seed),
+            makeSeats(count),
+            { seed },
+          );
+          expect(state.players).toHaveLength(count);
+          for (const p of state.players) {
+            expect(allowed.has(p.role)).toBe(true);
+          }
+
+          // Advance Night 1 to Dawn
+          let guard = 0;
+          while (state.phase === "night" && guard < 20) {
+            state = applyAction(state, { kind: "host" }, { type: "skipNightWait" });
+            guard += 1;
+          }
+          expect(["dawn", "gameover"]).toContain(state.phase);
+          if (state.phase === "gameover") continue;
+
+          // Dawn -> Discussion -> Nominations -> End Day -> Execution -> Night 2
+          state = applyAction(state, { kind: "host" }, { type: "advancePhase" });
+          expect(state.phase).toBe("discussion");
+          state = applyAction(state, { kind: "host" }, { type: "openNominations" });
+          expect(state.phase).toBe("nominations");
+          state = applyAction(state, { kind: "host" }, { type: "endDay" });
+          if (state.phase === "gameover") continue;
+          expect(state.phase).toBe("execution");
+          state = applyAction(state, { kind: "host" }, { type: "advancePhase" });
+          if (state.phase === "gameover") continue;
+          expect(state.phase).toBe("night");
+          expect(state.nightNumber).toBe(2);
+
+          guard = 0;
+          while (state.phase === "night" && guard < 20) {
+            state = applyAction(state, { kind: "host" }, { type: "skipNightWait" });
+            guard += 1;
+          }
+          expect(["dawn", "gameover"]).toContain(state.phase);
+        }
+      }
+    });
+  }
+
+  it("never deals Scarlet Woman in Teensyville", () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const state = startGame(
+        newGame({ ...DEFAULT_SETTINGS, scriptId: "tb", teensyville: true }, seed),
+        makeSeats(6),
+        { seed },
+      );
+      expect(state.players.some((p) => p.role === "scarletwoman")).toBe(false);
+    }
+  });
+
+  it("supports setting, trimming, and clearing lobby nicknames", () => {
+    const room = createRoomRecord("ABCD");
+    expect(lobbySnapshot(room).name).toBeNull();
+    updateLobby(room, room.hostToken, { name: "  Friday Night Bluff  " });
+    expect(lobbySnapshot(room).name).toBe("Friday Night Bluff");
+    updateLobby(room, room.hostToken, { name: "   " });
+    expect(lobbySnapshot(room).name).toBeNull();
+  });
+});

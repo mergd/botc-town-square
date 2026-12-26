@@ -1,19 +1,22 @@
 import { Collapsible } from "@fldr/ui";
 import { RoleToken } from "@/components/RoleToken";
-import { DEMON_IDS, MINION_IDS, OUTSIDER_IDS, ROLES, TOWNSFOLK_IDS } from "@/engine/roles";
-import type { RoleId, RoleType } from "@/engine/types";
+import { ROLES } from "@/engine/roles";
+import { getScript } from "@/engine/scripts";
+import type { RoleId, RoleType, ScriptId } from "@/engine/types";
 
-const GROUPS: { type: RoleType; ids: RoleId[] }[] = [
-  { type: "townsfolk", ids: TOWNSFOLK_IDS },
-  { type: "outsider", ids: OUTSIDER_IDS },
-  { type: "minion", ids: MINION_IDS },
-  { type: "demon", ids: DEMON_IDS },
-];
+export function ScriptList({ scriptId }: { scriptId?: ScriptId }) {
+  const script = getScript(scriptId);
+  const groups: { type: RoleType; ids: RoleId[] }[] = [
+    { type: "townsfolk", ids: script.townsfolk },
+    { type: "outsider", ids: script.outsiders },
+    { type: "minion", ids: script.minions },
+    { type: "demon", ids: script.demons },
+  ];
 
-export function ScriptList() {
   return (
     <div className="flex flex-col gap-4">
-      {GROUPS.map((group) => (
+      <p className="text-xs text-kumo-subtle">{script.tagline}</p>
+      {groups.map((group) => (
         <section key={group.type}>
           <h3 className="mb-2 text-xs uppercase tracking-[0.18em] text-kumo-subtle">{group.type}</h3>
           <div className="flex flex-col gap-2">
@@ -33,12 +36,13 @@ export function ScriptList() {
   );
 }
 
-export function ScriptSheet() {
+export function ScriptSheet({ scriptId }: { scriptId?: ScriptId }) {
+  const script = getScript(scriptId);
   return (
     <Collapsible.Root className="script-sheet">
-      <Collapsible.DefaultTrigger>Trouble Brewing script</Collapsible.DefaultTrigger>
+      <Collapsible.DefaultTrigger>{script.name} script</Collapsible.DefaultTrigger>
       <Collapsible.DefaultPanel>
-        <ScriptList />
+        <ScriptList scriptId={script.id} />
       </Collapsible.DefaultPanel>
     </Collapsible.Root>
   );

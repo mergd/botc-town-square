@@ -16,13 +16,22 @@ export function RoleToken({
   useEffect(() => {
     setFailed(false);
   }, [role]);
-  const name = label ?? ROLES[role].name;
+  const def = ROLES[role];
+  const name = label ?? def.name;
+  const initials = name
+    .split(/[\s'-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+
   return (
-    <span className={`role-token role-token-${size}`} title={name}>
+    <span className={`role-token role-token-${size} is-type-${def.type}`} title={name}>
       {!failed ? (
         <img src={roleArtSrc(role)} alt={name} onError={() => setFailed(true)} />
       ) : (
-        <span className="role-token-fallback">{name.slice(0, 2).toUpperCase()}</span>
+        <span className="role-token-fallback">{initials || name.slice(0, 2).toUpperCase()}</span>
       )}
     </span>
   );

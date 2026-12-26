@@ -19,6 +19,7 @@ import { RoleToken } from "@/components/RoleToken";
 import { ScriptSheet } from "@/components/ScriptSheet";
 import { SlayerAnnouncement } from "@/components/SlayerAnnouncement";
 import { TownSquare } from "@/components/TownSquare";
+import { getScript } from "@/engine/scripts";
 import { fetchQr, sendAction, startRoom, updateLobby, type RoomPayload } from "@/lib/api";
 import { loadSoundEnabled, saveSoundEnabled, stopHostSpeech, unlockHostAudio } from "@/lib/hostAudio";
 import { ColoredText } from "@/components/ColoredText";
@@ -174,6 +175,7 @@ export default function HostRoomPage() {
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <h1 className="host-room-code text-2xl font-semibold tracking-tight sm:text-4xl">{code}</h1>
             <Badge variant="info">{hostView ? phaseName(hostView) : (lobby?.phase ?? "lobby")}</Badge>
+            <Badge variant="neutral">{getScript(hostView?.settings.scriptId ?? lobby?.settings.scriptId).name}</Badge>
             {designatedHostName && (
               <Badge variant="neutral">
                 <Crown size={12} weight="fill" aria-hidden />
@@ -264,7 +266,7 @@ export default function HostRoomPage() {
                   />
                 </Collapsible.DefaultPanel>
               </Collapsible.Root>
-              <ScriptSheet />
+              <ScriptSheet scriptId={lobby.settings.scriptId} />
               <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <Button
                   className="mobile-cta-btn w-full sm:w-auto"

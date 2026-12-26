@@ -14,8 +14,9 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { Badge, Button, Collapsible, Input, Select, Switch } from "@fldr/ui";
+import { getScript, SCRIPT_LIST } from "@/engine/scripts";
 import { seatColor } from "@/lib/playerColor";
-import type { ClientAction, PublicView, RoomSettings } from "@/engine/types";
+import type { ClientAction, PublicView, RoomSettings, ScriptId } from "@/engine/types";
 
 const DISCUSSION_OPTIONS = [60, 90, 120, 180, 240, 300, 420, 600];
 const VOTE_OPTIONS = [15, 30, 45, 60, 90, 120];
@@ -93,8 +94,28 @@ export function HostSettingsForm({
   settings: RoomSettings;
   onChange: (patch: Partial<RoomSettings>) => void;
 }) {
+  const activeScript = getScript(settings.scriptId);
   return (
     <div className="grid gap-3">
+      <div>
+        <Select
+          className="w-full"
+          size="lg"
+          label="Script"
+          value={activeScript.id}
+          renderValue={(value) => getScript(value as ScriptId).name}
+          side="bottom"
+          collisionPadding={12}
+          onValueChange={(value) => value && onChange({ scriptId: value as ScriptId })}
+        >
+          {SCRIPT_LIST.map((script) => (
+            <Select.Option key={script.id} value={script.id}>
+              {script.name}
+            </Select.Option>
+          ))}
+        </Select>
+        <p className="mt-1 text-xs text-kumo-subtle">{activeScript.tagline}</p>
+      </div>
       <Select
         className="w-full"
         size="lg"

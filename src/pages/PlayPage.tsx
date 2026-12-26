@@ -330,7 +330,7 @@ export default function PlayPage() {
                       />
                     </Collapsible.DefaultPanel>
                   </Collapsible.Root>
-                  <ScriptSheet />
+                  <ScriptSheet scriptId={lobby.settings.scriptId} />
                   <div className="mt-4">
                     <Button
                       className="mobile-cta-btn w-full"
@@ -528,7 +528,7 @@ export default function PlayPage() {
 
           {tab === "script" && (
             <div className="py-2">
-              <ScriptList />
+              <ScriptList scriptId={playerView.settings.scriptId ?? lobby?.settings.scriptId} />
             </div>
           )}
 
@@ -593,6 +593,11 @@ export default function PlayPage() {
                   else if (prompt.kind === "sleep") void confirmNight({ type: "nightReady" });
                   else void confirmNight({ type: "nightConfirm" });
                 }}
+                onSkip={
+                  prompt.kind === "choose" && prompt.allowSkip
+                    ? () => void confirmNight({ type: "nightChoose", targetIds: [] })
+                    : undefined
+                }
               />
             )}
 
@@ -776,6 +781,7 @@ function NightPanel({
   hidden,
   onPick,
   onConfirm,
+  onSkip,
 }: {
   prompt: NonNullable<PlayerView["you"]["nightPrompt"]>;
   picks: string[];
@@ -788,6 +794,7 @@ function NightPanel({
   hidden: boolean;
   onPick: (id: string) => void;
   onConfirm: () => void;
+  onSkip?: () => void;
 }) {
   const showBody =
     !prompt.infoLines ||
@@ -862,6 +869,17 @@ function NightPanel({
           disabled={prompt.kind === "choose" && picks.length !== chooseCount}
           onConfirm={onConfirm}
         />
+        {!ready && onSkip && (
+          <Button
+            type="button"
+            className="mobile-action-btn mt-2 w-full"
+            variant="secondary"
+            size="lg"
+            onClick={onSkip}
+          >
+            Skip tonight
+          </Button>
+        )}
       </LayerCard.Primary>
     </LayerCard>
   );
