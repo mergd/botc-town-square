@@ -2043,4 +2043,136 @@ body {
   color: #fca5a5;
 }
 
+/* Playful clocktower rotating phase dial & matte night/day mood */
+.phase-dial-window {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px 14px;
+}
+
+.phase-dial-wheel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transform-origin: 50% 240%;
+  will-change: transform, opacity;
+}
+
+.phase-dial-window.is-sm .phase-dial-wheel {
+  gap: 7px;
+}
+
+.phase-dial-window.is-sm .phase-emblem {
+  width: 22px;
+  height: 22px;
+}
+
+.phase-dial-wheel.is-night {
+  animation: dial-rotate-night 620ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
+}
+
+.phase-dial-wheel.is-dawn,
+.phase-dial-wheel.is-day {
+  animation: dial-rotate-day 620ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
+}
+
+.phase-dial-wheel.is-night .phase-dial-emblem {
+  animation:
+    emblem-spin-night 680ms cubic-bezier(0.22, 1.15, 0.36, 1) both,
+    moon-sway 5.5s ease-in-out 720ms infinite;
+}
+
+.phase-dial-wheel.is-dawn .phase-dial-emblem,
+.phase-dial-wheel.is-day .phase-dial-emblem {
+  animation: emblem-spin-day 680ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
+}
+
+.phase-dial-window.is-night .phase-dial-label {
+  color: #cfd8ea;
+}
+
+.phase-dial-window.is-dawn .phase-dial-label,
+.phase-dial-window.is-day .phase-dial-label {
+  color: #e6cfa2;
+}
+
+.dawn-banner {
+  transform-origin: 50% 220%;
+  animation: dial-rotate-day 560ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
+}
+
+.host-stage-card {
+  transition: background-color 450ms ease, border-color 450ms ease;
+}
+
+.page-shell[data-phase="night"] .host-stage-card {
+  background-color: #080a10;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+.page-shell[data-phase="dawn"] .host-stage-card {
+  border-color: var(--gold-line);
+}
+
+@keyframes dial-rotate-night {
+  from {
+    opacity: 0;
+    transform: rotate(-22deg) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) translateY(0);
+  }
+}
+
+@keyframes dial-rotate-day {
+  from {
+    opacity: 0;
+    transform: rotate(22deg) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) translateY(0);
+  }
+}
+
+@keyframes emblem-spin-night {
+  from {
+    transform: rotate(-75deg) scale(0.84);
+  }
+  to {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes emblem-spin-day {
+  from {
+    transform: rotate(75deg) scale(0.84);
+  }
+  to {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes moon-sway {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phase-dial-wheel,
+  .phase-dial-emblem,
+  .dawn-banner {
+    animation: none !important;
+  }
+}
+
+
 

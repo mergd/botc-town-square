@@ -18,6 +18,7 @@ import { Badge, Button, Collapsible, LayerCard, Text } from "@fldr/ui";
 import { GameOverBanner } from "@/components/GameOverBanner";
 import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
 import { LobbySeatList } from "@/components/LobbySeatList";
+import { PhaseDial } from "@/components/PhaseDial";
 import { ReadyButton } from "@/components/ReadyButton";
 import { ReadyStatus } from "@/components/ReadyStatus";
 import { RoleToken } from "@/components/RoleToken";
@@ -557,6 +558,16 @@ export default function PlayPage() {
                         ? () => void act({ type: "playAgain" }).catch(() => undefined)
                         : undefined
                     }
+                  />
+                </div>
+              )}
+              {playerView.phase !== "gameover" && (
+                <div className="mb-1 text-center">
+                  <PhaseDial
+                    phase={playerView.phase}
+                    nightNumber={playerView.nightNumber}
+                    dayNumber={playerView.dayNumber}
+                    size="sm"
                   />
                 </div>
               )}

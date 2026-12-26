@@ -15,6 +15,7 @@ import { EventLog } from "@/components/EventLog";
 import { GameOverBanner } from "@/components/GameOverBanner";
 import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
 import { LobbySeatList } from "@/components/LobbySeatList";
+import { PhaseDial } from "@/components/PhaseDial";
 import { ReadyStatus } from "@/components/ReadyStatus";
 import { RoleToken } from "@/components/RoleToken";
 import { ScriptSheet } from "@/components/ScriptSheet";
@@ -384,14 +385,6 @@ function HostGame({
   onPayload: (payload: RoomPayload) => void;
   onError: (error: unknown) => void;
 }) {
-  const phaseLabel = useMemo(() => {
-    if (view.phase === "night") return `Night ${view.nightNumber}`;
-    if (view.phase === "dawn") return `Dawn · Night ${view.nightNumber}`;
-    if (view.phase === "gameover") return `${view.winner === "good" ? "Good" : "Evil"} wins`;
-    if (view.phase === "execution") return `Day ${view.dayNumber} · Execution`;
-    return `Day ${view.dayNumber}`;
-  }, [view]);
-
   const act = (action: Parameters<typeof sendAction>[2]) =>
     sendAction(code, { hostToken }, action).then(onPayload).catch((err) => {
       onError(err);
@@ -401,7 +394,7 @@ function HostGame({
   return (
     <div className="host-game-grid">
       <ActionToast announcement={view.lastAnnouncement} seats={view.seats} />
-      <section className="rounded-3xl border border-kumo-line bg-kumo-base p-3 sm:p-4">
+      <section className="host-stage-card rounded-3xl border border-kumo-line bg-kumo-base p-3 sm:p-4">
         {view.phase === "gameover" ? (
           <div className="mb-3">
             <GameOverBanner
@@ -418,15 +411,13 @@ function HostGame({
           </div>
         ) : (
           <div className="mb-3 text-center">
-            <div className="phase-banner-row">
-              {view.phase === "night" && (
-                <img src="/ui/moon-night.webp" alt="" className="phase-emblem" aria-hidden="true" />
-              )}
-              {view.phase === "dawn" && (
-                <img src="/ui/dawn-sun.svg" alt="" className="phase-emblem" aria-hidden="true" />
-              )}
-              <div className="phase-banner">{phaseLabel}</div>
-            </div>
+            <PhaseDial
+              phase={view.phase}
+              nightNumber={view.nightNumber}
+              dayNumber={view.dayNumber}
+              winner={view.winner}
+              size="lg"
+            />
             {view.phase === "dawn" && view.dawnMessage && (
               <div className="mt-1.5 text-xl font-semibold sm:text-2xl">
                 <ColoredText text={view.dawnMessage} seats={view.seats} />
