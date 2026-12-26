@@ -22,6 +22,7 @@ import { isDevMode } from "@/lib/devMode";
 import { PhaseDial } from "@/components/PhaseDial";
 import { ReadyButton } from "@/components/ReadyButton";
 import { ReadyStatus } from "@/components/ReadyStatus";
+import { GameTimer } from "@/components/GameTimer";
 import { RoleCard } from "@/components/RoleCard";
 import { RoleToken } from "@/components/RoleToken";
 import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
@@ -29,6 +30,7 @@ import { StandingsBoard } from "@/components/StandingsBoard";
 import { ActionToast } from "@/components/ActionToast";
 import { DawnBanner } from "@/components/DawnBanner";
 import { TownBoard } from "@/components/TownBoard";
+import { VoteBreakdown } from "@/components/VoteBreakdown";
 import { sendAction, startRoom, updateLobby } from "@/lib/api";
 import { designatedHostAfterRemoval } from "@/lib/designatedHost";
 import { ColoredText } from "@/components/ColoredText";
@@ -38,8 +40,9 @@ import { clearPlayer, loadPlayer } from "@/lib/session";
 import { useCoarsePointer, useIsDesktop } from "@/lib/useCoarsePointer";
 import { useCompletedRound } from "@/lib/useCompletedRound";
 import { useCountdown } from "@/lib/useCountdown";
-import { formatMs, useRoom } from "@/lib/useRoom";
+import { useRoom } from "@/lib/useRoom";
 import { useSeatOrder } from "@/lib/useSeatOrder";
+import { isLegalNightTarget } from "@/engine/helpers";
 import type { GrimoireSeat, PlayerView } from "@/engine/types";
 
 export default function PlayPage() {
@@ -215,10 +218,10 @@ export default function PlayPage() {
   const grimoireNight = prompt?.grimoire ? playerView?.nightNumber : playerView?.you.spyGrimoire?.night;
   const visibleGrimoire = activeGrimoire && showGrimoire && !hidden ? activeGrimoire : null;
 
-  const livingTargets = useMemo(
-    () => playerView?.seats.filter((s) => !(prompt?.forbiddenIds ?? []).includes(s.id)) ?? [],
-    [playerView, prompt],
-  );
+  const livingTargets = useMemo(() => {
+    if (!playerView || !prompt) return [];
+    return playerView.seats.filter((seat) => isLegalNightTarget(prompt, playerView.you.playerId, seat));
+  }, [playerView, prompt]);
 
   const myLobbySeat = useMemo(
     () => (session ? lobby?.seats.find((s) => s.id === session.playerId) ?? null : null),
@@ -322,13 +325,15 @@ export default function PlayPage() {
             )}
           </div>
         </div>
-        {playerView && playerView.timer.kind !== "none" && (
-          <div className="phone-timer">
-            <span>{playerView.timer.kind}</span>
-            <strong>{formatMs(remainingMs)}</strong>
-          </div>
-        )}
       </header>
+
+      {playerView && playerView.timer.kind !== "none" && (
+        <GameTimer
+          kind={playerView.timer.kind}
+          remainingMs={remainingMs}
+          paused={playerView.timer.paused}
+        />
+      )}
 
       {(!playerView || playerView.phase === "lobby") && (
         <div className="flex flex-col gap-3 py-2">
@@ -450,14 +455,18 @@ export default function PlayPage() {
                       </div>
                     ))}
                   </div>
-                  <ScriptSheet />
+                  <ScriptSheet scriptId={lobby?.settings.scriptId} />
                 </>
               )}
               {(error || roomError) && <p className="mt-2 text-kumo-danger">{error ?? roomError}</p>}
             </LayerCard.Primary>
           </LayerCard>
-          {lobby?.standings && lobby.standings.length > 0 && (
-            <StandingsBoard standings={lobby.standings} selfId={session?.playerId} />
+          {session && (
+            <StandingsBoard
+              standings={lobby?.standings ?? []}
+              selfId={session.playerId}
+              selfName={displayName}
+            />
           )}
         </div>
       )}
@@ -743,7 +752,7 @@ export default function PlayPage() {
 
             {playerView.you.canUseSlayer && !hidden && (
               <SlayerPanel
-                seats={playerView.seats}
+                seats={playerView.seats.filter((seat) => seat.alive)}
                 onShoot={(targetId) => void act({ type: "slayerShot", targetId }).catch(() => undefined)}
               />
             )}
@@ -766,10 +775,16 @@ export default function PlayPage() {
 
             {playerView.phase === "voting" && playerView.currentNomination && (
               <div className="flex flex-col gap-2.5">
-                <div className="text-center text-sm">
+                <div className="vote-summary-line">
                   <strong>{playerView.currentNomination.nominatorName}</strong> nominates{" "}
-                  <strong>{playerView.currentNomination.nomineeName}</strong> ·{" "}
-                  {playerView.currentNomination.yesCount} yes (need {playerView.voteThreshold})
+                  <strong>{playerView.currentNomination.nomineeName}</strong>
+                  <span aria-hidden> · </span>
+                  <VoteBreakdown
+                    nomination={playerView.currentNomination}
+                    voteThreshold={playerView.voteThreshold}
+                    seats={playerView.seats}
+                    selfId={playerView.you.playerId}
+                  />
                 </div>
                 {playerView.you.hasVoted ? (
                   <div className="ready-done" role="status">

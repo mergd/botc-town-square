@@ -1,8 +1,17 @@
+import { pickAssortedRoles, pickDeckAssortment } from "./assortments";
+import { assignBagToSeats, eloHandicapFromDelta, ratingOf, teamEloAverages } from "./elo";
 import { makeId } from "./ids";
 import { DISTRIBUTION, ROLES } from "./roles";
 import { getScript } from "./scripts";
-import { pickOne, shuffle } from "./rng";
-import type { GameState, Player, RoleId, RoomSettings } from "./types";
+import { pickOne } from "./rng";
+import {
+  initStorytellerNarrative,
+  pickDemonBluffs,
+  pickDrunkBelief,
+  pickRedHerringIndex,
+  selectTownsfolkBag,
+} from "./storyteller";
+import type { DeckAssortmentId, GameState, Player, RoleId, RoomSettings } from "./types";
 
 export interface LobbySeat {
   id: string;
@@ -32,6 +41,7 @@ export function emptyNightActions() {
     dreamerTargetId: null,
     seamstressPicks: [] as string[],
     demonKilledIds: [] as string[],
+    diedTodayIds: [] as string[],
   };
 }
 
@@ -85,7 +95,11 @@ export function createLobbyState(settings: RoomSettings, seed: number): GameStat
     courtierDrunkId: null,
     courtierDrunkNights: 0,
     minstrelDrunkDay: false,
+    sweetheartDrunkId: null,
+    vigormortisPoisonIds: [],
     lastShabalothVictims: [],
+    playerRatings: null,
+    storyteller: null,
     publicLog: [],
     journals: {},
     rngSeed: seed,
@@ -129,12 +143,18 @@ export function adjustedDistribution(
 export function dealRoles(
   state: GameState,
   seats: LobbySeat[],
+  ratings?: Record<string, number> | null,
 ): {
   roles: RoleId[];
   drunkBelief: RoleId | null;
   lunaticBelief: RoleId | null;
   redHerringIndex: number | null;
   bluffs: RoleId[];
+  goodAvgElo: number;
+  evilAvgElo: number;
+  eloDelta: number;
+  assortmentId: DeckAssortmentId;
+  assortmentLabel: string;
 } {
   const count = seats.length;
   if (count < 5 || count > 15) {
@@ -145,13 +165,21 @@ export function dealRoles(
   const minionCount = DISTRIBUTION[count]!.minions;
   const teensy = Boolean(state.settings.teensyville) || count <= 6;
 
-  const demon = script.demons.length === 1 ? script.demons[0]! : pickOne(state, script.demons);
+  const resolvedRatings = ratings ?? state.playerRatings;
+  const assortment = pickDeckAssortment(
+    state,
+    script.id,
+    resolvedRatings,
+    seats.map((seat) => seat.id),
+  );
   const banned = new Set<RoleId>([
     ...(teensy ? script.teensyBannedRoles : []),
     ...(skipOutsiders ? script.skipOutsiderExcludedRoles : []),
   ]);
+  const demonPool = script.demons.filter((id) => !banned.has(id));
+  const demon = pickAssortedRoles(state, demonPool, 1, assortment.demons)[0]!;
   const minionPool = script.minions.filter((id) => !banned.has(id));
-  const minions = shuffle(state, minionPool).slice(0, minionCount);
+  const minions = pickAssortedRoles(state, minionPool, minionCount, assortment.minions);
 
   let outsiderDelta = 0;
   if (!skipOutsiders) {
@@ -167,26 +195,39 @@ export function dealRoles(
 
   const dist = adjustedDistribution(count, false, skipOutsiders, outsiderDelta, script.outsiders.length);
   const townsfolkPool = script.townsfolk.filter((id) => !banned.has(id));
-  const townsfolk = shuffle(state, townsfolkPool).slice(0, dist.townsfolk);
-  const outsiders = skipOutsiders ? [] : shuffle(state, script.outsiders).slice(0, dist.outsiders);
-  const bag = shuffle(state, [...townsfolk, ...outsiders, ...minions, demon]);
+  const townsfolk = selectTownsfolkBag(state, townsfolkPool, dist.townsfolk, {
+    preferred: assortment.townsfolk,
+    balanced: assortment.id === "classic",
+  });
+  const outsiders = skipOutsiders
+    ? []
+    : pickAssortedRoles(state, script.outsiders, dist.outsiders, assortment.outsiders);
+  const bag = [...townsfolk, ...outsiders, ...minions, demon];
   if (bag.length !== count) {
     throw new Error("Role bag size mismatch");
   }
 
-  const inPlay = new Set(bag);
-  const notInPlayTownsfolk = townsfolkPool.filter((id) => !inPlay.has(id));
-  const drunkBelief = bag.includes("drunk")
-    ? pickOne(state, notInPlayTownsfolk.length > 0 ? notInPlayTownsfolk : script.townsfolk)
-    : null;
-  const lunaticBelief = bag.includes("lunatic") ? demon : null;
+  const roles = assignBagToSeats(
+    state,
+    seats.map((seat) => seat.id),
+    bag,
+    resolvedRatings,
+  );
+  const elo = teamEloAverages(
+    seats.map((seat) => seat.id),
+    roles,
+    resolvedRatings,
+  );
+  const eloHandicap = eloHandicapFromDelta(elo.delta);
 
-  const goodIndices = bag
-    .map((role, index) => ({ role, index }))
-    .filter(({ role }) => ROLES[role].alignment === "good")
-    .map(({ index }) => index);
-  const redHerringIndex =
-    bag.includes("fortuneteller") && goodIndices.length > 0 ? pickOne(state, goodIndices) : null;
+  const inPlay = new Set(roles);
+  const notInPlayTownsfolk = townsfolkPool.filter((id) => !inPlay.has(id));
+  const drunkBelief = roles.includes("drunk")
+    ? pickDrunkBelief(state, notInPlayTownsfolk, script.townsfolk, eloHandicap)
+    : null;
+  const lunaticBelief = roles.includes("lunatic") ? demon : null;
+
+  const redHerringIndex = pickRedHerringIndex(state, roles, eloHandicap);
 
   const scriptGood = [...script.townsfolk, ...script.outsiders];
   const preferredBluffPool = skipOutsiders
@@ -195,16 +236,33 @@ export function dealRoles(
   const fallbackBluffPool = scriptGood.filter(
     (id) => !inPlay.has(id) && id !== drunkBelief && !preferredBluffPool.includes(id),
   );
-  const bluffs = [
-    ...shuffle(state, preferredBluffPool),
-    ...shuffle(state, fallbackBluffPool),
-  ].slice(0, 3);
+  const bluffs = pickDemonBluffs(state, preferredBluffPool, fallbackBluffPool, eloHandicap);
 
-  return { roles: bag, drunkBelief, lunaticBelief, redHerringIndex, bluffs };
+  return {
+    roles,
+    drunkBelief,
+    lunaticBelief,
+    redHerringIndex,
+    bluffs,
+    goodAvgElo: elo.goodAvg,
+    evilAvgElo: elo.evilAvg,
+    eloDelta: elo.delta,
+    assortmentId: assortment.id,
+    assortmentLabel: assortment.label,
+  };
 }
 
-export function applyDeal(state: GameState, seats: LobbySeat[]): void {
-  const dealt = dealRoles(state, seats);
+export function applyDeal(
+  state: GameState,
+  seats: LobbySeat[],
+  ratings?: Record<string, number> | null,
+): void {
+  const resolvedRatings: Record<string, number> = {};
+  for (const seat of seats) {
+    resolvedRatings[seat.id] = ratingOf(ratings ?? state.playerRatings, seat.id);
+  }
+  state.playerRatings = resolvedRatings;
+  const dealt = dealRoles(state, seats, resolvedRatings);
   state.players = seats.map((seat, index) => {
     const role = dealt.roles[index]!;
     const believedRole =
@@ -229,6 +287,7 @@ export function applyDeal(state: GameState, seats: LobbySeat[]): void {
       foolUsed: false,
       onceUsed: false,
       zombuulFakeDead: false,
+      keptAbility: false,
       masterId: null,
       slayerUsed: false,
       virginAbilityUsed: false,
@@ -256,6 +315,13 @@ export function applyDeal(state: GameState, seats: LobbySeat[]): void {
   state.redHerringId =
     dealt.redHerringIndex !== null ? state.players[dealt.redHerringIndex]?.id ?? null : null;
   state.demonBluffs = dealt.bluffs;
+  initStorytellerNarrative(state, {
+    goodAvgElo: dealt.goodAvgElo,
+    evilAvgElo: dealt.evilAvgElo,
+    eloDelta: dealt.eloDelta,
+    assortmentId: dealt.assortmentId,
+    assortmentLabel: dealt.assortmentLabel,
+  });
 
   const grandmother = state.players.find((p) => p.role === "grandmother");
   if (grandmother) {

@@ -1,4 +1,5 @@
-import { Collapsible } from "@fldr/ui";
+import { X } from "@phosphor-icons/react";
+import { Button, Dialog } from "@fldr/ui";
 import { RoleToken } from "@/components/RoleToken";
 import { ROLES } from "@/engine/roles";
 import { getScript } from "@/engine/scripts";
@@ -42,11 +43,37 @@ export function ScriptList({ scriptId }: { scriptId?: ScriptId }) {
 export function ScriptSheet({ scriptId }: { scriptId?: ScriptId }) {
   const script = getScript(scriptId);
   return (
-    <Collapsible.Root className="script-sheet">
-      <Collapsible.DefaultTrigger>{script.name} script</Collapsible.DefaultTrigger>
-      <Collapsible.DefaultPanel>
-        <ScriptList scriptId={script.id} />
-      </Collapsible.DefaultPanel>
-    </Collapsible.Root>
+    <Dialog.Root>
+      <Dialog.Trigger
+        render={(props) => (
+          <button type="button" className="script-sheet-trigger" {...props}>
+            {script.name} script
+          </button>
+        )}
+      />
+      <Dialog size="lg" className="script-sheet-dialog">
+        <div className="script-sheet-dialog-head">
+          <Dialog.Title className="script-sheet-dialog-title">{script.name} script</Dialog.Title>
+          <Dialog.Close
+            aria-label="Close"
+            render={(props) => (
+              <Button
+                {...props}
+                variant="ghost"
+                shape="square"
+                icon={<X size={18} />}
+                aria-label="Close"
+              />
+            )}
+          />
+        </div>
+        <Dialog.Description className="visually-hidden">
+          Roles and abilities for the {script.name} script.
+        </Dialog.Description>
+        <div className="script-sheet-dialog-body">
+          <ScriptList scriptId={script.id} />
+        </div>
+      </Dialog>
+    </Dialog.Root>
   );
 }

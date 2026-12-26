@@ -4,30 +4,53 @@ import { Button, Input, LayerCard } from "@fldr/ui";
 import { fetchRoom, joinRoom } from "@/lib/api";
 import { loadPlayer, savePlayer } from "@/lib/session";
 
+function isJoinablePhase(phase: string | null) {
+  return phase === "lobby" || phase === "gameover";
+}
+
 export default function JoinPage() {
   const { code = "" } = useParams();
   const roomCode = code.toUpperCase();
   const navigate = useNavigate();
-  const [name, setName] = useState(() => loadPlayer(roomCode)?.name ?? "");
+  const saved = loadPlayer(roomCode);
+  const [name, setName] = useState(() => saved?.name ?? "");
   const [lobbyName, setLobbyName] = useState<string | null>(null);
+  const [phase, setPhase] = useState<string | null>(null);
+  const [roomError, setRoomError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const saved = loadPlayer(roomCode)?.name;
-    if (saved) setName(saved);
+    const next = loadPlayer(roomCode)?.name;
+    if (next) setName(next);
   }, [roomCode]);
 
   useEffect(() => {
     if (roomCode.length !== 4) return;
     let active = true;
-    void fetchRoom(roomCode, {})
-      .then((payload) => {
-        if (active) setLobbyName(payload.lobby?.name ?? null);
-      })
-      .catch(() => undefined);
+
+    const refresh = () => {
+      void fetchRoom(roomCode, {})
+        .then((payload) => {
+          if (!active) return;
+          setLobbyName(payload.lobby?.name ?? null);
+          setPhase(payload.lobby?.phase ?? null);
+          setRoomError(null);
+          setLoaded(true);
+        })
+        .catch((err) => {
+          if (!active) return;
+          setRoomError(err instanceof Error ? err.message : "Could not load room");
+          setLoaded(true);
+        });
+    };
+
+    refresh();
+    const poll = window.setInterval(refresh, 2000);
     return () => {
       active = false;
+      window.clearInterval(poll);
     };
   }, [roomCode]);
 
@@ -53,6 +76,10 @@ export default function JoinPage() {
     }
   };
 
+  const gameInProgress = loaded && phase !== null && !isJoinablePhase(phase);
+  const canReconnect = Boolean(saved?.token);
+  const showJoinForm = loaded && !roomError && (!gameInProgress || canReconnect);
+
   return (
     <main className="page-shell page-shell-narrow flex min-h-dvh flex-col justify-center gap-4">
       <div className="join-hero">
@@ -65,26 +92,45 @@ export default function JoinPage() {
       </div>
       <LayerCard>
         <LayerCard.Primary>
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void join();
-            }}
-          >
-            <Input
-              label="Your name"
-              value={name}
-              maxLength={20}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ada"
-              autoComplete="nickname"
-            />
-            <Button type="submit" className="mobile-cta-btn w-full" variant="primary" size="lg" loading={busy} disabled={!name.trim()}>
-              Take a seat
-            </Button>
-            {error && <p className="text-kumo-danger">{error}</p>}
-          </form>
+          {!loaded ? (
+            <p className="join-status">Checking this room…</p>
+          ) : roomError ? (
+            <div className="join-blocked">
+              <p className="join-blocked-title">Couldn’t open this room</p>
+              <p className="join-blocked-copy">{roomError}</p>
+            </div>
+          ) : gameInProgress && !canReconnect ? (
+            <div className="join-blocked">
+              <p className="join-blocked-title">This game is already in progress</p>
+              <p className="join-blocked-copy">
+                New players can’t take a seat after the game has started. Ask the host for a new room, or come back when this one returns to the lobby.
+              </p>
+            </div>
+          ) : showJoinForm ? (
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void join();
+              }}
+            >
+              {gameInProgress && canReconnect && (
+                <p className="join-status">This game is already in progress. Rejoin with your saved seat.</p>
+              )}
+              <Input
+                label="Your name"
+                value={name}
+                maxLength={20}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ada"
+                autoComplete="nickname"
+              />
+              <Button type="submit" className="mobile-cta-btn w-full" variant="primary" size="lg" loading={busy} disabled={!name.trim()}>
+                {gameInProgress && canReconnect ? "Rejoin" : "Take a seat"}
+              </Button>
+              {error && <p className="text-kumo-danger">{error}</p>}
+            </form>
+          ) : null}
         </LayerCard.Primary>
       </LayerCard>
       <div className="text-center text-sm">

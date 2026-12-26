@@ -206,7 +206,12 @@ export function GameOverBanner({
       )}
 
       {showRoster && standings && standings.length > 0 && (
-        <StandingsBoard standings={standings} selfId={you?.playerId} showDelta />
+        <StandingsBoard
+          standings={standings}
+          selfId={you?.playerId}
+          selfName={you?.name}
+          showDelta
+        />
       )}
     </div>
   );

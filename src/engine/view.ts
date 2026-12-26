@@ -197,7 +197,7 @@ export function grimoireView(state: GameState): GrimoireSeat[] {
       believedRoleName: roleName(player.believedRole),
       alignment: ROLES[player.role].alignment,
       poisoned: player.poisoned,
-      isDrunk: player.role === "drunk",
+      isDrunk: player.role === "drunk" || Boolean(player.drunk),
       isRedHerring: state.redHerringId === player.id,
     }));
 }

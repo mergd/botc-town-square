@@ -1,5 +1,7 @@
 export type ScriptId = "tb" | "bmr" | "snv";
 
+export type DeckAssortmentId = "classic" | "information" | "paranoia" | "highstakes";
+
 export type RoleId =
   // Trouble Brewing (22)
   | "washerwoman"
@@ -184,6 +186,7 @@ export interface Player {
   onceUsed?: boolean;
   zombuulFakeDead?: boolean;
   alignmentOverride?: Alignment;
+  keptAbility?: boolean;
   masterId: string | null;
   slayerUsed: boolean;
   virginAbilityUsed: boolean;
@@ -331,6 +334,7 @@ export interface NightActionState {
   dreamerTargetId?: string | null;
   seamstressPicks?: string[];
   demonKilledIds?: string[];
+  diedTodayIds?: string[];
 }
 
 export interface GameState {
@@ -385,7 +389,19 @@ export interface GameState {
   courtierDrunkId?: string | null;
   courtierDrunkNights?: number;
   minstrelDrunkDay?: boolean;
+  sweetheartDrunkId?: string | null;
+  vigormortisPoisonIds?: string[];
   lastShabalothVictims?: string[];
+  playerRatings?: Record<string, number> | null;
+  storyteller?: {
+    frameTargetId: string | null;
+    spyPersonaRoleId: RoleId | null;
+    goodAvgElo?: number;
+    evilAvgElo?: number;
+    eloDelta?: number;
+    assortmentId?: DeckAssortmentId;
+    assortmentLabel?: string;
+  } | null;
   publicLog: PublicLogEntry[];
   journals: Record<string, JournalEntry[]>;
   rngSeed: number;

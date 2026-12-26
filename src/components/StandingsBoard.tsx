@@ -4,13 +4,17 @@ import type { PlayerStanding } from "@/engine/types";
 export function StandingsBoard({
   standings,
   selfId,
+  selfName,
   showDelta = false,
 }: {
   standings: PlayerStanding[];
   selfId?: string | null;
+  selfName?: string | null;
   showDelta?: boolean;
 }) {
-  if (standings.length === 0) return null;
+  const rankedSelf = Boolean(selfId && standings.some((row) => row.playerId === selfId));
+  const showUnranked = Boolean(selfId && selfName && !rankedSelf);
+  if (standings.length === 0 && !showUnranked) return null;
 
   return (
     <section className="standings-board" aria-label="Room ELO standings">
@@ -32,7 +36,7 @@ export function StandingsBoard({
               <span className="standings-rank">{idx + 1}</span>
               <span className="standings-name">
                 {row.name}
-                {isMe && <em className="go-you">you</em>}
+                {isMe ? " (you)" : ""}
               </span>
               <span className="standings-record">
                 {row.wins}–{row.losses}
@@ -48,6 +52,16 @@ export function StandingsBoard({
             </li>
           );
         })}
+        {showUnranked && (
+          <li className="standings-row is-me is-unranked">
+            <span className="standings-rank">—</span>
+            <span className="standings-name">{selfName} (you)</span>
+            <span className="standings-record">—</span>
+            <span className="standings-elo">
+              <strong>Unranked</strong>
+            </span>
+          </li>
+        )}
       </ol>
     </section>
   );

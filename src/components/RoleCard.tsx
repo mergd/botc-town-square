@@ -40,6 +40,7 @@ export function RoleCard({
   const suppressPeek = useRef(false);
   const revealed = !hidden || peeking;
   const revealHint = coarse ? "Tap to reveal" : "Hover or click to reveal";
+  const secretClass = revealed ? undefined : "role-card-secret";
 
   const onPointerEnter = (event: PointerEvent<HTMLButtonElement>) => {
     if (event.pointerType !== "mouse" || !hidden || suppressPeek.current) return;
@@ -67,28 +68,34 @@ export function RoleCard({
       onPointerLeave={onPointerLeave}
     >
       <div className="role-card-head">
-        {revealed ? (
+        <span className={secretClass} aria-hidden={!revealed}>
           <RoleToken role={role} size="md" />
-        ) : (
-          <span className="role-token role-token-md text-kumo-subtle" aria-hidden>
-            <EyeSlash size={20} />
-          </span>
-        )}
+        </span>
         <div className="min-w-0 flex-1">
           <div className="role-card-eyebrow">Your role</div>
-          <div className={`truncate ${revealed ? "role-card-name" : "role-card-hint"}`}>
-            {revealed ? roleName : revealHint}
+          <div className={`truncate role-card-name ${secretClass ?? ""}`} aria-hidden={!revealed}>
+            {roleName}
           </div>
-          {(!alive || (revealed && (masterName || grandchildName || twinName))) && (
+          {(!alive || masterName || grandchildName || twinName) && (
             <div className="mt-1 flex flex-wrap gap-1">
               {!alive && (
                 <Badge variant="neutral">{ghostVoteAvailable ? "Ghost vote" : "Dead"}</Badge>
               )}
-              {revealed && masterName && <Badge variant="info">Master: {masterName}</Badge>}
-              {revealed && grandchildName && (
-                <Badge variant="info">Grandchild: {grandchildName}</Badge>
+              {masterName && (
+                <span className={secretClass} aria-hidden={!revealed}>
+                  <Badge variant="info">Master: {masterName}</Badge>
+                </span>
               )}
-              {revealed && twinName && <Badge variant="error">Twin: {twinName}</Badge>}
+              {grandchildName && (
+                <span className={secretClass} aria-hidden={!revealed}>
+                  <Badge variant="info">Grandchild: {grandchildName}</Badge>
+                </span>
+              )}
+              {twinName && (
+                <span className={secretClass} aria-hidden={!revealed}>
+                  <Badge variant="error">Twin: {twinName}</Badge>
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -97,23 +104,21 @@ export function RoleCard({
           {hidden ? "Show" : "Hide"}
         </span>
       </div>
-      {revealed && (
-        <div className="role-card-body">
-          <p className="text-kumo-subtle">{ability}</p>
-          {teammates.length > 0 && (
-            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-              <span>Evil team:</span>
-              {teammates.map((t) => (
-                <span key={t.id} className={`team-tag is-${t.roleType}`}>
-                  <span className="team-tag-kind">{t.roleType === "demon" ? "Demon" : "Minion"}</span>
-                  <ColoredText text={t.name} seats={seats} />
-                </span>
-              ))}
-            </div>
-          )}
-          {bluffs.length > 0 && <p className="mt-1 text-sm">Bluffs: {bluffs.join(", ")}</p>}
-        </div>
-      )}
+      <div className={`role-card-body ${secretClass ?? ""}`} aria-hidden={!revealed}>
+        <p className="text-kumo-subtle">{ability}</p>
+        {teammates.length > 0 && (
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+            <span>Evil team:</span>
+            {teammates.map((t) => (
+              <span key={t.id} className={`team-tag is-${t.roleType}`}>
+                <span className="team-tag-kind">{t.roleType === "demon" ? "Demon" : "Minion"}</span>
+                <ColoredText text={t.name} seats={seats} />
+              </span>
+            ))}
+          </div>
+        )}
+        {bluffs.length > 0 && <p className="mt-1 text-sm">Bluffs: {bluffs.join(", ")}</p>}
+      </div>
     </button>
   );
 }

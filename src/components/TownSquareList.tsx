@@ -63,56 +63,54 @@ export function TownSquareList({
                 )}
                 {!seat.alive && seat.ghostVoteAvailable && <span className="seat-ghost" title="Ghost vote left" />}
               </div>
-              <div className="town-list-main">
-                <div className="town-list-name" style={{ color: seat.alive ? color.fg : undefined }}>
-                  {seat.name}
-                  {isSelf && <span className="town-list-you">You</span>}
-                </div>
-                {displayRoleName && <div className="town-list-role">{displayRoleName}</div>}
-                <div className="town-list-badges">
-                  {!seat.alive && (
-                    <span className="town-list-badge is-dead">
-                      {seat.ghostVoteAvailable ? "Ghost vote" : "Dead"}
-                    </span>
-                  )}
-                  {!seat.connected && <span className="town-list-badge is-away">Away</span>}
-                  {seat.isBot && (
-                    <span className="town-list-badge is-bot">
-                      <Robot size={11} weight="fill" aria-hidden />
-                      Bot
-                    </span>
-                  )}
-                  {seat.nominatedToday && <span className="town-list-badge">Nominated</span>}
-                  {seat.beenNominatedToday && <span className="town-list-badge">On ballot</span>}
-                  {seat.isOnBlock && <span className="town-list-badge is-block">On the block</span>}
-                  {highlightId === seat.id && !seat.isOnBlock && (
-                    <span className="town-list-badge is-block">Nominated now</span>
-                  )}
-                  {seat.currentVote !== null && (
-                    <span className={`town-list-badge ${seat.currentVote ? "is-yes" : "is-no"}`}>
-                      Voted {seat.currentVote ? "Yes" : "No"}
-                    </span>
-                  )}
-                  {showReady && seat.alive && (
-                    <span className={`town-list-badge ${seat.ready ? "is-ready" : "is-waiting"}`}>
-                      {seat.ready ? (
-                        <>
-                          <CheckCircle size={11} weight="fill" aria-hidden />
-                          Ready
-                        </>
-                      ) : (
-                        "Waiting"
-                      )}
-                    </span>
-                  )}
-                  {grim?.isDrunk && (
-                    <span className="town-list-badge is-drunk" title={`Drunk (saw ${grim.believedRoleName})`}>
-                      Drunk
-                    </span>
-                  )}
-                  {grim?.poisoned && <span className="town-list-badge is-poison">Poisoned</span>}
-                  {grim?.isRedHerring && <span className="town-list-badge is-herring">Red herring</span>}
-                </div>
+              <div className="town-list-name" style={{ color: seat.alive ? color.fg : undefined }}>
+                <span className="town-list-name-text">{seat.name}</span>
+                {isSelf && <span className="town-list-you">You</span>}
+                {displayRoleName && <span className="town-list-role">{displayRoleName}</span>}
+              </div>
+              <div className="town-list-badges">
+                {!seat.alive && (
+                  <span className="town-list-badge is-dead">
+                    {seat.ghostVoteAvailable ? "Ghost" : "Dead"}
+                  </span>
+                )}
+                {!seat.connected && <span className="town-list-badge is-away">Away</span>}
+                {seat.isBot && (
+                  <span className="town-list-badge is-bot">
+                    <Robot size={10} weight="fill" aria-hidden />
+                    Bot
+                  </span>
+                )}
+                {seat.nominatedToday && <span className="town-list-badge">Nom</span>}
+                {seat.beenNominatedToday && <span className="town-list-badge">Ballot</span>}
+                {seat.isOnBlock && <span className="town-list-badge is-block">Block</span>}
+                {highlightId === seat.id && !seat.isOnBlock && (
+                  <span className="town-list-badge is-block">Now</span>
+                )}
+                {seat.currentVote !== null && (
+                  <span className={`town-list-badge ${seat.currentVote ? "is-yes" : "is-no"}`}>
+                    {seat.currentVote ? "Yes" : "No"}
+                  </span>
+                )}
+                {showReady && seat.alive && (
+                  <span className={`town-list-badge ${seat.ready ? "is-ready" : "is-waiting"}`}>
+                    {seat.ready ? (
+                      <>
+                        <CheckCircle size={10} weight="fill" aria-hidden />
+                        Ready
+                      </>
+                    ) : (
+                      "Wait"
+                    )}
+                  </span>
+                )}
+                {grim?.isDrunk && (
+                  <span className="town-list-badge is-drunk" title={`Drunk (saw ${grim.believedRoleName})`}>
+                    Drunk
+                  </span>
+                )}
+                {grim?.poisoned && <span className="town-list-badge is-poison">Poison</span>}
+                {grim?.isRedHerring && <span className="town-list-badge is-herring">Herring</span>}
               </div>
             </li>
           );

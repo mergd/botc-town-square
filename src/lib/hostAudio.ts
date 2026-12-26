@@ -191,10 +191,59 @@ function bellStrike(
   }
 }
 
-export function playClocktowerChime(kind: "night" | "dawn" | "subtle" | "slayer" | "winGood" | "winEvil") {
+function canPlayUiSound(): boolean {
+  if (typeof window === "undefined") return false;
+  return loadSoundEnabled();
+}
+
+function clickTick(ctx: AudioContext, start: number, accent: boolean) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+  filter.type = "highpass";
+  filter.frequency.setValueAtTime(accent ? 1400 : 1800, start);
+  osc.type = "square";
+  osc.frequency.setValueAtTime(accent ? 1480 : 1760, start);
+  osc.frequency.exponentialRampToValueAtTime(accent ? 720 : 980, start + 0.035);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(accent ? 0.055 : 0.032, start + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.045);
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(start);
+  osc.stop(start + 0.06);
+}
+
+function withRunningContext(play: (ctx: AudioContext) => void) {
   const ctx = audioContext();
   if (!ctx) return;
-  void ctx.resume();
+  if (ctx.state === "suspended") {
+    void ctx.resume().then(() => play(ctx)).catch(() => undefined);
+    return;
+  }
+  play(ctx);
+}
+
+export function playTimerTick(secondsLeft: number) {
+  if (!canPlayUiSound()) return;
+  withRunningContext((ctx) => clickTick(ctx, ctx.currentTime, secondsLeft <= 3));
+}
+
+export function playTimerEnd() {
+  if (!canPlayUiSound()) return;
+  withRunningContext((ctx) => {
+    const t = ctx.currentTime;
+    bellStrike(ctx, 392, t, 0.55, 0.05);
+    bellStrike(ctx, 261.63, t + 0.08, 0.85, 0.04);
+  });
+}
+
+export function playClocktowerChime(kind: "night" | "dawn" | "subtle" | "slayer" | "winGood" | "winEvil") {
+  if (!canPlayUiSound()) return;
+  const ctx = audioContext();
+  if (!ctx) return;
+  void ctx.resume().catch(() => undefined);
   const t = ctx.currentTime;
   switch (kind) {
     case "subtle":
