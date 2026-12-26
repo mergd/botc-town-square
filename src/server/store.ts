@@ -157,6 +157,7 @@ export function updateLobby(
       nominationSeconds: clamp(patch.settings.nominationSeconds ?? room.settings.nominationSeconds, 30, 600),
       teensyville: patch.settings.teensyville ?? room.settings.teensyville,
       skipOutsiders: patch.settings.skipOutsiders ?? room.settings.skipOutsiders ?? false,
+      nightAutoAdvance: patch.settings.nightAutoAdvance ?? room.settings.nightAutoAdvance ?? true,
     };
     room.game.settings = room.settings;
   }
@@ -356,8 +357,9 @@ function phaseDeadline(game: GameState): number | null {
       return game.nominationEndsAt;
     case "voting":
       return game.currentNomination?.endsAt ?? null;
-    case "lobby":
     case "night":
+      return game.nightStepEndsAt ?? null;
+    case "lobby":
     case "gameover":
       return null;
     default: {

@@ -1,5 +1,5 @@
 import { canNominate, canVote, canVoteYes } from "./day";
-import { livingCount, seatedPlayers, voteThreshold } from "./helpers";
+import { livingCount, seatedPlayers, skipThreshold, voteThreshold } from "./helpers";
 import { ROLES, roleName } from "./roles";
 import { getScript } from "./scripts";
 import type {
@@ -88,7 +88,7 @@ export function publicView(state: GameState): PublicView {
     livingCount: publicLiving,
     voteThreshold: threshold,
     skipCount: activeSkipIds.length,
-    skipThreshold: threshold,
+    skipThreshold: skipThreshold(state),
     newGameVoteCount: activeNewGameVotes.length,
     newGameVoteThreshold,
     winner: state.winner,
@@ -144,6 +144,14 @@ export function publicView(state: GameState): PublicView {
 }
 
 function timerView(state: GameState): PublicView["timer"] {
+  if (state.phase === "night" && state.nightStepEndsAt) {
+    return {
+      kind: "night",
+      endsAt: state.nightStepEndsAt,
+      paused: false,
+      remainingMs: Math.max(0, state.nightStepEndsAt - Date.now()),
+    };
+  }
   if (state.phase === "discussion") {
     return {
       kind: "discussion",

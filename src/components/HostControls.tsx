@@ -193,6 +193,16 @@ export function HostSettingsForm({
           .
         </p>
       </div>
+      <div className="flex flex-col gap-1">
+        <Switch
+          label="Auto-advance stragglers"
+          checked={settings.nightAutoAdvance !== false}
+          onCheckedChange={(checked) => onChange({ nightAutoAdvance: checked })}
+        />
+        <p className="text-xs text-kumo-subtle">
+          Starts a 20s night timer (and 12s vote timer) when 1–2 players remain, auto-acting or readying on timeout.
+        </p>
+      </div>
     </div>
   );
 }

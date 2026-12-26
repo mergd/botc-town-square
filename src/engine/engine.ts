@@ -33,6 +33,7 @@ export const DEFAULT_SETTINGS: RoomSettings = {
   nominationSeconds: 180,
   teensyville: false,
   skipOutsiders: false,
+  nightAutoAdvance: true,
 };
 
 export function newGame(settings: RoomSettings = DEFAULT_SETTINGS, seed = freshSeed()): GameState {
@@ -181,6 +182,10 @@ export function applyAction(
 
 export function tick(state: GameState, now = Date.now()): boolean {
   let changed = false;
+  if (state.phase === "night" && state.nightStepEndsAt && now >= state.nightStepEndsAt) {
+    skipNightWait(state);
+    changed = true;
+  }
   if (state.phase === "dawn" && state.discussionEndsAt && now >= state.discussionEndsAt) {
     beginDayFromDawn(state);
     changed = true;

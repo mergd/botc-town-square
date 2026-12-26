@@ -160,6 +160,7 @@ export function openCurrentNightStep(state: GameState): void {
   state.nightReadyIds = [];
   state.nightPrompts = {};
   state.nightWaveSteps = {};
+  state.nightStepEndsAt = null;
   if (!wave || wave.length === 0) {
     finishNight(state);
     return;
@@ -856,7 +857,12 @@ export function maybeAdvanceNight(state: GameState): void {
     .filter((p) => !isKnownGhost(state, p) && !state.nightReadyIds.includes(p.id))
     .map((p) => p.id);
   if (waiting.length === 0) {
+    state.nightStepEndsAt = null;
     advanceNightStep(state);
+    return;
+  }
+  if (state.settings.nightAutoAdvance !== false && waiting.length <= 2 && !state.nightStepEndsAt) {
+    state.nightStepEndsAt = Date.now() + 20_000;
   }
 }
 
@@ -935,6 +941,7 @@ export function finishNight(state: GameState): void {
   }
   state.phase = "dawn";
   state.nightPrompts = {};
+  state.nightStepEndsAt = null;
   state.discussionEndsAt = Date.now() + 7000;
   checkWinCondition(state);
 }

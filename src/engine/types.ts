@@ -200,6 +200,7 @@ export interface RoomSettings {
   nominationSeconds: number;
   teensyville: boolean;
   skipOutsiders?: boolean;
+  nightAutoAdvance?: boolean;
 }
 
 export interface JournalEntry {
@@ -348,6 +349,7 @@ export interface GameState {
   nightActions: NightActionState;
   nightReadyIds: string[];
   nightRound?: number;
+  nightStepEndsAt?: number | null;
   nightPrompts: Record<string, NightPrompt>;
   spySnapshot?: { night: number; seats: GrimoireSeat[] } | null;
   discussionEndsAt: number | null;
@@ -468,7 +470,7 @@ export interface PublicView {
   }[];
   onBlock: { id: string; name: string; votes: number } | null;
   timer: {
-    kind: "discussion" | "nominations" | "voting" | "none";
+    kind: "night" | "discussion" | "nominations" | "voting" | "none";
     endsAt: number | null;
     paused: boolean;
     remainingMs: number | null;

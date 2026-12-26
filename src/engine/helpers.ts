@@ -104,3 +104,7 @@ export function clearPoison(state: GameState): void {
 export function cloneState(state: GameState): GameState {
   return structuredClone(state);
 }
+
+export function skipThreshold(state: GameState): number {
+  return Math.max(1, Math.ceil((livingCount(state) * 2) / 3));
+}

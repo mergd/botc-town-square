@@ -4,6 +4,7 @@ import {
   livingCount,
   livingPlayers,
   requirePlayer,
+  skipThreshold,
   voteThreshold,
 } from "./helpers";
 import { registersAsDemon, registersAsType } from "./registration";
@@ -39,7 +40,7 @@ export function handleSkipPhase(state: GameState, playerId: string): void {
   }
   current.push(playerId);
   state.daySkipIds = current;
-  const threshold = voteThreshold(state);
+  const threshold = skipThreshold(state);
   if (current.length >= threshold) {
     if (state.phase === "discussion") {
       openNominations(state);
@@ -243,6 +244,13 @@ export function handleVote(state: GameState, playerId: string, yes: boolean): vo
   }
   if (allEligibleVotesIn(state)) {
     resolveVote(state);
+    return;
+  }
+  if (state.settings.nightAutoAdvance !== false && state.currentNomination) {
+    const remainingVoters = state.players.filter((p) => p.alive && !p.hasVotedThisNomination).length;
+    if (remainingVoters > 0 && remainingVoters <= 2) {
+      state.currentNomination.endsAt = Math.min(state.currentNomination.endsAt, Date.now() + 12_000);
+    }
   }
 }
 
