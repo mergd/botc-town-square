@@ -1,8 +1,9 @@
+import { pickAssortedRoles, pickDeckAssortment } from "./assortments";
 import { assignBagToSeats, eloHandicapFromDelta, ratingOf, teamEloAverages } from "./elo";
 import { makeId } from "./ids";
 import { DISTRIBUTION, ROLES } from "./roles";
 import { getScript } from "./scripts";
-import { pickOne, shuffle } from "./rng";
+import { pickOne } from "./rng";
 import {
   initStorytellerNarrative,
   pickDemonBluffs,
@@ -10,7 +11,7 @@ import {
   pickRedHerringIndex,
   selectTownsfolkBag,
 } from "./storyteller";
-import type { GameState, Player, RoleId, RoomSettings } from "./types";
+import type { DeckAssortmentId, GameState, Player, RoleId, RoomSettings } from "./types";
 
 export interface LobbySeat {
   id: string;
@@ -152,6 +153,8 @@ export function dealRoles(
   goodAvgElo: number;
   evilAvgElo: number;
   eloDelta: number;
+  assortmentId: DeckAssortmentId;
+  assortmentLabel: string;
 } {
   const count = seats.length;
   if (count < 5 || count > 15) {
@@ -162,13 +165,21 @@ export function dealRoles(
   const minionCount = DISTRIBUTION[count]!.minions;
   const teensy = Boolean(state.settings.teensyville) || count <= 6;
 
-  const demon = script.demons.length === 1 ? script.demons[0]! : pickOne(state, script.demons);
+  const resolvedRatings = ratings ?? state.playerRatings;
+  const assortment = pickDeckAssortment(
+    state,
+    script.id,
+    resolvedRatings,
+    seats.map((seat) => seat.id),
+  );
   const banned = new Set<RoleId>([
     ...(teensy ? script.teensyBannedRoles : []),
     ...(skipOutsiders ? script.skipOutsiderExcludedRoles : []),
   ]);
+  const demonPool = script.demons.filter((id) => !banned.has(id));
+  const demon = pickAssortedRoles(state, demonPool, 1, assortment.demons)[0]!;
   const minionPool = script.minions.filter((id) => !banned.has(id));
-  const minions = shuffle(state, minionPool).slice(0, minionCount);
+  const minions = pickAssortedRoles(state, minionPool, minionCount, assortment.minions);
 
   let outsiderDelta = 0;
   if (!skipOutsiders) {
@@ -184,14 +195,18 @@ export function dealRoles(
 
   const dist = adjustedDistribution(count, false, skipOutsiders, outsiderDelta, script.outsiders.length);
   const townsfolkPool = script.townsfolk.filter((id) => !banned.has(id));
-  const townsfolk = selectTownsfolkBag(state, townsfolkPool, dist.townsfolk);
-  const outsiders = skipOutsiders ? [] : shuffle(state, script.outsiders).slice(0, dist.outsiders);
+  const townsfolk = selectTownsfolkBag(state, townsfolkPool, dist.townsfolk, {
+    preferred: assortment.townsfolk,
+    balanced: assortment.id === "classic",
+  });
+  const outsiders = skipOutsiders
+    ? []
+    : pickAssortedRoles(state, script.outsiders, dist.outsiders, assortment.outsiders);
   const bag = [...townsfolk, ...outsiders, ...minions, demon];
   if (bag.length !== count) {
     throw new Error("Role bag size mismatch");
   }
 
-  const resolvedRatings = ratings ?? state.playerRatings;
   const roles = assignBagToSeats(
     state,
     seats.map((seat) => seat.id),
@@ -232,6 +247,8 @@ export function dealRoles(
     goodAvgElo: elo.goodAvg,
     evilAvgElo: elo.evilAvg,
     eloDelta: elo.delta,
+    assortmentId: assortment.id,
+    assortmentLabel: assortment.label,
   };
 }
 
@@ -302,6 +319,8 @@ export function applyDeal(
     goodAvgElo: dealt.goodAvgElo,
     evilAvgElo: dealt.evilAvgElo,
     eloDelta: dealt.eloDelta,
+    assortmentId: dealt.assortmentId,
+    assortmentLabel: dealt.assortmentLabel,
   });
 
   const grandmother = state.players.find((p) => p.role === "grandmother");

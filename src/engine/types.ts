@@ -1,5 +1,7 @@
 export type ScriptId = "tb" | "bmr" | "snv";
 
+export type DeckAssortmentId = "classic" | "information" | "paranoia" | "highstakes";
+
 export type RoleId =
   // Trouble Brewing (22)
   | "washerwoman"
@@ -397,6 +399,8 @@ export interface GameState {
     goodAvgElo?: number;
     evilAvgElo?: number;
     eloDelta?: number;
+    assortmentId?: DeckAssortmentId;
+    assortmentLabel?: string;
   } | null;
   publicLog: PublicLogEntry[];
   journals: Record<string, JournalEntry[]>;

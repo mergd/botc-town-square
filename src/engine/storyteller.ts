@@ -1,9 +1,10 @@
+import { pickAssortedRoles } from "./assortments";
 import { eloHandicapFromDelta } from "./elo";
 import { livingCount, livingPlayers, playerById, seatedPlayers } from "./helpers";
 import { chance, pickOne, pickWeighted, shuffle } from "./rng";
 import { ROLES } from "./roles";
 import { getScript } from "./scripts";
-import type { GameState, Player, RoleId } from "./types";
+import type { DeckAssortmentId, GameState, Player, RoleId } from "./types";
 
 export const IMPAIRED_TRUE_INFO_CHANCE = 0.22;
 
@@ -13,6 +14,8 @@ export interface StorytellerState {
   goodAvgElo?: number;
   evilAvgElo?: number;
   eloDelta?: number;
+  assortmentId?: DeckAssortmentId;
+  assortmentLabel?: string;
 }
 
 const DAY1_INFO = new Set<RoleId>([
@@ -142,10 +145,41 @@ export function townsfolkBagIsBalanced(bag: RoleId[]): boolean {
   return true;
 }
 
-export function selectTownsfolkBag(state: GameState, pool: RoleId[], count: number): RoleId[] {
+export function selectTownsfolkBag(
+  state: GameState,
+  pool: RoleId[],
+  count: number,
+  options?: { preferred?: readonly RoleId[]; balanced?: boolean },
+): RoleId[] {
   if (count <= 0) return [];
   if (count >= pool.length) return shuffle(state, pool);
 
+  const preferred = options?.preferred ?? [];
+  const balanced = options?.balanced ?? preferred.length === 0;
+  const picked =
+    preferred.length > 0
+      ? pickAssortedRoles(state, pool, count, preferred)
+      : seedBalancedTownsfolk(state, pool, count);
+
+  if (balanced) {
+    if (!picked.some(isDay1Info) && pool.some(isDay1Info)) {
+      seedMissingTownsfolk(state, picked, pool, isDay1Info);
+    }
+    if (
+      picked.length >= 2 &&
+      !picked.some((role) => isOngoingInfo(role) || isActiveAbility(role)) &&
+      pool.some((role) => isOngoingInfo(role) || isActiveAbility(role))
+    ) {
+      seedMissingTownsfolk(state, picked, pool, (role) => isOngoingInfo(role) || isActiveAbility(role));
+    }
+    repairTownsfolkExtremes(state, picked, pool, true);
+  } else {
+    repairTownsfolkExtremes(state, picked, pool, false);
+  }
+  return shuffle(state, picked);
+}
+
+function seedBalancedTownsfolk(state: GameState, pool: RoleId[], count: number): RoleId[] {
   const shuffled = shuffle(state, pool);
   const picked: RoleId[] = [];
   const take = (predicate: (role: RoleId) => boolean) => {
@@ -163,15 +197,30 @@ export function selectTownsfolkBag(state: GameState, pool: RoleId[], count: numb
     if (picked.length >= count) break;
     if (!picked.includes(role)) picked.push(role);
   }
-
-  repairTownsfolkExtremes(state, picked, shuffled);
-  return shuffle(state, picked);
+  return picked;
 }
 
-function repairTownsfolkExtremes(state: GameState, picked: RoleId[], pool: RoleId[]): void {
+function seedMissingTownsfolk(
+  state: GameState,
+  picked: RoleId[],
+  pool: RoleId[],
+  predicate: (role: RoleId) => boolean,
+): void {
+  const replacement = pool.filter((role) => predicate(role) && !picked.includes(role));
+  if (replacement.length === 0 || picked.length === 0) return;
+  const swapIndex = picked.findIndex((role) => !predicate(role));
+  picked[swapIndex >= 0 ? swapIndex : 0] = pickOne(state, replacement);
+}
+
+function repairTownsfolkExtremes(
+  state: GameState,
+  picked: RoleId[],
+  pool: RoleId[],
+  balanced: boolean,
+): void {
   const unused = () => pool.filter((role) => !picked.includes(role));
 
-  if (picked.length >= 4 && picked.every(isInfoRole)) {
+  if (balanced && picked.length >= 4 && picked.every(isInfoRole)) {
     const replacement = unused().filter((role) => !isInfoRole(role));
     const infoIndex = picked.findIndex((role) => isInfoRole(role) && !isDay1Info(role));
     const swapIndex = infoIndex >= 0 ? infoIndex : picked.findIndex(isInfoRole);
@@ -187,7 +236,7 @@ function repairTownsfolkExtremes(state: GameState, picked: RoleId[], pool: RoleI
     }
   }
 
-  if (!picked.some(isDay1Info) && pool.some(isDay1Info)) {
+  if (balanced && !picked.some(isDay1Info) && pool.some(isDay1Info)) {
     const replacement = unused().filter(isDay1Info);
     const swapIndex = picked.findIndex((role) => !isOngoingInfo(role) && !isActiveAbility(role));
     if (replacement.length > 0) {
@@ -293,14 +342,22 @@ export function ensureStorytellerState(state: GameState): StorytellerState {
 
 export function initStorytellerNarrative(
   state: GameState,
-  elo?: { goodAvgElo: number; evilAvgElo: number; eloDelta: number },
+  setup?: {
+    goodAvgElo: number;
+    evilAvgElo: number;
+    eloDelta: number;
+    assortmentId?: DeckAssortmentId;
+    assortmentLabel?: string;
+  },
 ): void {
   state.storyteller = {
     frameTargetId: null,
     spyPersonaRoleId: null,
-    goodAvgElo: elo?.goodAvgElo,
-    evilAvgElo: elo?.evilAvgElo,
-    eloDelta: elo?.eloDelta ?? 0,
+    goodAvgElo: setup?.goodAvgElo,
+    evilAvgElo: setup?.evilAvgElo,
+    eloDelta: setup?.eloDelta ?? 0,
+    assortmentId: setup?.assortmentId,
+    assortmentLabel: setup?.assortmentLabel,
   };
   refreshStorytellerNarrative(state);
 }

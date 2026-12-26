@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
+import {
+  assortmentById,
+  assortmentFit,
+  assortmentsFor,
+} from "../src/engine/assortments";
 import { DEFAULT_SETTINGS, newGame, startGame } from "../src/engine/engine";
 import { BASE_ELO, ratingsAreUniform, teamEloAverages } from "../src/engine/elo";
 import { beginNight, killPlayer } from "../src/engine/night";
 import { registersAsRole, shownCharacter } from "../src/engine/registration";
-import { ROLES } from "../src/engine/roles";
+import { DISTRIBUTION, ROLES } from "../src/engine/roles";
 import { getScript, SCRIPT_LIST } from "../src/engine/scripts";
-import { dealRoles } from "../src/engine/setup";
+import { adjustedDistribution, dealRoles } from "../src/engine/setup";
 import {
   falseFortuneTellerYes,
   gameBalanceScore,
@@ -18,7 +23,8 @@ import {
   spyRegistersAsGoodChance,
   townsfolkBagIsBalanced,
 } from "../src/engine/storyteller";
-import type { GameState, RoleId, ScriptId } from "../src/engine/types";
+import type { DeckAssortmentId, GameState, RoleId, ScriptId } from "../src/engine/types";
+import { hostView, playerView, publicView } from "../src/engine/view";
 
 function makeSeats(n: number) {
   return Array.from({ length: n }, (_, i) => ({
@@ -44,6 +50,45 @@ function townsfolkInPlay(state: GameState): RoleId[] {
   return state.players.filter((player) => ROLES[player.role].type === "townsfolk").map((player) => player.role);
 }
 
+function bagRoles(state: GameState): RoleId[] {
+  return state.players.map((player) => player.role);
+}
+
+function outsiderDeltaFor(scriptId: ScriptId, bag: RoleId[], count: number, skipOutsiders = false): number {
+  if (skipOutsiders) return 0;
+  const script = getScript(scriptId);
+  let outsiderDelta = 0;
+  for (const role of bag) {
+    const mod = script.outsiderModifiers[role];
+    if (typeof mod === "number") outsiderDelta += mod;
+    else if (mod === "pm1") {
+      outsiderDelta += DISTRIBUTION[count]!.outsiders < script.outsiders.length ? 1 : -1;
+    }
+  }
+  return outsiderDelta;
+}
+
+function expectLegalBag(state: GameState, scriptId: ScriptId): void {
+  const script = getScript(scriptId);
+  const bag = bagRoles(state);
+  const allowed = new Set([...script.townsfolk, ...script.outsiders, ...script.minions, ...script.demons]);
+  expect(new Set(bag).size).toBe(bag.length);
+  for (const role of bag) expect(allowed.has(role)).toBe(true);
+
+  const skipOutsiders = Boolean(state.settings.skipOutsiders);
+  const dist = adjustedDistribution(
+    bag.length,
+    false,
+    skipOutsiders,
+    outsiderDeltaFor(scriptId, bag, bag.length, skipOutsiders),
+    script.outsiders.length,
+  );
+  expect(bag.filter((role) => ROLES[role].type === "townsfolk")).toHaveLength(dist.townsfolk);
+  expect(bag.filter((role) => ROLES[role].type === "outsider")).toHaveLength(dist.outsiders);
+  expect(bag.filter((role) => ROLES[role].type === "minion")).toHaveLength(dist.minions);
+  expect(bag.filter((role) => ROLES[role].type === "demon")).toHaveLength(dist.demons);
+}
+
 describe("Storyteller bag setup", () => {
   for (const script of SCRIPT_LIST) {
     it(`deals balanced Townsfolk bags, playable bluffs, and legal setup on ${script.id}`, () => {
@@ -51,7 +96,12 @@ describe("Storyteller bag setup", () => {
         for (let seed = 1; seed <= 24; seed += 1) {
           const state = start(script.id, count, seed * 17 + count);
           const townsfolk = townsfolkInPlay(state);
-          expect(townsfolkBagIsBalanced(townsfolk)).toBe(true);
+          expectLegalBag(state, script.id);
+          expect(state.storyteller?.assortmentId).toBeTruthy();
+          expect(state.storyteller?.assortmentLabel).toBeTruthy();
+          if (state.storyteller?.assortmentId === "classic") {
+            expect(townsfolkBagIsBalanced(townsfolk)).toBe(true);
+          }
           expect(state.demonBluffs).toHaveLength(3);
           expect(new Set(state.demonBluffs).size).toBe(3);
           const inPlay = new Set(state.players.map((player) => player.role));
@@ -103,6 +153,7 @@ describe("Storyteller bag setup", () => {
     expect(a.demonBluffs).toEqual(b.demonBluffs);
     expect(a.redHerringId).toBe(b.redHerringId);
     expect(a.storyteller).toEqual(b.storyteller);
+    expect(a.storyteller?.assortmentId).toBe(b.storyteller?.assortmentId);
   });
 });
 
@@ -263,18 +314,25 @@ describe("ELO-balanced assignment and pacing", () => {
     expect(a.storyteller?.eloDelta).toBe(0);
   });
 
-  it("reduces extreme Evil/Good ELO skew without making teams predictable", () => {
+  it("keeps role assignment strongly random even with wide ELO gaps", () => {
     const seats = makeSeats(8);
     const ratings: Record<string, number> = {};
     seats.forEach((seat, index) => {
-      ratings[seat.id] = index < 4 ? 1450 : 820;
+      ratings[seat.id] = index < 4 ? 1480 : 760;
     });
 
-    const deltas: number[] = [];
+    const games = 180;
+    const evilCounts = Object.fromEntries(seats.map((seat) => [seat.id, 0]));
+    const roleSets = Object.fromEntries(seats.map((seat) => [seat.id, new Set<RoleId>()]));
     const evilSets = new Set<string>();
-    let mixedEvil = 0;
+    const bags = new Set<string>();
+    let highEvilSeats = 0;
+    let evilSeats = 0;
     let stackedHighEvil = 0;
-    for (let seed = 1; seed <= 70; seed += 1) {
+    let mixedEvil = 0;
+    const deltas: number[] = [];
+
+    for (let seed = 1; seed <= games; seed += 1) {
       const state = start("tb", 8, seed * 19, ratings);
       const elo = teamEloAverages(
         state.players.map((player) => player.id),
@@ -282,6 +340,7 @@ describe("ELO-balanced assignment and pacing", () => {
         ratings,
       );
       deltas.push(Math.abs(elo.delta));
+      bags.add(bagRoles(state).slice().sort().join(","));
       const evil = state.players.filter((player) => ROLES[player.role].alignment === "evil");
       evilSets.add(
         evil
@@ -289,46 +348,55 @@ describe("ELO-balanced assignment and pacing", () => {
           .sort()
           .join(","),
       );
+      for (const player of state.players) {
+        roleSets[player.id]!.add(player.role);
+        if (ROLES[player.role].alignment === "evil") {
+          evilCounts[player.id]! += 1;
+          evilSeats += 1;
+          if (ratings[player.id]! > 1200) highEvilSeats += 1;
+        }
+      }
       const highEvil = evil.filter((player) => ratings[player.id]! > 1200).length;
       if (highEvil > 0 && highEvil < evil.length) mixedEvil += 1;
       if (highEvil === evil.length) stackedHighEvil += 1;
       expect(state.storyteller?.eloDelta).toBeCloseTo(elo.delta, 5);
     }
 
+    const highEvilRate = highEvilSeats / evilSeats;
     const avgSkew = deltas.reduce((sum, value) => sum + value, 0) / deltas.length;
-    expect(avgSkew).toBeLessThan(280);
-    expect(evilSets.size).toBeGreaterThan(8);
-    expect(mixedEvil).toBeGreaterThan(10);
-    expect(stackedHighEvil).toBeLessThan(50);
+    expect(highEvilRate).toBeGreaterThan(0.38);
+    expect(highEvilRate).toBeLessThan(0.62);
+    expect(avgSkew).toBeGreaterThan(90);
+    expect(evilSets.size).toBeGreaterThan(16);
+    expect(bags.size).toBeGreaterThan(40);
+    expect(mixedEvil).toBeGreaterThan(40);
+    expect(stackedHighEvil).toBeGreaterThan(12);
+    for (const seat of seats) {
+      expect(evilCounts[seat.id]).toBeGreaterThan(12);
+      expect(evilCounts[seat.id]).toBeLessThan(games * 0.5);
+      expect(roleSets[seat.id]!.size).toBeGreaterThan(6);
+    }
   });
 
-  it("softly prefers complex roles for higher-ELO players", () => {
-    const seats = makeSeats(9);
+  it("still lets every seat draw Evil or a given Townsfolk across seeds", () => {
+    const seats = makeSeats(7);
     const ratings: Record<string, number> = {};
     seats.forEach((seat, index) => {
-      ratings[seat.id] = 800 + index * 80;
+      ratings[seat.id] = 820 + index * 110;
     });
 
-    let demonElo = 0;
-    let demonCount = 0;
-    let lowRoleElo = 0;
-    let lowRoleCount = 0;
-    for (let seed = 1; seed <= 80; seed += 1) {
-      const state = start("tb", 9, seed * 7, ratings);
+    const evilBySeat = Object.fromEntries(seats.map((seat) => [seat.id, 0]));
+    const washerwomanBySeat = Object.fromEntries(seats.map((seat) => [seat.id, 0]));
+    for (let seed = 1; seed <= 220; seed += 1) {
+      const state = start("tb", 7, seed * 11, ratings);
       for (const player of state.players) {
-        if (ROLES[player.role].type === "demon" || player.role === "spy" || player.role === "poisoner") {
-          demonElo += ratings[player.id]!;
-          demonCount += 1;
-        }
-        if (player.role === "soldier" || player.role === "butler" || player.role === "saint") {
-          lowRoleElo += ratings[player.id]!;
-          lowRoleCount += 1;
-        }
+        if (ROLES[player.role].alignment === "evil") evilBySeat[player.id]! += 1;
+        if (player.role === "washerwoman") washerwomanBySeat[player.id]! += 1;
       }
     }
-    expect(demonCount).toBeGreaterThan(0);
-    if (lowRoleCount > 0) {
-      expect(demonElo / demonCount).toBeGreaterThan(lowRoleElo / lowRoleCount);
+    for (const seat of seats) {
+      expect(evilBySeat[seat.id]).toBeGreaterThan(20);
+      expect(washerwomanBySeat[seat.id]).toBeGreaterThan(0);
     }
   });
 
@@ -351,6 +419,101 @@ describe("ELO-balanced assignment and pacing", () => {
     expect(gameBalanceScore(underdog)).toBeGreaterThan(gameBalanceScore(stacked));
     expect(spyRegistersAsGoodChance(underdog)).toBeGreaterThan(spyRegistersAsGoodChance(stacked));
     expect(mayorBounceChance(underdog)).toBeGreaterThanOrEqual(mayorBounceChance(stacked));
+  });
+});
+
+describe("Deck assortment biasing", () => {
+  for (const script of SCRIPT_LIST) {
+    it(`deals valid cohesive bags for every assortment on ${script.id}`, () => {
+      const seen = new Set<DeckAssortmentId>();
+      const bagsByAssortment = new Map<DeckAssortmentId, Set<string>>();
+      const fitByAssortment = new Map<DeckAssortmentId, number[]>();
+
+      for (const count of [7, 10, 13]) {
+        for (let seed = 1; seed <= 48; seed += 1) {
+          const state = start(script.id, count, seed * 23 + count * 9);
+          expectLegalBag(state, script.id);
+          const assortmentId = state.storyteller?.assortmentId;
+          const assortmentLabel = state.storyteller?.assortmentLabel;
+          expect(assortmentId).toBeTruthy();
+          expect(assortmentLabel).toBe(assortmentById(script.id, assortmentId!).label);
+          seen.add(assortmentId!);
+
+          const bag = bagRoles(state);
+          const assortment = assortmentById(script.id, assortmentId!);
+          const fits = fitByAssortment.get(assortmentId!) ?? [];
+          fits.push(assortmentFit(bag, assortment));
+          fitByAssortment.set(assortmentId!, fits);
+          const bagSet = bagsByAssortment.get(assortmentId!) ?? new Set<string>();
+          bagSet.add(bag.slice().sort().join(","));
+          bagsByAssortment.set(assortmentId!, bagSet);
+
+          if (assortmentId === "classic") {
+            expect(townsfolkBagIsBalanced(townsfolkInPlay(state))).toBe(true);
+          }
+        }
+      }
+
+      expect(seen.size).toBeGreaterThan(1);
+      expect(seen.has("classic")).toBe(true);
+      for (const assortment of assortmentsFor(script.id)) {
+        const fits = fitByAssortment.get(assortment.id) ?? [];
+        if (fits.length === 0) continue;
+        const avgFit = fits.reduce((sum, value) => sum + value, 0) / fits.length;
+        expect(avgFit).toBeGreaterThan(0.42);
+        expect((bagsByAssortment.get(assortment.id) ?? new Set()).size).toBeGreaterThan(1);
+      }
+
+      const informationFits = fitByAssortment.get("information") ?? [];
+      if (informationFits.length > 0) {
+        const avgInfoFit = informationFits.reduce((sum, value) => sum + value, 0) / informationFits.length;
+        expect(avgInfoFit).toBeGreaterThan(0.5);
+      }
+    });
+  }
+
+  it("picks Classic Balanced most often while still rotating thematic assortments", () => {
+    const counts: Record<DeckAssortmentId, number> = {
+      classic: 0,
+      information: 0,
+      paranoia: 0,
+      highstakes: 0,
+    };
+    const games = 160;
+    for (let seed = 1; seed <= games; seed += 1) {
+      const state = start("snv", 9, seed * 5);
+      counts[state.storyteller!.assortmentId!] += 1;
+    }
+    expect(counts.classic).toBeGreaterThan(counts.information);
+    expect(counts.classic).toBeGreaterThan(counts.paranoia);
+    expect(counts.classic).toBeGreaterThan(counts.highstakes);
+    expect(counts.classic).toBeGreaterThan(games * 0.32);
+    expect(counts.classic).toBeLessThan(games * 0.78);
+    expect(counts.information + counts.paranoia + counts.highstakes).toBeGreaterThan(games * 0.22);
+  });
+
+  it("keeps the chosen assortment private to Storyteller state", () => {
+    const state = start("tb", 8, 91);
+    const label = state.storyteller?.assortmentLabel;
+    const id = state.storyteller?.assortmentId;
+    expect(label).toBeTruthy();
+    expect(id).toBeTruthy();
+
+    const publicJson = JSON.stringify(publicView(state));
+    const hostJson = JSON.stringify(hostView(state, "ABCD"));
+    expect(publicJson).not.toContain(label!);
+    expect(hostJson).not.toContain(label!);
+    expect(publicJson).not.toContain("assortment");
+    expect(hostJson).not.toContain("assortment");
+
+    for (const player of state.players) {
+      const viewJson = JSON.stringify(playerView(state, player.id));
+      expect(viewJson).not.toContain(label!);
+      expect(viewJson).not.toContain("assortment");
+      if (player.alive) {
+        expect(viewJson).not.toContain(`"assortmentId"`);
+      }
+    }
   });
 });
 
