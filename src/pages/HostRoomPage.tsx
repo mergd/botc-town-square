@@ -16,6 +16,7 @@ import {
 import { Badge, Button, ClipboardText, Collapsible, LayerCard, Text } from "@fldr/ui";
 import { EventLog } from "@/components/EventLog";
 import { GameOverBanner } from "@/components/GameOverBanner";
+import { GameTimer } from "@/components/GameTimer";
 import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
 import { LobbySeatList } from "@/components/LobbySeatList";
 import { PhaseDial } from "@/components/PhaseDial";
@@ -24,6 +25,7 @@ import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { StandingsBoard } from "@/components/StandingsBoard";
 import { ActionToast } from "@/components/ActionToast";
 import { TownSquare } from "@/components/TownSquare";
+import { VoteBreakdown } from "@/components/VoteBreakdown";
 import { getScript } from "@/engine/scripts";
 import { fetchQr, sendAction, startRoom, updateLobby, type RoomPayload } from "@/lib/api";
 import { designatedHostAfterRemoval } from "@/lib/designatedHost";
@@ -32,7 +34,7 @@ import { ColoredText } from "@/components/ColoredText";
 import { loadHost } from "@/lib/session";
 import { useCountdown } from "@/lib/useCountdown";
 import { useHostCues } from "@/lib/useHostCues";
-import { formatMs, useRoom } from "@/lib/useRoom";
+import { useRoom } from "@/lib/useRoom";
 import { useSeatOrder } from "@/lib/useSeatOrder";
 import type { HostView, PlayerStanding } from "@/engine/types";
 
@@ -228,10 +230,12 @@ export default function HostRoomPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           {hostView && hostView.timer.kind !== "none" && (
-            <div className="tv-hud-timer">
-              <span className="tv-hud-timer-kind">{hostView.timer.kind}</span>
-              <span className="tv-hud-timer-val">{formatMs(remainingMs)}</span>
-            </div>
+            <GameTimer
+              kind={hostView.timer.kind}
+              remainingMs={remainingMs}
+              paused={hostView.timer.paused}
+              variant="hud"
+            />
           )}
           {isInGame && (
             <>
@@ -529,7 +533,12 @@ function HostGame({
                   <ColoredText text={view.currentNomination.nominatorName} seats={view.seats} /> nominates{" "}
                   <ColoredText text={view.currentNomination.nomineeName} seats={view.seats} />
                   <div className="tv-callout-sub">
-                    {view.currentNomination.yesCount} yes · {view.currentNomination.noCount} no · need {view.voteThreshold}
+                    <VoteBreakdown
+                      nomination={view.currentNomination}
+                      voteThreshold={view.voteThreshold}
+                      seats={view.seats}
+                      summary={`${view.currentNomination.yesCount} yes · ${view.currentNomination.noCount} no · need ${view.voteThreshold}`}
+                    />
                   </div>
                 </div>
               )}
