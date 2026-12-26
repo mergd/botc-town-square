@@ -600,7 +600,7 @@ function HostGame({
 
   return (
     <div className="host-game-grid">
-      <SlayerAnnouncement shot={view.lastSlayerShot} />
+      <SlayerAnnouncement shot={view.lastSlayerShot} seats={view.seats} />
       <section className="rounded-3xl border border-kumo-line bg-kumo-base p-3 sm:p-4">
         <div className="mb-3 text-center">
           <div className="phase-banner">{phaseLabel}</div>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CheckCircle, Eye, EyeSlash, FastForward } from "@phosphor-icons/react";
+import { CheckCircle, Crosshair, Eye, EyeSlash, FastForward, X } from "@phosphor-icons/react";
 import { Badge, Button, Collapsible, LayerCard, Select, Text } from "@fldr/ui";
 import { ReadyButton } from "@/components/ReadyButton";
 import { ReadyStatus } from "@/components/ReadyStatus";
@@ -202,7 +202,7 @@ export default function PlayPage() {
 
       {playerView && playerView.phase !== "lobby" && cardRole && (
         <>
-          <SlayerAnnouncement shot={playerView.lastSlayerShot} />
+          <SlayerAnnouncement shot={playerView.lastSlayerShot} seats={playerView.seats} />
           <button
             type="button"
             className="role-card"
@@ -644,22 +644,102 @@ function SlayerPanel({
   onShoot: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [targetId, setTargetId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (targetId && !seats.some((s) => s.id === targetId)) {
+      setTargetId(null);
+    }
+  }, [seats, targetId]);
+
   if (!open) {
     return (
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        Claim Slayer
-      </Button>
+      <button
+        type="button"
+        className="slayer-trigger"
+        onClick={() => setOpen(true)}
+      >
+        <Crosshair size={18} weight="bold" aria-hidden />
+        <span>Claim Slayer &amp; shoot</span>
+      </button>
     );
   }
+
+  const chosen = seats.find((s) => s.id === targetId) ?? null;
+
   return (
-    <TargetSelect
-      label="Slayer shot"
-      seats={seats}
-      onPick={(id) => {
-        setOpen(false);
-        onShoot(id);
-      }}
-      onCancel={() => setOpen(false)}
-    />
+    <div className="slayer-panel">
+      <div className="slayer-panel-head">
+        <RoleToken role="slayer" size="sm" />
+        <div className="min-w-0 flex-1">
+          <div className="slayer-panel-title">Public Slayer Claim</div>
+          <div className="slayer-panel-sub">Once per game — everyone sees who you shoot.</div>
+        </div>
+        <button
+          type="button"
+          className="slayer-panel-close"
+          aria-label="Cancel Slayer shot"
+          onClick={() => {
+            setOpen(false);
+            setTargetId(null);
+          }}
+        >
+          <X size={16} />
+        </button>
+      </div>
+
+      <div className="slayer-target-grid">
+        {seats.map((seat, index) => {
+          const color = seatColor(seat.seat ?? index);
+          const selected = seat.id === targetId;
+          return (
+            <button
+              key={seat.id}
+              type="button"
+              className={`slayer-target-chip ${selected ? "is-selected" : ""} ${seat.alive ? "" : "is-dead"}`}
+              style={
+                selected
+                  ? { borderColor: "#ef4444", backgroundColor: "rgba(239, 68, 68, 0.2)" }
+                  : { borderColor: color.border, backgroundColor: color.bg }
+              }
+              onClick={() => setTargetId(selected ? null : seat.id)}
+            >
+              <span className="slayer-chip-dot" style={{ backgroundColor: color.fg }} />
+              <span className="truncate" style={{ color: seat.alive ? color.fg : undefined }}>
+                {seat.name}
+                {!seat.alive ? " †" : ""}
+              </span>
+              {selected && <Crosshair size={15} weight="bold" className="ml-auto shrink-0 text-kumo-danger" aria-hidden />}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="slayer-fire-btn"
+          disabled={!chosen}
+          onClick={() => {
+            if (!chosen) return;
+            setOpen(false);
+            setTargetId(null);
+            onShoot(chosen.id);
+          }}
+        >
+          <Crosshair size={18} weight="bold" aria-hidden />
+          {chosen ? `Shoot ${chosen.name}` : "Tap a player to target"}
+        </button>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setOpen(false);
+            setTargetId(null);
+          }}
+        >
+          Cancel
+        </Button>
+      </div>
+    </div>
   );
 }

@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { Crosshair, ShieldSlash, Skull, Sparkle } from "@phosphor-icons/react";
+import { Crosshair, ShieldSlash, Skull, Sparkle, X } from "@phosphor-icons/react";
 import { RoleToken } from "@/components/RoleToken";
-import type { SlayerShotEvent } from "@/engine/types";
+import { seatColor } from "@/lib/playerColor";
+import type { PublicSeat, SlayerShotEvent } from "@/engine/types";
 
-const REVEAL_DELAY_MS = 1150;
+const REVEAL_DELAY_MS = 1050;
 const AUTO_DISMISS_MS = 4600;
 const FRESH_WINDOW_MS = 12_000;
 
 export function SlayerAnnouncement({
   shot,
+  seats,
 }: {
   shot: SlayerShotEvent | null;
+  seats?: PublicSeat[];
 }) {
   const [active, setActive] = useState<SlayerShotEvent | null>(null);
   const [stage, setStage] = useState<"aim" | "impact">("aim");
@@ -21,7 +24,6 @@ export function SlayerAnnouncement({
     if (seenId.current === shot.id) return;
     const isInitialMount = seenId.current === null;
     seenId.current = shot.id;
-    // Skip replaying an old shot on page reload, but always play fresh or live shots
     if (isInitialMount && Date.now() - shot.at > FRESH_WINDOW_MS) return;
 
     setActive(shot);
@@ -36,6 +38,11 @@ export function SlayerAnnouncement({
 
   if (!active) return null;
 
+  const shooterSeat = seats?.find((s) => s.id === active.shooterId);
+  const targetSeat = seats?.find((s) => s.id === active.targetId);
+  const shooterColor = seatColor(shooterSeat?.seat ?? 0);
+  const targetColor = seatColor(targetSeat?.seat ?? 3);
+
   return (
     <div
       className={`slayer-overlay ${stage === "impact" ? (active.hit ? "is-hit" : "is-miss") : "is-aim"}`}
@@ -43,52 +50,79 @@ export function SlayerAnnouncement({
       aria-live="assertive"
       onClick={() => setActive(null)}
     >
-      <div className="slayer-card">
+      <div className="slayer-card" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          className="slayer-close"
+          aria-label="Close announcement"
+          onClick={() => setActive(null)}
+        >
+          <X size={16} />
+        </button>
+
         <div className="slayer-eyebrow">
-          <Crosshair size={16} weight="bold" aria-hidden />
-          Slayer Shot
+          <Crosshair size={14} weight="bold" aria-hidden />
+          Public Slayer Shot
         </div>
+
         <div className="slayer-actors">
           <div className="slayer-actor">
-            <RoleToken role="slayer" size="md" />
-            <span className="slayer-actor-name">{active.shooterName}</span>
-            <span className="slayer-actor-label">Claims Slayer</span>
+            <div className="slayer-avatar-wrap">
+              <RoleToken role="slayer" size="md" />
+            </div>
+            <span className="slayer-actor-name" style={{ color: shooterColor.fg }}>
+              {active.shooterName}
+            </span>
+            <span className="slayer-actor-label">Slayer claim</span>
           </div>
+
           <div className="slayer-trajectory" aria-hidden>
             <div className="slayer-track" />
             <div className="slayer-bolt" />
           </div>
+
           <div className={`slayer-actor slayer-target ${stage === "impact" ? "is-struck" : ""}`}>
-            <div className="slayer-reticle">
+            <div
+              className="slayer-reticle"
+              style={
+                stage === "aim"
+                  ? { borderColor: targetColor.border, backgroundColor: targetColor.bg, color: targetColor.fg }
+                  : undefined
+              }
+            >
               {stage === "impact" ? (
                 active.hit ? (
-                  <Skull size={34} weight="fill" />
+                  <Skull size={30} weight="fill" />
                 ) : (
-                  <ShieldSlash size={34} weight="duotone" />
+                  <ShieldSlash size={30} weight="duotone" />
                 )
               ) : (
-                <Crosshair size={34} weight="bold" className="slayer-spin" />
+                <Crosshair size={30} weight="bold" className="slayer-spin" />
               )}
             </div>
-            <span className="slayer-actor-name">{active.targetName}</span>
+            <span className="slayer-actor-name" style={{ color: targetColor.fg }}>
+              {active.targetName}
+            </span>
             <span className="slayer-actor-label">Target</span>
           </div>
         </div>
+
         <div className="slayer-result">
           {stage === "aim" ? (
             <span className="slayer-result-aim">
-              {active.shooterName} takes aim at {active.targetName}…
+              Taking aim at <strong>{active.targetName}</strong>…
             </span>
           ) : active.hit ? (
             <span className="slayer-result-hit">
               <Sparkle size={18} weight="fill" aria-hidden />
-              Direct hit — {active.targetName} dies!
+              Direct hit — {active.targetName} is dead!
             </span>
           ) : (
-            <span className="slayer-result-miss">Nothing happens.</span>
+            <span className="slayer-result-miss">
+              The shot misses — nothing happens.
+            </span>
           )}
         </div>
-        <div className="slayer-dismiss">Tap anywhere to dismiss</div>
       </div>
     </div>
   );
