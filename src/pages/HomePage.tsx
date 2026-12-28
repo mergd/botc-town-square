@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Input, LayerCard } from "@fldr/ui";
+import { Play, SignIn } from "@phosphor-icons/react";
+import { Button, Input } from "@fldr/ui";
 import { createRoom, joinRoom } from "@/lib/api";
 import { loadPlayer, saveHost, savePlayer } from "@/lib/session";
+
+const SCRIPTS_LABEL = ["Trouble Brewing", "Bad Moon Rising", "Sects & Violets"];
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -50,79 +53,81 @@ export default function HomePage() {
   };
 
   return (
-    <main className="page-shell flex min-h-dvh flex-col justify-center gap-5 py-6">
-      <section className="home-hero">
-        <img src="/ui/hero-banner.webp" alt="" className="home-hero-img" aria-hidden="true" />
-        <div className="home-hero-scrim" aria-hidden="true" />
-        <div className="home-hero-content">
-          <p className="home-hero-eyebrow">
-            Automated Storyteller · Trouble Brewing · Bad Moon Rising · Sects &amp; Violets
+    <main className="home-stage">
+      <img src="/ui/hero-banner.webp" alt="" className="home-stage-bg" aria-hidden="true" />
+      <div className="home-stage-scrim" aria-hidden="true" />
+
+      <div className="home-stage-grid">
+        <section className="home-stage-lead">
+          <h1 className="home-stage-title">Town Square</h1>
+          <p className="home-stage-sub">
+            Host Blood on the Clocktower on a shared screen. Friends join from their phones — nights, votes, and wins run themselves.
           </p>
-          <h1 className="home-hero-title">Town Square</h1>
-          <p className="home-hero-sub">
-            Host on a shared screen. Friends join from their phones or laptops. Nights, votes, and wins run themselves.
-          </p>
-        </div>
-      </section>
-      <div className="grid gap-3.5 md:grid-cols-2">
-        <LayerCard>
-          <LayerCard.Secondary>Host a game</LayerCard.Secondary>
-          <LayerCard.Primary>
-            <p className="mb-4 text-kumo-subtle">
-              Put this screen on a TV or Discord share. You get the room code, QR, and Town Square.
-            </p>
+
+          <div className="home-stage-host">
             <Button
-              className="mobile-cta-btn w-full sm:w-auto"
+              className="mobile-cta-btn home-host-btn"
               variant="primary"
               size="lg"
               loading={creating}
               disabled={joining}
               onClick={() => void host()}
             >
-              Create room
+              <Play size={18} weight="fill" aria-hidden />
+              Host a game
             </Button>
-          </LayerCard.Primary>
-        </LayerCard>
-        <LayerCard>
-          <LayerCard.Secondary>Join a room</LayerCard.Secondary>
-          <LayerCard.Primary>
-            <form
-              className="flex flex-col gap-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void join();
-              }}
+            <span className="home-host-hint">5–15 players · TV or Discord share</span>
+          </div>
+
+          <ul className="home-script-list" aria-label="Included scripts">
+            {SCRIPTS_LABEL.map((label) => (
+              <li key={label}>{label}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="home-join-panel" aria-label="Join a room">
+          <div className="home-join-head">
+            <h2 className="home-join-title">Join a room</h2>
+            <p className="home-join-sub">Enter the 4-letter code from the host screen.</p>
+          </div>
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void join();
+            }}
+          >
+            <Input
+              label="Room code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))}
+              autoCapitalize="characters"
+              autoComplete="off"
+              inputMode="text"
+              placeholder="ABCD"
+            />
+            <Input
+              label="Your name"
+              value={name}
+              maxLength={20}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ada"
+            />
+            <Button
+              type="submit"
+              className="mobile-cta-btn w-full"
+              size="lg"
+              loading={joining}
+              disabled={creating || code.length !== 4 || !name.trim()}
             >
-              <Input
-                label="Room code"
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))}
-                autoCapitalize="characters"
-                autoComplete="off"
-                inputMode="text"
-                placeholder="ABCD"
-              />
-              <Input
-                label="Your name"
-                value={name}
-                maxLength={20}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ada"
-              />
-              <Button
-                type="submit"
-                className="mobile-cta-btn w-full"
-                size="lg"
-                loading={joining}
-                disabled={creating || code.length !== 4 || !name.trim()}
-              >
-                Join
-              </Button>
-            </form>
-          </LayerCard.Primary>
-        </LayerCard>
+              <SignIn size={18} weight="bold" aria-hidden />
+              Join
+            </Button>
+          </form>
+          {error && <p className="mt-2 text-sm text-kumo-danger">{error}</p>}
+        </section>
       </div>
-      {error && <p className="text-kumo-danger">{error}</p>}
     </main>
   );
 }

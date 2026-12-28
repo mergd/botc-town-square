@@ -706,6 +706,7 @@ export default function PlayPage() {
                   entries={playerView.you.journal}
                   seats={playerView.seats}
                   hidden={hidden}
+                  onReveal={() => setHidden(false)}
                 />
               </div>
             )}

@@ -30,17 +30,20 @@ export function JournalFeed({
   entries,
   seats,
   hidden = false,
+  onReveal,
   emptyLabel = "No journal entries yet.",
 }: {
   entries: JournalEntry[];
   seats: NamedSeat[];
   hidden?: boolean;
+  onReveal?: () => void;
   emptyLabel?: string;
 }) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const stickToBottomRef = useRef(true);
   const visible = hidden ? entries.filter((entry) => !entry.private) : entries;
-  const concealedPrivate = hidden && entries.some((entry) => entry.private);
+  const hiddenPrivateCount = hidden ? entries.filter((entry) => entry.private).length : 0;
+  const concealedPrivate = hiddenPrivateCount > 0;
   const lastId = visible.at(-1)?.id ?? "";
   const items = useMemo(() => buildJournalFeed(visible), [visible]);
 
@@ -63,22 +66,32 @@ export function JournalFeed({
   }, []);
 
   return (
-    <div
-      ref={scrollerRef}
-      className="journal-feed"
-      onScroll={() => {
-        const el = scrollerRef.current;
-        if (!el) return;
-        const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-        stickToBottomRef.current = distance < NEAR_BOTTOM_PX;
-      }}
-    >
+    <div className="journal-shell">
       {concealedPrivate && (
-        <p className="journal-concealed">Private notes are hidden with your role.</p>
+        <div className="journal-concealed-bar" role="status">
+          <span>
+            {hiddenPrivateCount} private Storyteller {hiddenPrivateCount === 1 ? "note" : "notes"} hidden while your role is hidden.
+          </span>
+          {onReveal && (
+            <button type="button" className="journal-concealed-btn" onClick={onReveal}>
+              Show role
+            </button>
+          )}
+        </div>
       )}
-      {visible.length === 0 && !concealedPrivate && (
-        <p className="journal-feed-empty">{emptyLabel}</p>
-      )}
+      <div
+        ref={scrollerRef}
+        className="journal-feed"
+        onScroll={() => {
+          const el = scrollerRef.current;
+          if (!el) return;
+          const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+          stickToBottomRef.current = distance < NEAR_BOTTOM_PX;
+        }}
+      >
+        {visible.length === 0 && !concealedPrivate && (
+          <p className="journal-feed-empty">{emptyLabel}</p>
+        )}
       {items.map((item) => {
         if (item.type === "divider") {
           return (
@@ -120,6 +133,7 @@ export function JournalFeed({
           </div>
         );
       })}
+      </div>
     </div>
   );
 }
