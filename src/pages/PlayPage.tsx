@@ -10,6 +10,7 @@ import {
   Hand,
   Moon,
   Play,
+  QrCode,
   Robot,
   X,
   XCircle,
@@ -25,6 +26,7 @@ import { PhaseDial } from "@/components/PhaseDial";
 import { GameTimer } from "@/components/GameTimer";
 import { RoleCard } from "@/components/RoleCard";
 import { RoleToken } from "@/components/RoleToken";
+import { RoomQrModal } from "@/components/RoomQrModal";
 import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { StandingsBoard } from "@/components/StandingsBoard";
 import { ActionToast } from "@/components/ActionToast";
@@ -58,6 +60,7 @@ export default function PlayPage() {
   const [picks, setPicks] = useState<string[]>([]);
   const [tab, setTab] = useState<"table" | "journal" | "script" | "host">("table");
   const [gameOverView, setGameOverView] = useState<"results" | "table" | "journal">("results");
+  const [showQr, setShowQr] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -357,9 +360,19 @@ export default function PlayPage() {
             >
               {displayName}
             </span>
-            <span className="truncate text-xs text-kumo-subtle">
-              · {lobby?.name ? `${lobby.name} · ${code}` : code}
-            </span>
+            {lobby?.name && (
+              <span className="truncate text-xs text-kumo-subtle">· {lobby.name}</span>
+            )}
+            <button
+              type="button"
+              className="room-code-pill"
+              title="Show QR code to invite friends"
+              aria-label={`Show QR code for room ${code}`}
+              onClick={() => setShowQr(true)}
+            >
+              <QrCode size={12} weight="bold" aria-hidden />
+              <span>{code}</span>
+            </button>
             {isDesignatedHost && (
               <Badge variant="info">
                 <Crown size={11} weight="fill" aria-hidden />
@@ -377,6 +390,7 @@ export default function PlayPage() {
           />
         )}
       </header>
+      {showQr && <RoomQrModal code={code} lobbyName={lobby?.name} onClose={() => setShowQr(false)} />}
 
       {(!playerView || playerView.phase === "lobby") && (
         <div className="flex flex-col gap-3 py-2">

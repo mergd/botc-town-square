@@ -4548,6 +4548,28 @@ html:-webkit-full-screen {
   letter-spacing: 0.04em;
 }
 
+.room-code-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(232, 224, 210, 0.85);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.room-code-pill:hover {
+  background: rgba(201, 162, 94, 0.22);
+  color: #f4ead6;
+}
+
 
 
 
