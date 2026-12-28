@@ -4484,6 +4484,70 @@ html:-webkit-full-screen {
   background: rgba(201, 162, 94, 0.36);
 }
 
+/* Host quick onboarding modal */
+.onboard-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(7, 8, 12, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.onboard-modal {
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: #14161c;
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.6);
+}
+
+.onboard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.onboard-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f4ead6;
+}
+
+.onboard-title-row svg {
+  color: var(--gold-accent, #c9a25e);
+  flex-shrink: 0;
+}
+
+.onboard-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.onboard-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: rgba(232, 224, 210, 0.82);
+}
+
+.onboard-steps strong {
+  color: #f4ead6;
+  letter-spacing: 0.04em;
+}
+
 
 
 

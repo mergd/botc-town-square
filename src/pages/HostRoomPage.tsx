@@ -16,6 +16,7 @@ import { EventLog } from "@/components/EventLog";
 import { GameOverBanner } from "@/components/GameOverBanner";
 import { GameTimer } from "@/components/GameTimer";
 import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
+import { HostOnboardingModal } from "@/components/HostOnboardingModal";
 import { LobbySeatList } from "@/components/LobbySeatList";
 import { NightCountdown } from "@/components/NightCountdown";
 import { PhaseDial } from "@/components/PhaseDial";
@@ -98,6 +99,25 @@ export default function HostRoomPage() {
     [lobby?.seats, designatedHostId],
   );
   const hasMobileHost = Boolean(designatedHostId);
+  const onboardKey = `town-square-onboarded:${code}`;
+  const [onboardDismissed, setOnboardDismissed] = useState(() => {
+    try {
+      return typeof window !== "undefined" && sessionStorage.getItem(onboardKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const dismissOnboarding = () => {
+    setOnboardDismissed(true);
+    try {
+      sessionStorage.setItem(onboardKey, "1");
+    } catch {
+      // ignore storage errors
+    }
+  };
+  const showOnboarding = Boolean(
+    lobby && lobby.phase === "lobby" && !lobby.name && !onboardDismissed && seats.length === 0,
+  );
   useEffect(() => {
     setDrawerOverride(null);
   }, [hasMobileHost]);
@@ -181,6 +201,13 @@ export default function HostRoomPage() {
       data-phase={hostView?.phase ?? lobby?.phase ?? "lobby"}
       data-tv-mode={tvMode ? "on" : "off"}
     >
+      {showOnboarding && (
+        <HostOnboardingModal
+          code={code}
+          onSaveName={(name) => patchLobby({ name })}
+          onDismiss={dismissOnboarding}
+        />
+      )}
       <header className={isInGame ? "tv-hud" : "flex flex-wrap items-end justify-between gap-2 sm:gap-3"}>
         <div className="min-w-0">
           {!isInGame && <Text variant="secondary">{lobby?.name || "Town Square"}</Text>}
