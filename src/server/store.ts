@@ -454,7 +454,7 @@ function recordGameResult(room: RoomRecord): void {
   if (room.lastRatedGameStartedAt === game.startedAt) return;
 
   room.ratings ??= {};
-  const pool = game.players;
+  const pool = game.players.filter((p) => !p.isBot && !p.joinedLate);
   const goodPlayers = pool.filter((p) => (p.alignmentOverride ?? ROLES[p.role].alignment) === "good");
   const evilPlayers = pool.filter((p) => (p.alignmentOverride ?? ROLES[p.role].alignment) === "evil");
   if (goodPlayers.length === 0 || evilPlayers.length === 0) return;
@@ -463,7 +463,11 @@ function recordGameResult(room: RoomRecord): void {
   const avgGood = goodPlayers.reduce((sum, p) => sum + ratingOf(p.id), 0) / goodPlayers.length;
   const avgEvil = evilPlayers.reduce((sum, p) => sum + ratingOf(p.id), 0) / evilPlayers.length;
   const expectedGood = 1 / (1 + 10 ** ((avgEvil - avgGood) / 400));
-  const expectedEvil = 1 - expectedGood;
+  const goodWon = game.winner === "good";
+  // Zero-sum pool shift scaled by team size so asymmetric Good vs Evil counts don't inflate/deflate ratings.
+  const totalShift = ELO_K * (pool.length / 2) * ((goodWon ? 1 : 0) - expectedGood);
+  const goodDelta = Math.round(totalShift / goodPlayers.length);
+  const evilDelta = Math.round(-totalShift / evilPlayers.length);
 
   for (const player of pool) {
     const existing = room.ratings[player.id] ?? {
@@ -477,8 +481,7 @@ function recordGameResult(room: RoomRecord): void {
     };
     const alignment = player.alignmentOverride ?? ROLES[player.role].alignment;
     const won = alignment === game.winner;
-    const expected = alignment === "good" ? expectedGood : expectedEvil;
-    const delta = Math.round(ELO_K * ((won ? 1 : 0) - expected));
+    const delta = alignment === "good" ? goodDelta : evilDelta;
     room.ratings[player.id] = {
       playerId: player.id,
       name: player.name,

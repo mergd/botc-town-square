@@ -3,8 +3,8 @@ import { ROLES } from "./roles";
 import type { GameState, RoleId } from "./types";
 
 export const BASE_ELO = 1000;
-export const ELO_ASSIGNMENT_SAMPLES = 10;
-export const ELO_ASSIGNMENT_TEMPERATURE = 10;
+export const ELO_ASSIGNMENT_SAMPLES = 16;
+export const ELO_ASSIGNMENT_TEMPERATURE = 1.2;
 
 export function ratingOf(ratings: Record<string, number> | null | undefined, playerId: string): number {
   const value = ratings?.[playerId];
@@ -94,11 +94,11 @@ function assignmentScore(roles: RoleId[], elos: number[], span: number): number 
   const goodAvg = goodCount > 0 ? goodSum / goodCount : BASE_ELO;
   const evilAvg = evilCount > 0 ? evilSum / evilCount : BASE_ELO;
   const skew = Math.abs(evilAvg - goodAvg);
-  const extremeFloor = Math.max(180, span * 0.42);
+  const extremeFloor = Math.max(40, span * 0.25);
   const extreme = Math.max(0, skew - extremeFloor);
-  return -extreme / Math.max(90, span * 0.35);
+  return -extreme / Math.max(35, span * 0.25);
 }
 
 export function eloHandicapFromDelta(eloDelta: number): number {
-  return Math.max(-0.22, Math.min(0.22, -eloDelta / 400));
+  return Math.max(-0.22, Math.min(0.22, -eloDelta / 200));
 }
