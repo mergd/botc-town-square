@@ -348,7 +348,7 @@ export default function PlayPage() {
 
   return (
     <main
-      className={`page-shell ${isDesktop && inGame ? "page-shell-play" : "page-shell-narrow"} flex min-h-dvh flex-col`}
+      className={`page-shell ${isDesktop && inGame ? "page-shell-play" : "page-shell-narrow"} ${!isDesktop && inGame ? "play-mobile-locked" : ""} flex min-h-dvh flex-col`}
       data-phase={playerView?.phase ?? "lobby"}
     >
       <header className="flex items-center justify-between gap-2 py-0.5">
@@ -973,8 +973,8 @@ export default function PlayPage() {
             ) : (
               <>
                 {roleCardEl}
-                {tabsEl}
-                <div className="phone-dock mt-auto flex flex-col gap-2">{actionsEl}</div>
+                <div className="play-mobile-tabs">{tabsEl}</div>
+                <div className="phone-dock flex flex-col gap-1.5">{actionsEl}</div>
               </>
             )}
           </>

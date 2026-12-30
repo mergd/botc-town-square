@@ -4588,6 +4588,55 @@ a,
   }
 }
 
+/* Lock mobile in-game view to 100dvh with no outer page scroll or rubber-banding */
+html,
+body {
+  overscroll-behavior: none;
+}
+
+.play-mobile-locked {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.play-mobile-locked > header,
+.play-mobile-locked > .role-card,
+.play-mobile-locked > .phone-dock {
+  flex-shrink: 0;
+}
+
+.play-mobile-locked .phone-dock {
+  position: static;
+  backdrop-filter: none;
+  background: transparent;
+}
+
+.play-mobile-tabs {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.play-mobile-tabs > .tab-row {
+  flex-shrink: 0;
+}
+
+.play-mobile-tabs > div:not(.tab-row) {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.play-mobile-locked .seat-ring.is-compact {
+  width: min(100%, 248px, 36dvh);
+}
+
 
 
 
