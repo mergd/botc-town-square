@@ -4637,6 +4637,54 @@ body {
   width: min(100%, 248px, 36dvh);
 }
 
+/* Generous mobile/touch button tap targets (44–52px) */
+@media (pointer: coarse), (max-width: 768px) {
+  .mobile-cta-btn {
+    min-height: 50px;
+    font-size: 1rem;
+  }
+
+  .mobile-action-btn {
+    min-height: 44px;
+    font-size: 0.9375rem;
+  }
+
+  .slayer-trigger,
+  .prepick-trigger {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 0.875rem;
+  }
+
+  .vote-btn {
+    min-height: 52px;
+  }
+
+  .tab-row .tab {
+    min-height: 40px;
+  }
+
+  .mobile-icon-btn,
+  .mobile-header-btn,
+  .slayer-panel-close {
+    min-width: 42px;
+    min-height: 42px;
+  }
+
+  .room-code-pill {
+    min-height: 30px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+  }
+
+  .journal-concealed-btn,
+  .night-autosave-clear {
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 0.8125rem;
+  }
+}
+
 
 
 
