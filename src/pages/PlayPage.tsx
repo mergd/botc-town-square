@@ -1069,6 +1069,23 @@ function MultiTargetSelect({
   chooseCount: number;
   onSavePicks: (ids: string[]) => void;
 }) {
+  const [slotValues, setSlotValues] = useState<(string | null)[]>(() =>
+    Array.from({ length: chooseCount }, (_, i) => picks[i] ?? null),
+  );
+
+  // Sync from external changes (e.g. tapping seats on the table, Clear button, or new prompt)
+  const picksKey = picks.join(",");
+  useEffect(() => {
+    setSlotValues((prev) => {
+      const prevIds = prev.filter((x): x is string => Boolean(x));
+      if (prev.length === chooseCount && prevIds.join(",") === picksKey) {
+        return prev;
+      }
+      return Array.from({ length: chooseCount }, (_, i) => picks[i] ?? null);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picksKey, chooseCount]);
+
   if (chooseCount === 1) {
     return (
       <PlayerSelect
@@ -1084,18 +1101,19 @@ function MultiTargetSelect({
   return (
     <div className={chooseCount === 2 ? "grid grid-cols-2 gap-2" : "target-select-grid-3"}>
       {slots.map((slot) => {
-        const otherPicks = picks.filter((_, i) => i !== slot);
+        const otherPicks = slotValues.filter((v, i): v is string => Boolean(v) && i !== slot);
         return (
           <PlayerSelect
             key={slot}
             seats={targets.filter((s) => !otherPicks.includes(s.id))}
-            value={picks[slot] ?? null}
+            value={slotValues[slot] ?? null}
             placeholder={labels[slot] ?? `Player ${slot + 1}…`}
             onChange={(id) => {
-              const next = [...picks];
-              if (id) next[slot] = id;
-              else next.splice(slot, 1);
-              onSavePicks(next.filter((x): x is string => Boolean(x)));
+              const nextSlots = Array.from({ length: chooseCount }, (_, i) =>
+                i === slot ? id : (slotValues[i] ?? null),
+              );
+              setSlotValues(nextSlots);
+              onSavePicks(nextSlots.filter((x): x is string => Boolean(x)));
             }}
           />
         );
