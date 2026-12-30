@@ -41,6 +41,7 @@ export interface RoomRecord {
   spectators?: SpectatorRecord[];
   settings: RoomSettings;
   game: GameState;
+  lastNightSnapshot?: GameState | null;
   ratings?: Record<string, PlayerStanding>;
   lastRatedGameStartedAt?: number | null;
   createdAt: number;
@@ -313,14 +314,28 @@ function renameSeat(room: RoomRecord, playerId: string, name: string): void {
   seat.name = trimmed;
 }
 
+function captureNightSnapshot(room: RoomRecord): void {
+  if (room.game.phase !== "night") return;
+  if (
+    room.lastNightSnapshot &&
+    room.lastNightSnapshot.startedAt === room.game.startedAt &&
+    room.lastNightSnapshot.nightNumber === room.game.nightNumber
+  ) {
+    return;
+  }
+  room.lastNightSnapshot = structuredClone(room.game);
+}
+
 export function startRoom(room: RoomRecord, auth: HostAuth): void {
   requireHost(room, auth);
   room.game.settings = room.settings;
+  room.lastNightSnapshot = null;
   room.game = startGame(
     room.game,
     room.seats.map((s) => ({ id: s.id, name: s.name, isBot: Boolean(s.isBot) })),
     { ratings: ratingsMap(room) },
   );
+  captureNightSnapshot(room);
   markDawn(room.game);
   touchRoom(room);
 }
@@ -334,6 +349,7 @@ export function act(
     requireHost(room, auth);
     const seats = room.seats;
     room.game = newGame(room.settings);
+    room.lastNightSnapshot = null;
     room.seats = seats;
     syncPlayers(room);
     touchRoom(room);
@@ -342,13 +358,31 @@ export function act(
   if (action.type === "restartGame") {
     requireHost(room, auth);
     room.game.settings = room.settings;
+    room.lastNightSnapshot = null;
     room.game = startGame(
       room.game,
       room.seats.map((s) => ({ id: s.id, name: s.name, isBot: Boolean(s.isBot) })),
       { allowActiveRestart: true, ratings: ratingsMap(room) },
     );
+    captureNightSnapshot(room);
     syncPlayers(room);
     markDawn(room.game);
+    touchRoom(room);
+    return;
+  }
+  if (action.type === "rollbackNight") {
+    requireHost(room, auth);
+    if (room.game.phase === "lobby" || room.game.phase === "gameover") {
+      throw new Error("Cannot roll back night right now");
+    }
+    if (!room.lastNightSnapshot) {
+      throw new Error("No night snapshot available to roll back to");
+    }
+    const restored = structuredClone(room.lastNightSnapshot);
+    const secs = Math.max(5, Math.min(120, room.settings.nightSeconds ?? 20));
+    restored.nightStepEndsAt = Date.now() + secs * 1000;
+    room.game = restored;
+    syncPlayers(room);
     touchRoom(room);
     return;
   }
@@ -364,6 +398,7 @@ export function act(
     if (!seat) throw new Error("Not authorized");
     room.game.settings = room.settings;
     room.game = applyAction(room.game, { kind: "player", playerId: seat.id }, action);
+    captureNightSnapshot(room);
     syncPlayers(room);
     markDawn(room.game);
     touchRoom(room);
@@ -371,6 +406,7 @@ export function act(
   }
   if (isHostAction(action) && isAuthorizedHost(room, auth)) {
     room.game = applyAction(room.game, { kind: "host" }, action);
+    captureNightSnapshot(room);
     markDawn(room.game);
     recordGameResult(room);
     touchRoom(room);
@@ -379,6 +415,7 @@ export function act(
   const seat = room.seats.find((s) => secretsMatch(s.token, auth.playerToken));
   if (!seat) throw new Error("Not authorized");
   room.game = applyAction(room.game, { kind: "player", playerId: seat.id }, action);
+  captureNightSnapshot(room);
   markDawn(room.game);
   recordGameResult(room);
   touchRoom(room);
@@ -426,6 +463,7 @@ export function lobbySnapshot(room: RoomRecord) {
 export function tickRoom(room: RoomRecord): boolean {
   const changed = tick(room.game);
   if (changed) {
+    captureNightSnapshot(room);
     markDawn(room.game);
     recordGameResult(room);
   }
@@ -623,6 +661,7 @@ function isHostAction(action: ClientAction): boolean {
     case "openNominations":
     case "endDay":
     case "skipNightWait":
+    case "rollbackNight":
     case "advancePhase":
     case "playAgain":
     case "restartGame":

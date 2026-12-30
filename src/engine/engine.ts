@@ -169,6 +169,8 @@ export function applyAction(
       requireHost(actor);
       skipNightWait(next);
       break;
+    case "rollbackNight":
+      throw new Error("Rollback is handled by the room host");
     case "advancePhase":
       requireHost(actor);
       advancePhase(next);

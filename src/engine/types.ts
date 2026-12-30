@@ -459,6 +459,7 @@ export type ClientAction =
   | { type: "openNominations" }
   | { type: "endDay" }
   | { type: "skipNightWait" }
+  | { type: "rollbackNight" }
   | { type: "advancePhase" }
   | { type: "playAgain" }
   | { type: "restartGame" }

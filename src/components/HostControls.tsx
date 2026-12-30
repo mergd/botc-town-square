@@ -317,6 +317,17 @@ export function HostGameControls({
           End night now
         </Button>
       )}
+      {view.phase !== "lobby" && view.phase !== "gameover" && view.nightNumber > 0 && (
+        <Button
+          className="mobile-action-btn w-full"
+          variant="outline"
+          size="lg"
+          onClick={() => fire({ type: "rollbackNight" })}
+        >
+          <ArrowCounterClockwise size={18} weight="bold" aria-hidden />
+          Rollback Night {view.nightNumber}
+        </Button>
+      )}
       {view.phase === "gameover" ? (
         <>
           <Button className="mobile-cta-btn w-full" variant="primary" size="lg" onClick={() => fire({ type: "restartGame" })}>
