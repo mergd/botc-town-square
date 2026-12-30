@@ -4570,6 +4570,24 @@ html:-webkit-full-screen {
   color: #f4ead6;
 }
 
+/* Prevent mobile double-tap zoom and iOS Safari input focus auto-zoom (<16px) */
+html,
+body,
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  input,
+  select,
+  textarea,
+  .rename-input {
+    font-size: 16px !important;
+  }
+}
+
 
 
 
