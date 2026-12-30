@@ -304,7 +304,9 @@ export function handleVote(state: GameState, playerId: string, yes: boolean): vo
     return;
   }
   if (state.settings.nightAutoAdvance !== false && state.currentNomination) {
-    const remainingVoters = state.players.filter((p) => p.alive && !p.hasVotedThisNomination).length;
+    const remainingVoters = state.players.filter(
+      (p) => !p.hasVotedThisNomination && (p.alive || (p.ghostVoteAvailable && !p.isBot)),
+    ).length;
     if (remainingVoters > 0 && remainingVoters <= 2) {
       state.currentNomination.endsAt = Math.min(state.currentNomination.endsAt, Date.now() + 12_000);
     }
@@ -314,7 +316,7 @@ export function handleVote(state: GameState, playerId: string, yes: boolean): vo
 function allEligibleVotesIn(state: GameState): boolean {
   return state.players.every((player) => {
     if (player.hasVotedThisNomination) return true;
-    if (!player.alive) return true;
+    if (!player.alive && (!player.ghostVoteAvailable || player.isBot)) return true;
     if (player.role === "butler" && !isImpaired(player) && player.masterId) {
       const master = state.players.find((p) => p.id === player.masterId);
       if (master && master.currentVote !== true) return true;
