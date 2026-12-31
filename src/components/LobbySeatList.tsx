@@ -88,7 +88,12 @@ export function LobbySeatList({
   };
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      autoScroll={false}
+      onDragEnd={handleDragEnd}
+    >
       <SortableContext items={seatIds} strategy={verticalListSortingStrategy}>
         <div className="host-seat-scroll flex flex-col gap-2">
           {seats.map((seat, index) => (
@@ -157,7 +162,7 @@ function SortableSeatRow({
   });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition,
   };
 
