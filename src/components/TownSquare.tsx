@@ -1,6 +1,6 @@
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { VoteHand, type VotePosition } from "./VoteHand";
 import { CheckCircle, Robot, Skull } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
 import { RoleToken } from "@/components/RoleToken";
 import { seatColor } from "@/lib/playerColor";
 import type { GrimoireSeat, PublicSeat } from "@/engine/types";
@@ -22,6 +22,7 @@ export function TownSquare({
   selectedIds,
   selectableIds,
   onSelectSeat,
+  dealKey,
 }: {
   seats: PublicSeat[];
   vote?: VotePosition;
@@ -33,6 +34,7 @@ export function TownSquare({
   selectedIds?: string[];
   selectableIds?: Set<string>;
   onSelectSeat?: (seatId: string) => void;
+  dealKey?: number | null;
 }) {
   const count = Math.max(seats.length, 1);
   const alive = seats.filter((s) => s.alive).length;
@@ -40,8 +42,18 @@ export function TownSquare({
   const grimById = grimoire ? new Map(grimoire.map((g) => [g.playerId, g])) : null;
   const pickedSet = selectedIds ? new Set(selectedIds) : null;
 
+  const [dealing, setDealing] = useState(false);
+  const lastDealKey = useRef<number | null>(null);
+  useEffect(() => {
+    if (!dealKey || dealKey === lastDealKey.current) return;
+    lastDealKey.current = dealKey;
+    setDealing(true);
+    const t = window.setTimeout(() => setDealing(false), 900);
+    return () => window.clearTimeout(t);
+  }, [dealKey]);
+
   return (
-    <div className={`seat-ring is-compact is-size-${tier} ${grimById ? "has-grimoire" : ""}`}>
+    <div className={`seat-ring is-compact is-size-${tier} ${grimById ? "has-grimoire" : ""} ${dealing ? "is-dealing-fan" : ""}`}>
       <div className={`seat-table is-size-${tier}`}>
         {!vote && (
           <div className="seat-table-center">
@@ -73,7 +85,7 @@ export function TownSquare({
           <div
             key={seat.id}
             className={`seat-node ${vote?.playerId === seat.id ? "is-counting" : ""} ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${isGrimEvil ? "is-grim-evil" : ""} ${isSelf ? "is-self" : ""} ${isSelectable ? "is-selectable" : ""} ${isPicked ? "is-picked" : ""}`}
-            style={{ left, top }}
+            style={{ left, top, "--seat-idx": index } as CSSProperties}
             title={isSelectable ? `Select ${seat.name}` : seat.name}
             role={isSelectable ? "button" : undefined}
             tabIndex={isSelectable ? 0 : undefined}

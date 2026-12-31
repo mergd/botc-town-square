@@ -16,7 +16,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, Crown, DotsSixVertical, PencilSimple, X } from "@phosphor-icons/react";
+import { Check, Crown, DotsSixVertical, DotsThreeVertical, X } from "@phosphor-icons/react";
 import { Badge, Button, DropdownMenu } from "@fldr/ui";
 import { seatColor } from "@/lib/playerColor";
 import type { LobbySeat } from "@/lib/api";
@@ -244,30 +244,19 @@ function SortableSeatRow({
         )}
       </div>
       {!isEditing && (
-        <div className="flex shrink-0 items-center gap-1.5">
-          <Button
-            className={`mobile-icon-btn ${isDesignated ? "host-crown-active" : ""}`}
-            size="sm"
-            variant={isDesignated ? "primary" : "secondary"}
-            aria-pressed={isDesignated}
-            aria-label={isDesignated ? `Remove ${seat.name} as mobile host` : `Make ${seat.name} mobile host`}
-            title={isDesignated ? "Remove mobile host" : "Make mobile host"}
-            onClick={() => onSetDesignatedHost(isDesignated ? null : seat.id)}
-          >
-            <Crown size={16} weight={isDesignated ? "fill" : "regular"} />
-          </Button>
-          <Button
-            className="mobile-icon-btn"
-            size="sm"
-            variant="secondary"
-            aria-label={`Rename ${seat.name}`}
-            onClick={onBeginEdit}
-          >
-            <PencilSimple size={16} />
-          </Button>
+        <div className="flex shrink-0 items-center">
           <DropdownMenu>
             <DropdownMenu.Trigger
-              render={<Button className="mobile-icon-btn" size="sm" variant="secondary">Seat</Button>}
+              render={
+                <Button
+                  className="mobile-icon-btn"
+                  size="sm"
+                  variant="ghost"
+                  aria-label={`Seat options for ${seat.name}`}
+                >
+                  <DotsThreeVertical size={20} weight="bold" aria-hidden />
+                </Button>
+              }
             />
             <DropdownMenu.Content align="end" collisionPadding={16}>
               <DropdownMenu.Item onClick={() => onSetDesignatedHost(isDesignated ? null : seat.id)}>
