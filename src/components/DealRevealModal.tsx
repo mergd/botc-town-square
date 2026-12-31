@@ -27,23 +27,32 @@ export function DealRevealModal({
   onDone: () => void;
 }) {
   const [flipped, setFlipped] = useState(false);
+  const [tucking, setTucking] = useState(false);
   const isEvil = roleType === "demon" || roleType === "minion";
   const pip = isEvil ? "❖" : "✦";
 
+  const triggerTuck = () => {
+    if (tucking) return;
+    setTucking(true);
+    setFlipped(false);
+    window.setTimeout(onDone, 400);
+  };
+
   const handleCardActivate = () => {
+    if (tucking) return;
     if (!flipped) setFlipped(true);
-    else onDone();
+    else triggerTuck();
   };
 
   return (
     <div
-      className="deal-backdrop"
+      className={`deal-backdrop${tucking ? " is-tucking" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label="New game dealt — flip your character card"
     >
       <div className="deal-stage">
-        <div className="deal-slip-wrap">
+        <div className={`deal-slip-wrap${tucking ? " is-tucking" : ""}`}>
           <div
             className={`deal-card ${flipped ? "is-flipped" : ""}`}
             role="button"
@@ -76,15 +85,15 @@ export function DealRevealModal({
           </div>
         </div>
 
-        <div className="deal-actions">
+        <div className={`deal-actions${tucking ? " is-tucking" : ""}`}>
           {flipped ? (
-            <Button className="mobile-cta-btn w-full" variant="primary" size="lg" onClick={onDone}>
+            <Button className="mobile-cta-btn w-full" variant="primary" size="lg" onClick={triggerTuck}>
               Continue
             </Button>
           ) : (
             <div className="deal-hint-row">
               <span className="deal-hint-text">Tap card to flip</span>
-              <button type="button" className="deal-skip-link" onClick={onDone}>
+              <button type="button" className="deal-skip-link" onClick={triggerTuck}>
                 Keep hidden
               </button>
             </div>
