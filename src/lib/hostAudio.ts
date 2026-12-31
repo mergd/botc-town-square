@@ -196,23 +196,73 @@ function canPlayUiSound(): boolean {
   return loadSoundEnabled();
 }
 
-function clickTick(ctx: AudioContext, start: number, accent: boolean) {
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  const filter = ctx.createBiquadFilter();
-  filter.type = "highpass";
-  filter.frequency.setValueAtTime(accent ? 1400 : 1800, start);
-  osc.type = "square";
-  osc.frequency.setValueAtTime(accent ? 1480 : 1760, start);
-  osc.frequency.exponentialRampToValueAtTime(accent ? 720 : 980, start + 0.035);
-  gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.exponentialRampToValueAtTime(accent ? 0.055 : 0.032, start + 0.004);
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.045);
-  osc.connect(filter);
-  filter.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(start);
-  osc.stop(start + 0.06);
+let tickNoiseBuffer: AudioBuffer | null = null;
+
+function getTickNoiseBuffer(ctx: AudioContext): AudioBuffer {
+  if (tickNoiseBuffer && tickNoiseBuffer.sampleRate === ctx.sampleRate) {
+    return tickNoiseBuffer;
+  }
+  const length = Math.floor(ctx.sampleRate * 0.03);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) {
+    // Fast-decaying white noise impulse for dry mechanical escapement click
+    const env = Math.exp(-i / (ctx.sampleRate * 0.0045));
+    data[i] = (Math.random() * 2 - 1) * env;
+  }
+  tickNoiseBuffer = buffer;
+  return buffer;
+}
+
+function clockTick(ctx: AudioContext, start: number, secondsLeft: number) {
+  const isTick = secondsLeft % 2 === 0;
+  const accent = secondsLeft <= 3;
+
+  // 1. Dry mechanical escapement transient (bandpass-filtered noise)
+  const noise = ctx.createBufferSource();
+  noise.buffer = getTickNoiseBuffer(ctx);
+  const bp = ctx.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.setValueAtTime(isTick ? 2450 : 1900, start);
+  bp.Q.setValueAtTime(3.2, start);
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(0.0001, start);
+  noiseGain.gain.linearRampToValueAtTime(accent ? 0.14 : 0.095, start + 0.0015);
+  noiseGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.024);
+  noise.connect(bp);
+  bp.connect(noiseGain);
+  noiseGain.connect(ctx.destination);
+  noise.start(start);
+  noise.stop(start + 0.03);
+
+  // 2. Warm wooden clock-case body resonance
+  const body = ctx.createOscillator();
+  const bodyGain = ctx.createGain();
+  body.type = "sine";
+  body.frequency.setValueAtTime(isTick ? 420 : 345, start);
+  body.frequency.exponentialRampToValueAtTime(isTick ? 210 : 175, start + 0.032);
+  bodyGain.gain.setValueAtTime(0.0001, start);
+  bodyGain.gain.linearRampToValueAtTime(accent ? 0.075 : 0.05, start + 0.002);
+  bodyGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.038);
+  body.connect(bodyGain);
+  bodyGain.connect(ctx.destination);
+  body.start(start);
+  body.stop(start + 0.045);
+
+  // 3. Subtle brass overtone on final 3 seconds
+  if (accent) {
+    const ping = ctx.createOscillator();
+    const pingGain = ctx.createGain();
+    ping.type = "triangle";
+    ping.frequency.setValueAtTime(isTick ? 1180 : 1046, start);
+    pingGain.gain.setValueAtTime(0.0001, start);
+    pingGain.gain.linearRampToValueAtTime(0.018, start + 0.003);
+    pingGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.055);
+    ping.connect(pingGain);
+    pingGain.connect(ctx.destination);
+    ping.start(start);
+    ping.stop(start + 0.06);
+  }
 }
 
 function withRunningContext(play: (ctx: AudioContext) => void) {
@@ -227,7 +277,7 @@ function withRunningContext(play: (ctx: AudioContext) => void) {
 
 export function playTimerTick(secondsLeft: number) {
   if (!canPlayUiSound()) return;
-  withRunningContext((ctx) => clickTick(ctx, ctx.currentTime, secondsLeft <= 3));
+  withRunningContext((ctx) => clockTick(ctx, ctx.currentTime, secondsLeft));
 }
 
 export function playTimerEnd() {
