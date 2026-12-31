@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { VoteHand, type VotePosition } from "./VoteHand";
 import { CheckCircle, Robot, Skull } from "@phosphor-icons/react";
 import { RoleToken } from "@/components/RoleToken";
-import { seatColor } from "@/lib/playerColor";
 import type { GrimoireSeat, PublicSeat } from "@/engine/types";
 
 function tableSizeTier(count: number): "sm" | "md" | "lg" {
@@ -78,7 +77,6 @@ export function TownSquare({
         const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
         const left = `calc(50% + ${Math.cos(angle).toFixed(4)} * var(--orbit-r))`;
         const top = `calc(50% + ${Math.sin(angle).toFixed(4)} * var(--orbit-r))`;
-        const color = seatColor(seat.seat ?? index);
         const onBlock = seat.isOnBlock || highlightId === seat.id;
         const grim = grimById?.get(seat.id);
         const displayRole = seat.revealedRole ?? grim?.role ?? null;
@@ -117,7 +115,6 @@ export function TownSquare({
               ) : (
                 <div
                   className={`seat-avatar ${seat.alive ? "" : "dead"} ${onBlock ? "block" : ""}`}
-                  style={{ backgroundColor: color.bg, borderColor: color.border, color: color.fg }}
                 >
                   {seat.alive ? seat.name.slice(0, 2).toUpperCase() : <Skull size="55%" weight="fill" aria-hidden />}
                 </div>
@@ -145,7 +142,7 @@ export function TownSquare({
                 </span>
               )}
             </div>
-            <div className="seat-name" style={{ color: seat.alive ? color.fg : undefined }}>
+            <div className="seat-name">
               {seat.name}
             </div>
             {displayRoleName && <div className="seat-role">{displayRoleName}</div>}
