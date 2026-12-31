@@ -624,7 +624,6 @@ function HostGame({
 
           <aside className="tv-chat-rail" aria-label="Town activity feed">
             <div className="tv-chat-head">
-              <span className="tv-live-dot" aria-hidden />
               <span className="tv-chat-title">Town Feed</span>
               <span className="tv-chat-count">{view.publicLog.length}</span>
             </div>
