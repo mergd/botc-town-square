@@ -1077,7 +1077,7 @@ body {
 }
 
 :root {
-  --font-display: "Cinzel", Georgia, "Times New Roman", serif;
+  --font-display: "Libre Baskerville", Georgia, "Times New Roman", serif;
   --gold-accent: #c9a259;
   --gold-line: rgba(201, 162, 89, 0.28);
 }
@@ -3808,6 +3808,31 @@ html:-webkit-full-screen {
 .town-shell .bg-kumo-elevated.ring,
 .town-shell .bg-kumo-base.ring {
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.26);
+}
+
+/* Crisp borders and focus states on all form inputs & select triggers */
+.town-shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.town-shell textarea,
+.town-shell select,
+.town-shell button[role="combobox"] {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.town-shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):hover:not(:disabled),
+.town-shell textarea:hover:not(:disabled),
+.town-shell select:hover:not(:disabled),
+.town-shell button[role="combobox"]:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.town-shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):focus,
+.town-shell textarea:focus,
+.town-shell select:focus,
+.town-shell button[role="combobox"]:focus-visible {
+  outline: none;
+  border-color: var(--gold-accent);
+  box-shadow: 0 0 0 2px rgba(201, 162, 89, 0.22);
 }
 
 .play-stage-card,
