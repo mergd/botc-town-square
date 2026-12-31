@@ -5305,6 +5305,15 @@ body {
   font-weight: 600;
 }
 
+.home-stage-wordmark {
+  display: block;
+  width: min(100%, 420px);
+  height: auto;
+  mix-blend-mode: lighten;
+  user-select: none;
+  pointer-events: none;
+}
+
 
 
 

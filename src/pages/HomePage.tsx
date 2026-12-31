@@ -59,7 +59,13 @@ export default function HomePage() {
 
       <div className="home-stage-grid">
         <section className="home-stage-lead">
-          <h1 className="home-stage-title">Town Square</h1>
+          <h1 className="home-stage-title">
+            <img
+              src="/ui/town-square-wordmark.webp"
+              alt="Town Square"
+              className="home-stage-wordmark"
+            />
+          </h1>
           <p className="home-stage-sub">
             Host Blood on the Clocktower on a shared screen. Friends join from their phones — nights, votes, and wins run themselves.
           </p>
