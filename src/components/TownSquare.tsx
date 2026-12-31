@@ -114,9 +114,18 @@ export function TownSquare({
                 </div>
               ) : (
                 <div
-                  className={`seat-avatar ${seat.alive ? "" : "dead"} ${onBlock ? "block" : ""}`}
+                  className={`seat-avatar ${seat.alive ? "has-token" : "dead"} ${onBlock ? "block" : ""}`}
                 >
-                  {seat.alive ? seat.name.slice(0, 2).toUpperCase() : <Skull size="55%" weight="fill" aria-hidden />}
+                  {seat.alive ? (
+                    <img
+                      src={`/tokens/seat-${((seat.seat ?? index) % 16 + 16) % 16}.webp`}
+                      alt=""
+                      className="seat-parlor-token"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Skull size="55%" weight="fill" aria-hidden />
+                  )}
                 </div>
               )}
               {isPicked && (
