@@ -1,21 +1,53 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Moon, Sun } from "@phosphor-icons/react";
+import {
+  Crosshair,
+  Crown,
+  Eye,
+  Gavel,
+  Hand,
+  Moon,
+  Skull,
+  Sun,
+} from "@phosphor-icons/react";
 import { ColoredText } from "@/components/ColoredText";
 import type { JournalEntry } from "@/engine/types";
-import { buildJournalFeed, periodKey, periodLabel, type JournalPeriodKind } from "@/lib/journalPhase";
+import { buildJournalFeed, periodKey, periodLabel } from "@/lib/journalPhase";
 
-function PhaseIcon({ kind }: { kind: JournalPeriodKind }) {
+type FeedKind = "phase" | "death" | "execution" | "nomination" | "vote" | "slayer" | "win" | "private";
+
+function inferEntryKind(entry: JournalEntry): FeedKind {
+  if (entry.private) return "private";
+  const text = entry.text.toLowerCase();
+  if (text.includes("slayer")) return "slayer";
+  if (text.includes("wins.")) return "win";
+  if (text.includes("executed")) return "execution";
+  if (text.includes("died in the night")) return "death";
+  if (text.includes("nominates ")) return "nomination";
+  if (text.includes("votes") || text.includes("tied the vote") || text.includes("on the block")) return "vote";
+  return "phase";
+}
+
+function EntryIcon({ kind, text }: { kind: FeedKind; text: string }) {
   switch (kind) {
-    case "setup":
-      return null;
-    case "night":
-      return <Moon size={13} weight="fill" aria-hidden />;
-    case "day":
-      return <Sun size={13} weight="fill" aria-hidden />;
-    default: {
-      const exhaustive: never = kind;
-      return exhaustive;
-    }
+    case "private":
+      return <Eye size={15} weight="fill" aria-hidden />;
+    case "slayer":
+      return <Crosshair size={15} weight="bold" aria-hidden />;
+    case "death":
+    case "execution":
+      return <Skull size={15} weight="fill" aria-hidden />;
+    case "nomination":
+      return <Hand size={15} weight="bold" aria-hidden />;
+    case "vote":
+      return <Gavel size={15} weight="bold" aria-hidden />;
+    case "win":
+      return <Crown size={15} weight="fill" aria-hidden />;
+    case "phase":
+      return text.toLowerCase().includes("night") ? (
+        <Moon size={15} weight="fill" aria-hidden />
+      ) : (
+        <Sun size={15} weight="fill" aria-hidden />
+      );
   }
 }
 
@@ -81,7 +113,7 @@ export function JournalFeed({
       )}
       <div
         ref={scrollerRef}
-        className="journal-feed"
+        className="journal-feed journal-feed-stream"
         onScroll={() => {
           const el = scrollerRef.current;
           if (!el) return;
@@ -90,49 +122,42 @@ export function JournalFeed({
         }}
       >
         {visible.length === 0 && !concealedPrivate && (
-          <p className="journal-feed-empty">{emptyLabel}</p>
+          <p className="tv-chat-empty">{emptyLabel}</p>
         )}
-      {items.map((item) => {
-        if (item.type === "divider") {
-          return (
-            <div
-              key={`phase-${periodKey(item.period)}`}
-              className={`journal-phase is-${item.period.kind}`}
-            >
-              <PhaseIcon kind={item.period.kind} />
-              <span>{periodLabel(item.period)}</span>
-            </div>
-          );
-        }
+        <ol className="tv-chat-list journal-stream-list">
+          {items.map((item) => {
+            if (item.type === "divider") {
+              const label = periodLabel(item.period);
+              return (
+                <li
+                  key={`phase-${periodKey(item.period)}`}
+                  className="tv-chat-divider"
+                  aria-hidden="true"
+                >
+                  <span>{label}</span>
+                </li>
+              );
+            }
 
-        const { group } = item;
-        const latestId = lastId;
-        return (
-          <div
-            key={group.id}
-            className={`journal-group ${group.private ? "is-private" : "is-public"}`}
-          >
-            <div className="journal-speaker">
-              {group.private ? "Storyteller · private" : "Town"}
-            </div>
-            {group.entries.map((entry, index) => (
-              <div
-                key={entry.id}
-                className={[
-                  "journal-bubble",
-                  index === 0 ? "is-first" : "",
-                  index === group.entries.length - 1 ? "is-last" : "",
-                  entry.id === latestId ? "is-latest" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-              >
-                <ColoredText text={entry.text} seats={seats} />
-              </div>
-            ))}
-          </div>
-        );
-      })}
+            return item.group.entries.map((entry) => {
+              const kind = inferEntryKind(entry);
+              return (
+                <li
+                  key={entry.id}
+                  className={`tv-chat-msg is-${kind} ${entry.id === lastId ? "is-latest" : ""}`}
+                >
+                  <span className="tv-chat-icon">
+                    <EntryIcon kind={kind} text={entry.text} />
+                  </span>
+                  <span className="tv-chat-text">
+                    {entry.private && <span className="journal-private-tag">Private · </span>}
+                    <ColoredText text={entry.text} seats={seats} />
+                  </span>
+                </li>
+              );
+            });
+          })}
+        </ol>
       </div>
     </div>
   );
