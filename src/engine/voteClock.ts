@@ -37,3 +37,19 @@ export function shortenTurn(turns: VoteTurn[], turn: VoteTurn, now: number) {
     later.endsAt -= saved;
   }
 }
+
+/** Add extraMs (default 5s) to this voter's turn once, preserving the hand's current angle. */
+export function extendTurn(turns: VoteTurn[], turn: VoteTurn, now: number, extraMs = 5000): boolean {
+  if (turn.extended || now >= turn.endsAt) return false;
+  if (now > turn.startsAt) {
+    turn.from = turnProgress(turn, now);
+    turn.startsAt = now;
+  }
+  turn.extended = true;
+  turn.endsAt += extraMs;
+  for (const later of turns.slice(turns.indexOf(turn) + 1)) {
+    later.startsAt += extraMs;
+    later.endsAt += extraMs;
+  }
+  return true;
+}

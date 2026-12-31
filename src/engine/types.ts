@@ -314,6 +314,7 @@ export interface VoteTurn {
   startsAt: number;
   endsAt: number;
   skipped: boolean;
+  extended?: boolean;
   from: number;
 }
 
@@ -459,6 +460,7 @@ export type ClientAction =
   | { type: "nominate"; targetId: string }
   | { type: "vote"; yes: boolean; nomineeId?: string }
   | { type: "skipVoteTurn"; nomineeId: string }
+  | { type: "extendVoteTurn"; nomineeId: string }
   | { type: "callExile"; targetId: string }
   | { type: "exileVote"; yes: boolean }
   | { type: "gunslingerShot"; targetId: string }

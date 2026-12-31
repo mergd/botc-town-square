@@ -2,6 +2,7 @@ import {
   addDiscussionMinute,
   advanceFromExecution,
   advanceVote,
+  extendVoteTurn,
   skipVoteTurn,
   endDay,
   handleCallExile,
@@ -113,6 +114,10 @@ export function applyAction(
     case "skipVoteTurn":
       requirePlayerActor(actor);
       skipVoteTurn(next, actor.playerId, action.nomineeId);
+      break;
+    case "extendVoteTurn":
+      requirePlayerActor(actor);
+      extendVoteTurn(next, actor.playerId, action.nomineeId);
       break;
     case "callExile":
       requirePlayerActor(actor);
