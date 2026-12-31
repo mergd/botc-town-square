@@ -551,7 +551,7 @@ body {
 }
 
 .seat-order-row {
-  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+  transition: box-shadow 120ms ease, border-color 120ms ease;
   border: 1px solid transparent;
 }
 
@@ -654,9 +654,8 @@ body {
 }
 
 .host-seat-scroll {
-  max-height: 46dvh;
-  overflow-y: auto;
-  padding-right: 2px;
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 @media (min-width: 640px) {
@@ -745,10 +744,6 @@ body {
 @media (min-width: 1024px) {
   .qr-box {
     max-width: none;
-  }
-
-  .host-seat-scroll {
-    max-height: 54dvh;
   }
 
   .host-lobby-grid {
@@ -4688,8 +4683,7 @@ body {
 /* Fix internal horizontal scroll on mobile lists */
 .town-list,
 .town-list-rows,
-.town-list-row,
-.host-seat-scroll {
+.town-list-row {
   max-width: 100%;
   overflow-x: hidden;
 }
