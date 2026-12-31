@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Crosshair,
   Crown,
@@ -82,6 +82,12 @@ function useLatestEnter(latestId: string | null): boolean {
   return play;
 }
 
+function phaseDividerLabel(entry: PublicLogEntry): string {
+  if (entry.day > 0 && entry.day >= entry.night) return `Day ${entry.day}`;
+  if (entry.night > 0) return `Night ${entry.night}`;
+  return "";
+}
+
 export function EventLog({
   entries,
   maxHeightClass = "log-scroll",
@@ -114,26 +120,38 @@ export function EventLog({
 
   if (variant === "stream") {
     const lastIdx = entries.length - 1;
+    let lastDivider = "";
+    const items: ReactNode[] = [];
+    for (let idx = 0; idx < entries.length; idx++) {
+      const entry = entries[idx];
+      const divider = phaseDividerLabel(entry);
+      if (divider && divider !== lastDivider) {
+        lastDivider = divider;
+        items.push(
+          <li key={`div-${entry.id}`} className="tv-chat-divider" aria-hidden="true">
+            <span>{divider}</span>
+          </li>,
+        );
+      }
+      const kind = inferKind(entry);
+      const age = lastIdx - idx;
+      items.push(
+        <li
+          key={entry.id}
+          className={`tv-chat-msg is-${kind} ${age === 0 && animateLatest ? "is-latest" : age > 8 ? "is-older" : ""}`}
+        >
+          <span className="tv-chat-icon">
+            <LogIcon kind={kind} text={entry.text} />
+          </span>
+          <span className="tv-chat-text">
+            <ColoredText text={entry.text} seats={seats} />
+          </span>
+        </li>,
+      );
+    }
     return (
       <ol ref={listRef} className="tv-chat-list">
-        {entries.map((entry, idx) => {
-          const kind = inferKind(entry);
-          const age = lastIdx - idx;
-          return (
-            <li
-              key={entry.id}
-              className={`tv-chat-msg is-${kind} ${age === 0 && animateLatest ? "is-latest" : age > 5 ? "is-older" : ""}`}
-            >
-              <span className="tv-chat-badge">{phaseChip(entry)}</span>
-              <span className="tv-chat-icon">
-                <LogIcon kind={kind} text={entry.text} />
-              </span>
-              <span className="tv-chat-text">
-                <ColoredText text={entry.text} seats={seats} />
-              </span>
-            </li>
-          );
-        })}
+        {items}
       </ol>
     );
   }

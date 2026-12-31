@@ -2667,7 +2667,7 @@ body {
 .tv-chat-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 2px;
   margin: 0;
   padding: 20px 2px 4px 0;
   list-style: none;
@@ -2678,38 +2678,43 @@ body {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 100%);
 }
 
+.tv-chat-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 4px 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(232, 224, 210, 0.44);
+  user-select: none;
+}
+
+.tv-chat-divider::before,
+.tv-chat-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
 .tv-chat-msg {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.025);
+  gap: 8px;
+  padding: 3px 4px;
+  background: transparent;
   font-size: 0.875rem;
-  line-height: 1.35;
+  line-height: 1.4;
   color: rgba(244, 239, 230, 0.9);
-  transition: opacity 240ms ease, background-color 240ms ease;
+  transition: opacity 240ms ease;
 }
 
 .tv-chat-msg.is-latest {
-  background: rgba(255, 255, 255, 0.065);
-  animation: tv-chat-rise 240ms ease-out;
+  animation: tv-chat-rise 220ms ease-out;
 }
 
 .tv-chat-msg.is-older {
-  opacity: 0.62;
-}
-
-.tv-chat-badge {
-  flex: none;
-  margin-top: 2px;
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.06);
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: rgba(232, 224, 210, 0.65);
+  opacity: 0.58;
 }
 
 .tv-chat-icon {
