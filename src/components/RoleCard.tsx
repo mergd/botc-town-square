@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from "react";
-import { Eye, EyeSlash } from "@phosphor-icons/react";
+import { EyeSlash } from "@phosphor-icons/react";
 import { Badge } from "@fldr/ui";
 import { ColoredText } from "@/components/ColoredText";
 import { RoleToken } from "@/components/RoleToken";
@@ -55,9 +55,9 @@ export function RoleCard({
   return (
     <button
       type="button"
-      className={`role-card${revealed ? "" : " is-concealed"}`}
+      className={`role-card role-card-physical${revealed ? " is-revealed" : " is-concealed"}`}
       aria-pressed={!hidden}
-      aria-label={revealed ? `Your role: ${roleName}` : `Your role is hidden. ${revealHint}`}
+      aria-label={revealed ? `Your role: ${roleName}` : `Your role card is face down. ${revealHint}`}
       onClick={() => {
         setPeeking(false);
         suppressPeek.current = true;
@@ -66,50 +66,56 @@ export function RoleCard({
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
     >
-      <div className="role-card-head">
-        {revealed ? (
-          <RoleToken role={role} size="md" />
-        ) : (
-          <span className="role-token text-kumo-subtle" aria-hidden>
-            <EyeSlash size={18} />
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="role-card-eyebrow">Your role</div>
-          <div className={`truncate role-card-name${revealed ? "" : " text-kumo-subtle"}`}>
-            {revealed ? roleName : "Hidden"}
+      {!revealed ? (
+        <div className="role-card-facedown">
+          <img src="/ui/card-back.webp" alt="" className="role-card-back-art" aria-hidden="true" />
+          <div className="role-card-back-scrim" aria-hidden="true" />
+          <div className="role-card-back-bar">
+            <span className="role-card-back-label">
+              {coarse ? "Tap to flip card" : "Hover or click to flip card"}
+            </span>
+            {!alive && (
+              <Badge variant="neutral">{ghostVoteAvailable ? "Ghost vote" : "Dead"}</Badge>
+            )}
           </div>
-          {(!alive || (revealed && (masterName || grandchildName || twinName))) && (
-            <div className="mt-1 flex flex-wrap gap-1">
-              {!alive && (
-                <Badge variant="neutral">{ghostVoteAvailable ? "Ghost vote" : "Dead"}</Badge>
-              )}
-              {revealed && masterName && <Badge variant="info">Master: {masterName}</Badge>}
-              {revealed && grandchildName && <Badge variant="info">Grandchild: {grandchildName}</Badge>}
-              {revealed && twinName && <Badge variant="error">Twin: {twinName}</Badge>}
-            </div>
-          )}
         </div>
-        <span className="role-card-toggle">
-          {hidden ? <Eye size={16} aria-hidden /> : <EyeSlash size={16} aria-hidden />}
-          {hidden ? "Show" : "Hide"}
-        </span>
-      </div>
-      {revealed && (
-        <div className="role-card-body">
-          <p className="text-kumo-subtle">{ability}</p>
-          {teammates.length > 0 && (
-            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-              <span>Evil team:</span>
-              {teammates.map((t) => (
-                <span key={t.id} className={`team-tag is-${t.roleType}`}>
-                  <span className="team-tag-kind">{t.roleType === "demon" ? "Demon" : "Minion"}</span>
-                  <ColoredText text={t.name} seats={seats} />
-                </span>
-              ))}
+      ) : (
+        <div className="role-card-faceup">
+          <div className="role-card-head">
+            <RoleToken role={role} size="md" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate role-card-name">{roleName}</div>
+              {(!alive || masterName || grandchildName || twinName) && (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {!alive && (
+                    <Badge variant="neutral">{ghostVoteAvailable ? "Ghost vote" : "Dead"}</Badge>
+                  )}
+                  {masterName && <Badge variant="info">Master: {masterName}</Badge>}
+                  {grandchildName && <Badge variant="info">Grandchild: {grandchildName}</Badge>}
+                  {twinName && <Badge variant="error">Twin: {twinName}</Badge>}
+                </div>
+              )}
             </div>
-          )}
-          {bluffs.length > 0 && <p className="mt-1 text-sm">Bluffs: {bluffs.join(", ")}</p>}
+            <span className="role-card-toggle">
+              <EyeSlash size={15} aria-hidden />
+              <span>Flip</span>
+            </span>
+          </div>
+          <div className="role-card-body">
+            <p className="text-kumo-subtle">{ability}</p>
+            {teammates.length > 0 && (
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+                <span>Evil team:</span>
+                {teammates.map((t) => (
+                  <span key={t.id} className={`team-tag is-${t.roleType}`}>
+                    <span className="team-tag-kind">{t.roleType === "demon" ? "Demon" : "Minion"}</span>
+                    <ColoredText text={t.name} seats={seats} />
+                  </span>
+                ))}
+              </div>
+            )}
+            {bluffs.length > 0 && <p className="mt-1 text-sm">Bluffs: {bluffs.join(", ")}</p>}
+          </div>
         </div>
       )}
     </button>
