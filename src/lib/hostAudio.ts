@@ -361,6 +361,42 @@ function roosterCrow(ctx: AudioContext, start: number) {
   }
 }
 
+const sfxDecodedCache = new Map<string, AudioBuffer>();
+
+function playSfxUrl(url: string, volume: number, fallback: () => void) {
+  const ctx = audioContext();
+  if (!ctx) {
+    fallback();
+    return;
+  }
+  const playDecoded = (decoded: AudioBuffer) => {
+    const src = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    gain.gain.value = volume;
+    src.buffer = decoded;
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(0);
+  };
+  const cached = sfxDecodedCache.get(url);
+  if (cached) {
+    playDecoded(cached);
+    return;
+  }
+  void fetch(url)
+    .then((res) => (res.ok ? res.arrayBuffer() : null))
+    .then((buf) => (buf ? ctx.decodeAudioData(buf.slice(0)) : null))
+    .then((decoded) => {
+      if (!decoded) {
+        fallback();
+        return;
+      }
+      sfxDecodedCache.set(url, decoded);
+      playDecoded(decoded);
+    })
+    .catch(() => fallback());
+}
+
 export function playClocktowerChime(kind: "night" | "dawn" | "subtle" | "slayer" | "winGood" | "winEvil") {
   if (!canPlayUiSound()) return;
   const ctx = audioContext();
@@ -381,13 +417,13 @@ export function playClocktowerChime(kind: "night" | "dawn" | "subtle" | "slayer"
       bellStrike(ctx, 329.63, t, 1.25, 0.065);
       bellStrike(ctx, 293.66, t + 0.32, 1.35, 0.06);
       bellStrike(ctx, 246.94, t + 0.66, 1.8, 0.07);
-      cricketsChirp(ctx, t);
+      playSfxUrl("/audio/sfx-night-crickets.mp3", 0.55, () => cricketsChirp(ctx, ctx.currentTime));
       return;
     case "dawn":
       bellStrike(ctx, 392, t, 0.9, 0.055);
       bellStrike(ctx, 493.88, t + 0.22, 1.05, 0.05);
       bellStrike(ctx, 587.33, t + 0.46, 1.35, 0.05);
-      roosterCrow(ctx, t + 0.15);
+      playSfxUrl("/audio/sfx-dawn-rooster.mp3", 0.6, () => roosterCrow(ctx, ctx.currentTime + 0.1));
       return;
     case "winGood":
       // Rising cathedral major fanfare resolving into a warm D-major chord
