@@ -377,15 +377,6 @@ export default function PlayPage() {
       <header className="flex items-center justify-between gap-2 py-0.5">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span
-              className="truncate text-sm font-semibold"
-              style={mySeatIndex !== null ? { color: seatColor(mySeatIndex).fg } : undefined}
-            >
-              {displayName}
-            </span>
-            {lobby?.name && (
-              <span className="truncate text-xs text-kumo-subtle">· {lobby.name}</span>
-            )}
             <button
               type="button"
               className="room-code-pill"
@@ -396,6 +387,15 @@ export default function PlayPage() {
               <QrCode size={12} weight="bold" aria-hidden />
               <span>{code}</span>
             </button>
+            <span
+              className="truncate text-sm font-semibold"
+              style={mySeatIndex !== null ? { color: seatColor(mySeatIndex).fg } : undefined}
+            >
+              {displayName}
+            </span>
+            {lobby?.name && (
+              <span className="truncate text-xs text-kumo-subtle">· {lobby.name}</span>
+            )}
             {isDesignatedHost && (
               <Badge variant="info">
                 <Crown size={11} weight="fill" aria-hidden />
