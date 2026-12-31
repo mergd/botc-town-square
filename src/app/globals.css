@@ -2521,7 +2521,7 @@ body {
 
 .tv-center-stage {
   display: grid;
-  grid-template-rows: 84px minmax(0, 1fr);
+  grid-template-rows: 96px minmax(0, 1fr);
   align-items: center;
   justify-items: center;
   min-width: 0;
@@ -2535,9 +2535,19 @@ body {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 84px;
-  gap: 4px;
+  height: 96px;
+  gap: 6px;
   text-align: center;
+}
+
+.page-shell-tv .phase-dial-window.is-lg .phase-banner {
+  font-size: clamp(1.6rem, 2.8vw, 2.4rem);
+  line-height: 1.1;
+}
+
+.page-shell-tv .phase-dial-window.is-lg .phase-emblem {
+  width: clamp(42px, 3.6vw, 54px);
+  height: clamp(42px, 3.6vw, 54px);
 }
 
 .tv-callout {
