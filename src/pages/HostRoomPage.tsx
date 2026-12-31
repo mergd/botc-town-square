@@ -617,6 +617,7 @@ function HostGame({
                 seats={view.seats}
                 vote={votePosition(view.currentNomination, remainingMs)}
                 highlightId={view.currentNomination?.nomineeId ?? view.lastSlayerShot?.targetId}
+                dealKey={view.startedAt}
               />
             </div>
           </section>

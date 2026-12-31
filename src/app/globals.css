@@ -4685,6 +4685,276 @@ body {
   }
 }
 
+/* Fix internal horizontal scroll on mobile lists */
+.town-list,
+.town-list-rows,
+.town-list-row,
+.host-seat-scroll {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.play-mobile-tabs > div:not(.tab-row) {
+  overflow-x: hidden;
+}
+
+/* TV Town Square deal fan-out animation */
+.seat-ring.is-dealing-fan .seat-node {
+  animation: tv-seat-fan 580ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--seat-idx, 0) * 36ms);
+}
+
+@keyframes tv-seat-fan {
+  0% {
+    left: 50%;
+    top: 50%;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.45) rotate(-18deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+}
+
+/* New-game / Redeal 3D Flip Character Card */
+.deal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(7, 8, 12, 0.86);
+  backdrop-filter: blur(8px);
+}
+
+.deal-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(100%, 280px);
+  perspective: 1000px;
+}
+
+.deal-stack {
+  position: relative;
+  width: 240px;
+  height: 320px;
+}
+
+.deal-ghost {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background: #161922;
+  border: 1px solid rgba(201, 162, 94, 0.28);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.deal-stack.is-dealing .deal-ghost-1 {
+  animation: deal-riffle-1 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.deal-stack.is-dealing .deal-ghost-2 {
+  animation: deal-riffle-2 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes deal-riffle-1 {
+  0% { opacity: 0.75; transform: translate(-30px, 32px) rotate(-12deg) scale(0.9); }
+  60% { opacity: 0.45; transform: translate(-8px, 6px) rotate(-3deg) scale(0.97); }
+  100% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(1); }
+}
+
+@keyframes deal-riffle-2 {
+  0% { opacity: 0.75; transform: translate(30px, 38px) rotate(11deg) scale(0.9); }
+  60% { opacity: 0.45; transform: translate(8px, 8px) rotate(3deg) scale(0.97); }
+  100% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(1); }
+}
+
+.deal-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.deal-stack.is-dealing .deal-card {
+  animation: deal-card-in 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes deal-card-in {
+  0% { transform: translateY(72px) scale(0.84) rotate(-5deg); opacity: 0; }
+  100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+}
+
+.deal-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.deal-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+}
+
+.deal-back {
+  background: #12151e;
+  border: 1.5px solid rgba(201, 162, 94, 0.48);
+}
+
+.deal-back-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.72;
+}
+
+.deal-back-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 13, 19, 0.46);
+}
+
+.deal-back-overlay {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  color: #f4ead6;
+}
+
+.deal-wax-seal {
+  width: 62px;
+  height: 62px;
+  border-radius: 999px;
+  background: #8f1d24;
+  border: 2px solid #b8323a;
+  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.18), 0 8px 20px rgba(0, 0, 0, 0.55);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #f4d89b;
+  transition: transform 180ms ease;
+}
+
+.deal-card:hover .deal-wax-seal {
+  transform: scale(1.07);
+}
+
+.deal-back-kicker {
+  margin-top: 18px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e2c280;
+}
+
+.deal-back-script {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.deal-back-cta {
+  margin-top: 18px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(11, 13, 19, 0.72);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #f4ead6;
+}
+
+.deal-front {
+  transform: rotateY(180deg);
+  background: #171b24;
+  border: 1.5px solid rgba(201, 162, 94, 0.55);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  color: #f4ead6;
+}
+
+.deal-front.is-type-demon,
+.deal-front.is-type-minion {
+  border-color: rgba(220, 38, 38, 0.55);
+}
+
+.deal-front-type {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e2c280;
+}
+
+.deal-front.is-type-demon .deal-front-type,
+.deal-front.is-type-minion .deal-front-type {
+  color: #fca5a5;
+}
+
+.deal-front-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.deal-front-name {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.deal-front-ability {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: rgba(232, 224, 210, 0.82);
+}
+
+.deal-front-foot {
+  font-size: 0.72rem;
+  color: var(--color-kumo-subtle);
+}
+
+.deal-actions {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seat-ring.is-dealing-fan .seat-node,
+  .deal-stack.is-dealing .deal-card,
+  .deal-stack.is-dealing .deal-ghost {
+    animation: none;
+  }
+}
+
 
 
 

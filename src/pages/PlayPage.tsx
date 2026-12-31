@@ -32,6 +32,7 @@ import { ScriptList, ScriptSheet } from "@/components/ScriptSheet";
 import { StandingsBoard } from "@/components/StandingsBoard";
 import { ActionToast } from "@/components/ActionToast";
 import { DawnBanner } from "@/components/DawnBanner";
+import { DealRevealModal } from "@/components/DealRevealModal";
 import { TownBoard } from "@/components/TownBoard";
 import { SpectatorBoard } from "@/components/SpectatorBoard";
 import { VoteBreakdown } from "@/components/VoteBreakdown";
@@ -63,6 +64,7 @@ export default function PlayPage() {
   const [tab, setTab] = useState<"table" | "journal" | "script" | "host">("table");
   const [gameOverView, setGameOverView] = useState<"results" | "table" | "journal">("results");
   const [showQr, setShowQr] = useState(false);
+  const [seenDealAt, setSeenDealAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -992,8 +994,41 @@ export default function PlayPage() {
           </>
         );
 
+        const dealStorageKey =
+          playerView.startedAt ? `town-square-deal:${code}:${playerView.startedAt}` : null;
+        const alreadySeenDeal =
+          !dealStorageKey ||
+          seenDealAt === playerView.startedAt ||
+          (typeof window !== "undefined" && sessionStorage.getItem(dealStorageKey) === "1");
+        const showDealReveal =
+          Boolean(playerView.startedAt) &&
+          playerView.phase === "night" &&
+          playerView.nightNumber === 1 &&
+          !alreadySeenDeal;
+
+        const dismissDeal = () => {
+          if (playerView.startedAt) setSeenDealAt(playerView.startedAt);
+          if (dealStorageKey) {
+            try {
+              sessionStorage.setItem(dealStorageKey, "1");
+            } catch {
+              // ignore storage errors
+            }
+          }
+        };
+
         return (
           <>
+            {showDealReveal && (
+              <DealRevealModal
+                scriptName={getScript(playerView.settings.scriptId).name}
+                role={playerView.you.believedRole}
+                roleName={playerView.you.believedRoleName}
+                roleType={playerView.you.believedType}
+                ability={playerView.you.believedAbility}
+                onDone={dismissDeal}
+              />
+            )}
             <ActionToast announcement={playerView.lastAnnouncement} seats={playerView.seats} />
             {isDesktop ? (
               <div className="play-desktop-grid">
