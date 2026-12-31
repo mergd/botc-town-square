@@ -606,11 +606,10 @@ function HostGame({
                   <ColoredText text={view.executionMessage} seats={view.seats} />
                 </div>
               )}
+              {view.phase === "night" && (
+                <NightCountdown remainingMs={remainingMs} totalSeconds={view.settings.nightSeconds ?? 20} />
+              )}
             </div>
-
-            {view.phase === "night" && (
-              <NightCountdown remainingMs={remainingMs} totalSeconds={view.settings.nightSeconds ?? 20} />
-            )}
 
             <div className="tv-table-stage">
               <TownSquare
