@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { Button } from "@fldr/ui";
 import { RoleToken } from "@/components/RoleToken";
 import type { RoleId, RoleType } from "@/engine/types";
@@ -27,15 +27,31 @@ export function DealRevealModal({
   onDone: () => void;
 }) {
   const [flipped, setFlipped] = useState(false);
-  const [tucking, setTucking] = useState(false);
+  const [tuckStyle, setTuckStyle] = useState<CSSProperties | null>(null);
+  const cardWrapRef = useRef<HTMLDivElement>(null);
   const isEvil = roleType === "demon" || roleType === "minion";
   const pip = isEvil ? "❖" : "✦";
+  const tucking = tuckStyle !== null;
 
   const triggerTuck = () => {
     if (tucking) return;
-    setTucking(true);
+    const wrap = cardWrapRef.current;
+    const slot = document.querySelector("[data-role-card-slot]");
+    if (wrap && slot) {
+      const from = wrap.getBoundingClientRect();
+      const to = slot.getBoundingClientRect();
+      // Align the bottom edge of the dealt card with the bottom edge of the tucked RoleCard slot
+      const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+      const dy = to.bottom - from.bottom;
+      const sx = Math.min(1.4, Math.max(0.75, to.width / from.width));
+      setTuckStyle({
+        transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scaleX(${sx.toFixed(3)}) rotate(0deg)`,
+      });
+    } else {
+      setTuckStyle({ transform: "translateY(calc(-50vh - 96px)) rotate(0deg)" });
+    }
     setFlipped(false);
-    window.setTimeout(onDone, 400);
+    window.setTimeout(onDone, 440);
   };
 
   const handleCardActivate = () => {
@@ -52,7 +68,11 @@ export function DealRevealModal({
       aria-label="New game dealt — flip your character card"
     >
       <div className="deal-stage">
-        <div className={`deal-slip-wrap${tucking ? " is-tucking" : ""}`}>
+        <div
+          ref={cardWrapRef}
+          className={`deal-slip-wrap${tucking ? " is-tucking" : ""}`}
+          style={tuckStyle ?? undefined}
+        >
           <div
             className={`deal-card ${flipped ? "is-flipped" : ""}`}
             role="button"
