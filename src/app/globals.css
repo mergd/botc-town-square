@@ -5046,6 +5046,30 @@ body {
   color: rgba(232, 224, 210, 0.42);
 }
 
+/* Unified Town Feed styling inside player Journal */
+.journal-stream-list {
+  padding-top: 4px;
+  mask-image: none;
+  -webkit-mask-image: none;
+  overflow-y: visible;
+  max-height: none;
+}
+
+.tv-chat-msg.is-private {
+  border-left: 2px solid var(--gold-accent);
+  padding-left: 8px;
+}
+
+.tv-chat-msg.is-private .tv-chat-icon {
+  color: var(--gold-accent);
+}
+
+.journal-private-tag {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--gold-accent);
+}
+
 
 
 
