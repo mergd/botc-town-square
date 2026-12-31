@@ -11,6 +11,8 @@ function tableSizeTier(count: number): "sm" | "md" | "lg" {
   return "lg";
 }
 
+const seenDealKeys = new Set<number>();
+
 export function TownSquare({
   seats,
   vote,
@@ -43,12 +45,17 @@ export function TownSquare({
   const pickedSet = selectedIds ? new Set(selectedIds) : null;
 
   const [dealing, setDealing] = useState(false);
-  const lastDealKey = useRef<number | null>(null);
+  const lastDealKey = useRef<number | null>(dealKey ?? null);
   useEffect(() => {
-    if (!dealKey || dealKey === lastDealKey.current) return;
+    if (!dealKey) return;
+    const isFresh = Date.now() - dealKey < 5000;
+    const changed = lastDealKey.current !== null && lastDealKey.current !== dealKey;
     lastDealKey.current = dealKey;
+    if (seenDealKeys.has(dealKey)) return;
+    seenDealKeys.add(dealKey);
+    if (!isFresh && !changed) return;
     setDealing(true);
-    const t = window.setTimeout(() => setDealing(false), 900);
+    const t = window.setTimeout(() => setDealing(false), 600);
     return () => window.clearTimeout(t);
   }, [dealKey]);
 

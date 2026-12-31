@@ -630,15 +630,6 @@ export default function PlayPage() {
 
         const tableEl = (
           <div className={isDesktop ? "py-1" : "py-2"}>
-            <div className="mb-1 text-center">
-              <PhaseDial
-                phase={playerView.phase}
-                nightNumber={playerView.nightNumber}
-                dayNumber={playerView.dayNumber}
-                size={isDesktop ? "lg" : "sm"}
-                cycleId={playerView.startedAt}
-              />
-            </div>
             {playerView.phase === "night" && (
               <NightCountdown remainingMs={remainingMs} totalSeconds={playerView.settings.nightSeconds ?? 20} />
             )}
@@ -665,6 +656,15 @@ export default function PlayPage() {
               </div>
             )}
             <TownBoard
+              headerLeft={
+                <PhaseDial
+                  phase={playerView.phase}
+                  nightNumber={playerView.nightNumber}
+                  dayNumber={playerView.dayNumber}
+                  size="sm"
+                  cycleId={playerView.startedAt}
+                />
+              }
               seats={seats}
               vote={vote}
               highlightId={playerView.currentNomination?.nomineeId}
