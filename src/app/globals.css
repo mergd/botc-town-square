@@ -4821,18 +4821,8 @@ body {
 }
 
 .deal-slip-wrap.is-tucking {
-  animation: deal-tuck-up 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes deal-tuck-up {
-  0% {
-    transform: translateY(0) rotate(-1.5deg) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(calc(-50vh - 96px)) rotate(0deg) scale(0.98);
-    opacity: 0.95;
-  }
+  animation: none;
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .deal-actions.is-tucking {
@@ -5186,21 +5176,123 @@ body {
 .role-card-faceup {
   position: relative;
   transform: rotateX(180deg);
-  padding: 13px 14px;
+  padding: 18px 18px 16px;
   border-radius: 14px;
-  border: 1px solid rgba(201, 162, 89, 0.38);
+  background: radial-gradient(ellipse at 50% 0%, #171b26 0%, #10131a 72%);
+  border: 1.5px solid rgba(201, 162, 89, 0.48);
   box-shadow:
-    0 14px 32px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(244, 234, 214, 0.08);
+    0 18px 40px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(244, 234, 214, 0.1);
+}
+
+.role-card-faceup.is-evil {
+  border-color: rgba(185, 56, 56, 0.52);
 }
 
 .role-card-faceup::before {
   content: "";
   position: absolute;
-  inset: 5px;
+  inset: 6px;
   border-radius: 9px;
-  border: 1px solid rgba(201, 162, 89, 0.22);
+  border: 1px solid rgba(201, 162, 89, 0.28);
   pointer-events: none;
+}
+
+.role-card-faceup.is-evil::before {
+  border-color: rgba(185, 56, 56, 0.36);
+}
+
+.role-card-faceup::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(201, 162, 89, 0.12);
+  pointer-events: none;
+}
+
+.rc-pip {
+  position: absolute;
+  font-size: 0.68rem;
+  line-height: 1;
+  color: rgba(201, 162, 89, 0.65);
+  pointer-events: none;
+}
+
+.role-card-faceup.is-evil .rc-pip {
+  color: rgba(220, 80, 80, 0.72);
+}
+
+.rc-pip-tl {
+  top: 12px;
+  left: 13px;
+}
+
+.rc-pip-br {
+  bottom: 12px;
+  right: 13px;
+  transform: rotate(180deg);
+}
+
+.rc-card-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rc-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rc-card-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #f4ead6;
+}
+
+.rc-card-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(201, 162, 89, 0.45);
+  font-size: 0.65rem;
+}
+
+.rc-card-rule span {
+  flex: 1;
+  height: 1px;
+  background: rgba(201, 162, 89, 0.22);
+}
+
+.rc-card-rule i {
+  font-style: normal;
+}
+
+.rc-card-ability {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: rgba(244, 234, 214, 0.84);
+}
+
+.rc-card-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(244, 234, 214, 0.85);
+}
+
+.rc-extra-label {
+  color: rgba(201, 162, 89, 0.8);
+  font-weight: 600;
 }
 
 

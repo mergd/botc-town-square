@@ -1,5 +1,4 @@
 import { useRef, useState, type PointerEvent } from "react";
-import { EyeSlash } from "@phosphor-icons/react";
 import { Badge } from "@fldr/ui";
 import { ColoredText } from "@/components/ColoredText";
 import { RoleToken } from "@/components/RoleToken";
@@ -52,12 +51,16 @@ export function RoleCard({
     setPeeking(false);
   };
 
+  const isEvil = teammates.length > 0 || bluffs.length > 0;
+  const pip = isEvil ? "❖" : "✦";
+
   return (
     <button
       type="button"
+      data-role-card-slot
       className={`role-card role-card-physical${revealed ? " is-revealed" : " is-concealed"}`}
       aria-pressed={!hidden}
-      aria-label={revealed ? `Your role: ${roleName}` : `Your role card is face down. ${revealHint}`}
+      aria-label={revealed ? `Your role: ${roleName}. Tap to tuck card away.` : `Your role card is face down. ${revealHint}`}
       onClick={() => {
         setPeeking(false);
         suppressPeek.current = true;
@@ -70,49 +73,63 @@ export function RoleCard({
         <div className="role-card-face role-card-facedown" aria-hidden={revealed}>
           <img src="/ui/card-back.webp" alt="" className="role-card-back-art" aria-hidden="true" />
           <div className="role-card-back-edge" aria-hidden="true" />
-          <div className="role-card-back-lip">
-            <span className="role-card-grip" aria-hidden="true" />
-            {!alive && (
+          {!alive && (
+            <div className="role-card-back-lip">
               <Badge variant="neutral">{ghostVoteAvailable ? "Ghost vote" : "Dead"}</Badge>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
-        <div className="role-card-face role-card-faceup" aria-hidden={!revealed}>
-          <div className="role-card-head">
-            <RoleToken role={role} size="md" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate role-card-name">{roleName}</div>
-              {(!alive || masterName || grandchildName || twinName) && (
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {!alive && (
-                    <Badge variant="neutral">{ghostVoteAvailable ? "Ghost vote" : "Dead"}</Badge>
-                  )}
-                  {masterName && <Badge variant="info">Master: {masterName}</Badge>}
-                  {grandchildName && <Badge variant="info">Grandchild: {grandchildName}</Badge>}
-                  {twinName && <Badge variant="error">Twin: {twinName}</Badge>}
-                </div>
-              )}
+        <div className={`role-card-face role-card-faceup${isEvil ? " is-evil" : ""}`} aria-hidden={!revealed}>
+          <span className="rc-pip rc-pip-tl" aria-hidden="true">{pip}</span>
+          <span className="rc-pip rc-pip-br" aria-hidden="true">{pip}</span>
+
+          <div className="rc-card-body">
+            <div className="rc-card-top">
+              <RoleToken role={role} size="md" />
+              <div className="min-w-0 flex-1 text-left">
+                <div className="rc-card-title">{roleName}</div>
+                {(!alive || masterName || grandchildName || twinName) && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {!alive && (
+                      <Badge variant="neutral">{ghostVoteAvailable ? "Ghost vote" : "Dead"}</Badge>
+                    )}
+                    {masterName && <Badge variant="info">Master: {masterName}</Badge>}
+                    {grandchildName && <Badge variant="info">Grandchild: {grandchildName}</Badge>}
+                    {twinName && <Badge variant="error">Twin: {twinName}</Badge>}
+                  </div>
+                )}
+              </div>
             </div>
-            <span className="role-card-toggle">
-              <EyeSlash size={15} aria-hidden />
-              <span>Tuck</span>
-            </span>
-          </div>
-          <div className="role-card-body">
-            <p className="text-kumo-subtle">{ability}</p>
-            {teammates.length > 0 && (
-              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-                <span>Evil team:</span>
-                {teammates.map((t) => (
-                  <span key={t.id} className={`team-tag is-${t.roleType}`}>
-                    <span className="team-tag-kind">{t.roleType === "demon" ? "Demon" : "Minion"}</span>
-                    <ColoredText text={t.name} seats={seats} />
-                  </span>
-                ))}
+
+            <div className="rc-card-rule" aria-hidden="true">
+              <span />
+              <i>{pip}</i>
+              <span />
+            </div>
+
+            <p className="rc-card-ability">{ability}</p>
+
+            {(teammates.length > 0 || bluffs.length > 0) && (
+              <div className="rc-card-extras">
+                {teammates.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="rc-extra-label">Evil team:</span>
+                    {teammates.map((t) => (
+                      <span key={t.id} className={`team-tag is-${t.roleType}`}>
+                        <span className="team-tag-kind">{t.roleType === "demon" ? "Demon" : "Minion"}</span>
+                        <ColoredText text={t.name} seats={seats} />
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {bluffs.length > 0 && (
+                  <p className="text-xs">
+                    <span className="rc-extra-label">Bluffs:</span> {bluffs.join(", ")}
+                  </p>
+                )}
               </div>
             )}
-            {bluffs.length > 0 && <p className="mt-1 text-sm">Bluffs: {bluffs.join(", ")}</p>}
           </div>
         </div>
       </div>
