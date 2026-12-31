@@ -3110,33 +3110,58 @@ body {
   gap: 8px;
 }
 
+.town-board-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+}
+
+.town-board-bar.is-end {
+  justify-content: flex-end;
+}
+
+.town-board-bar-left {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
 .town-view-toggle {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: inline-flex;
+  align-items: center;
   gap: 2px;
-  width: min(100%, 168px);
-  margin: 0 auto;
-  padding: 3px;
-  border: 0;
-  border-radius: 11px;
-  background: var(--color-kumo-tint);
+  flex-shrink: 0;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(12, 14, 20, 0.85);
 }
 
 .town-view-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   background: transparent;
-  color: var(--color-kumo-subtle);
-  font-size: 0.8125rem;
-  font-weight: 700;
+  color: rgba(232, 224, 210, 0.6);
+  font-size: 0.78rem;
+  font-weight: 600;
   cursor: pointer;
   outline: none;
   box-shadow: none;
+  transition: background-color 140ms ease, color 140ms ease;
   -webkit-tap-highlight-color: transparent;
+}
+
+.town-view-btn.is-active {
+  background: rgba(201, 162, 89, 0.2);
+  color: #f4ead6;
 }
 
 .town-view-btn:focus,
@@ -4719,22 +4744,20 @@ body {
   overflow-x: hidden;
 }
 
-/* TV Town Square deal fan-out animation */
+/* TV Town Square deal entrance animation (GPU-only, no layout thrash) */
 .seat-ring.is-dealing-fan .seat-node {
-  animation: tv-seat-fan 580ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(var(--seat-idx, 0) * 36ms);
+  animation: tv-seat-fan 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--seat-idx, 0) * 22ms);
 }
 
 @keyframes tv-seat-fan {
   0% {
-    left: 50%;
-    top: 50%;
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.45) rotate(-18deg);
+    transform: translate(-50%, -50%) scale(0.84);
   }
   100% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    transform: translate(-50%, -50%) scale(1);
   }
 }
 

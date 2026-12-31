@@ -11,6 +11,7 @@ export function TownBoard({
   vote,
   highlightId,
   center,
+  headerLeft,
   grimoire,
   selfId,
   showReady = false,
@@ -22,6 +23,7 @@ export function TownBoard({
   vote?: VotePosition;
   highlightId?: string | null;
   center?: ReactNode;
+  headerLeft?: ReactNode;
   grimoire?: GrimoireSeat[] | null;
   selfId?: string | null;
   showReady?: boolean;
@@ -39,7 +41,10 @@ export function TownBoard({
           <span aria-hidden> · {Math.ceil(vote.leftMs / 1000)}s</span>
         </div>
       )}
-      <TownViewToggle mode={mode} onChange={setMode} />
+      <div className={`town-board-bar${headerLeft ? "" : " is-end"}`}>
+        {headerLeft && <div className="town-board-bar-left">{headerLeft}</div>}
+        <TownViewToggle mode={mode} onChange={setMode} />
+      </div>
       {mode === "list" ? (
         <TownSquareList
           vote={vote}
