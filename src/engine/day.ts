@@ -80,6 +80,10 @@ export function resumeDiscussion(state: GameState): void {
 }
 
 export function addDiscussionMinute(state: GameState): void {
+  if (state.phase === "nominations") {
+    state.nominationEndsAt = (state.nominationEndsAt ?? Date.now()) + 60_000;
+    return;
+  }
   if (state.phase !== "discussion") return;
   if (state.discussionPaused) {
     state.discussionRemainingMs = (state.discussionRemainingMs ?? 0) + 60_000;

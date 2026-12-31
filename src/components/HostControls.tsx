@@ -300,10 +300,21 @@ export function HostGameControls({
         </Button>
       )}
       {view.phase === "nominations" && (
-        <Button className="mobile-cta-btn w-full" variant="primary" size="lg" onClick={() => fire({ type: "endDay" })}>
-          <Moon size={20} weight="bold" aria-hidden />
-          End day
-        </Button>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Button
+            className="mobile-action-btn w-full"
+            size="lg"
+            variant="secondary"
+            onClick={() => fire({ type: "addDiscussionMinute" })}
+          >
+            <Plus size={19} weight="bold" aria-hidden />
+            1 min
+          </Button>
+          <Button className="mobile-cta-btn w-full" variant="primary" size="lg" onClick={() => fire({ type: "endDay" })}>
+            <Moon size={20} weight="bold" aria-hidden />
+            End day
+          </Button>
+        </div>
       )}
       {view.phase === "discussion" && (
         <Button className="mobile-action-btn w-full" variant="outline" size="lg" onClick={() => fire({ type: "endDay" })}>
