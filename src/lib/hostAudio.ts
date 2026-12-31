@@ -289,6 +289,78 @@ export function playTimerEnd() {
   });
 }
 
+function cricketsChirp(ctx: AudioContext, start: number) {
+  // Two atmospheric clusters of 4 rapid high-pitched cricket pulses
+  const clusters = [start + 0.35, start + 0.88];
+  for (const clusterStart of clusters) {
+    for (let p = 0; p < 4; p++) {
+      const t0 = clusterStart + p * 0.048;
+      const osc = ctx.createOscillator();
+      const bp = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(4250 + (p % 2) * 90, t0);
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(4300, t0);
+      bp.Q.setValueAtTime(6, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(0.022, t0 + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.036);
+      osc.connect(bp);
+      bp.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.04);
+    }
+  }
+}
+
+function roosterCrow(ctx: AudioContext, start: number) {
+  // Playful 4-syllable "cock-a-doodle-doo" formant sweep
+  const syllables: { offset: number; dur: number; f0: number; f1: number; peak: number }[] = [
+    { offset: 0.05, dur: 0.11, f0: 520, f1: 780, peak: 0.045 },
+    { offset: 0.18, dur: 0.09, f0: 660, f1: 580, peak: 0.038 },
+    { offset: 0.29, dur: 0.13, f0: 760, f1: 940, peak: 0.05 },
+    { offset: 0.45, dur: 0.48, f0: 980, f1: 620, peak: 0.058 },
+  ];
+
+  for (const s of syllables) {
+    const t0 = start + s.offset;
+    const osc = ctx.createOscillator();
+    const vib = ctx.createOscillator();
+    const vibGain = ctx.createGain();
+    const bp = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(s.f0, t0);
+    osc.frequency.exponentialRampToValueAtTime(s.f1, t0 + s.dur);
+
+    // Subtle vocal vibrato on the held final syllable
+    vib.frequency.setValueAtTime(28, t0);
+    vibGain.gain.setValueAtTime(s.dur > 0.2 ? 22 : 8, t0);
+    vib.connect(vibGain);
+    vibGain.connect(osc.frequency);
+
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1650, t0);
+    bp.Q.setValueAtTime(2.6, t0);
+
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(s.peak, t0 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + s.dur);
+
+    osc.connect(bp);
+    bp.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(t0);
+    vib.start(t0);
+    osc.stop(t0 + s.dur + 0.02);
+    vib.stop(t0 + s.dur + 0.02);
+  }
+}
+
 export function playClocktowerChime(kind: "night" | "dawn" | "subtle" | "slayer" | "winGood" | "winEvil") {
   if (!canPlayUiSound()) return;
   const ctx = audioContext();
@@ -309,11 +381,13 @@ export function playClocktowerChime(kind: "night" | "dawn" | "subtle" | "slayer"
       bellStrike(ctx, 329.63, t, 1.25, 0.065);
       bellStrike(ctx, 293.66, t + 0.32, 1.35, 0.06);
       bellStrike(ctx, 246.94, t + 0.66, 1.8, 0.07);
+      cricketsChirp(ctx, t);
       return;
     case "dawn":
-      bellStrike(ctx, 392, t, 0.9, 0.06);
-      bellStrike(ctx, 493.88, t + 0.22, 1.05, 0.055);
-      bellStrike(ctx, 587.33, t + 0.46, 1.35, 0.055);
+      bellStrike(ctx, 392, t, 0.9, 0.055);
+      bellStrike(ctx, 493.88, t + 0.22, 1.05, 0.05);
+      bellStrike(ctx, 587.33, t + 0.46, 1.35, 0.05);
+      roosterCrow(ctx, t + 0.15);
       return;
     case "winGood":
       // Rising cathedral major fanfare resolving into a warm D-major chord
