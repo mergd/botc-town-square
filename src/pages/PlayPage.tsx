@@ -979,9 +979,22 @@ export default function PlayPage() {
                 ) : (
                   <>
                     {myTime !== null && (
-                      <p className="vote-turn-status">
-                        {Math.ceil(myTime / 1000)}s to lock your vote · No if the hand passes
-                      </p>
+                      <div className="vote-turn-bar">
+                        <p className="vote-turn-status">
+                          {Math.ceil(myTime / 1000)}s to lock · No if hand passes
+                        </p>
+                        {myTurn && !myTurn.extended && myTime > 0 && nomination && (
+                          <button
+                            type="button"
+                            className="vote-turn-extend"
+                            onClick={() =>
+                              void act({ type: "extendVoteTurn", nomineeId: nomination.nomineeId }).catch(() => undefined)
+                            }
+                          >
+                            +5s
+                          </button>
+                        )}
+                      </div>
                     )}
                     {playerView.you.canVote && !playerView.you.canVoteYes && playerView.you.masterName && (
                       <p className="text-center text-xs text-kumo-subtle">

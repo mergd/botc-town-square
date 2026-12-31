@@ -1,4 +1,4 @@
-import { shortenTurn, voteTurns } from "./voteClock";
+import { extendTurn, shortenTurn, voteTurns } from "./voteClock";
 import { makeId } from "./ids";
 import { addJournal, addJournalAll, addPublicLog } from "./log";
 import {
@@ -329,6 +329,20 @@ export function skipVoteTurn(state: GameState, playerId: string, nomineeId: stri
   const turn = nomination.turns.find((t) => t.playerId === playerId);
   if (!turn || nomination.votes[playerId] === undefined) throw new Error("Lock your vote first");
   shortenTurn(nomination.turns, turn, Date.now());
+  nomination.endsAt = nomination.turns.at(-1)!.endsAt;
+}
+
+export function extendVoteTurn(state: GameState, playerId: string, nomineeId: string): void {
+  const nomination = state.currentNomination;
+  if (state.phase !== "voting" || !nomination?.turns || nomination.nomineeId !== nomineeId) {
+    throw new Error("That nomination has ended");
+  }
+  const turn = nomination.turns.find((t) => t.playerId === playerId);
+  if (!turn) throw new Error("You are not in the vote order");
+  if (nomination.votes[playerId] !== undefined) throw new Error("Your vote is already locked");
+  if (!extendTurn(nomination.turns, turn, Date.now(), 5000)) {
+    throw new Error("Extension already used");
+  }
   nomination.endsAt = nomination.turns.at(-1)!.endsAt;
 }
 

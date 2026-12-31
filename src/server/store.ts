@@ -678,6 +678,7 @@ function isHostAction(action: ClientAction): boolean {
     case "nominate":
     case "vote":
     case "skipVoteTurn":
+    case "extendVoteTurn":
     case "callExile":
     case "exileVote":
     case "gunslingerShot":
