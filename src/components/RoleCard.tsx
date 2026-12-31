@@ -69,11 +69,9 @@ export function RoleCard({
       {!revealed ? (
         <div className="role-card-facedown">
           <img src="/ui/card-back.webp" alt="" className="role-card-back-art" aria-hidden="true" />
-          <div className="role-card-back-scrim" aria-hidden="true" />
-          <div className="role-card-back-bar">
-            <span className="role-card-back-label">
-              {coarse ? "Tap to flip card" : "Hover or click to flip card"}
-            </span>
+          <div className="role-card-back-edge" aria-hidden="true" />
+          <div className="role-card-back-lip">
+            <span className="role-card-grip" aria-hidden="true" />
             {!alive && (
               <Badge variant="neutral">{ghostVoteAvailable ? "Ghost vote" : "Dead"}</Badge>
             )}
@@ -98,7 +96,7 @@ export function RoleCard({
             </div>
             <span className="role-card-toggle">
               <EyeSlash size={15} aria-hidden />
-              <span>Flip</span>
+              <span>Tuck</span>
             </span>
           </div>
           <div className="role-card-body">
