@@ -13,6 +13,8 @@ import {
   Play,
   QrCode,
   Robot,
+  SpeakerHigh,
+  SpeakerSlash,
   X,
   XCircle,
 } from "@phosphor-icons/react";
@@ -39,7 +41,7 @@ import { VoteBreakdown } from "@/components/VoteBreakdown";
 import { sendAction, startRoom, updateLobby } from "@/lib/api";
 import { designatedHostAfterRemoval } from "@/lib/designatedHost";
 import { ColoredText } from "@/components/ColoredText";
-import { playClocktowerChime } from "@/lib/hostAudio";
+import { loadSoundEnabled, playClocktowerChime, saveSoundEnabled, unlockHostAudio } from "@/lib/hostAudio";
 import { seatColor } from "@/lib/playerColor";
 import { clearPlayer, loadPlayer } from "@/lib/session";
 import { useCoarsePointer, useIsDesktop } from "@/lib/useCoarsePointer";
@@ -65,7 +67,15 @@ export default function PlayPage() {
   const [gameOverView, setGameOverView] = useState<"results" | "table" | "journal">("results");
   const [showQr, setShowQr] = useState(false);
   const [seenDealAt, setSeenDealAt] = useState<number | null>(null);
+  const [soundOn, setSoundOn] = useState(() => loadSoundEnabled());
   const [error, setError] = useState<string | null>(null);
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    saveSoundEnabled(next);
+    if (next) void unlockHostAudio();
+  };
 
   useEffect(() => {
     setSession(loadPlayer(code));
@@ -394,14 +404,27 @@ export default function PlayPage() {
             )}
           </div>
         </div>
-        {playerView && playerView.timer.kind !== "none" && (
-          <GameTimer
-            kind={playerView.timer.kind}
-            remainingMs={remainingMs}
-            paused={playerView.timer.paused}
-            variant="hud"
-          />
-        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {playerView && playerView.timer.kind !== "none" && (
+            <GameTimer
+              kind={playerView.timer.kind}
+              remainingMs={remainingMs}
+              paused={playerView.timer.paused}
+              variant="hud"
+            />
+          )}
+          <Button
+            className="mobile-icon-btn"
+            variant="ghost"
+            size="sm"
+            aria-label={soundOn ? "Mute sound" : "Unmute sound"}
+            aria-pressed={!soundOn}
+            title={soundOn ? "Mute sound" : "Unmute sound"}
+            onClick={toggleSound}
+          >
+            {soundOn ? <SpeakerHigh size={17} aria-hidden /> : <SpeakerSlash size={17} aria-hidden />}
+          </Button>
+        </div>
       </header>
       {showQr && <RoomQrModal code={code} lobbyName={lobby?.name} onClose={() => setShowQr(false)} />}
 
