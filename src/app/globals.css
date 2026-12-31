@@ -5076,18 +5076,65 @@ body {
   color: var(--gold-accent);
 }
 
-/* Skeuomorphic Victorian playing-card RoleCard (bleeds from top edge when face-down) */
+/* Skeuomorphic Victorian playing-card RoleCard (true 3D flip, top-bleed when face-down) */
 .role-card.role-card-physical {
   position: relative;
+  display: block;
+  width: 100%;
   padding: 0;
-  overflow: hidden;
-  background: #10131a;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  perspective: 1100px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .role-card.role-card-physical.is-concealed {
-  width: min(100%, 248px);
-  margin: -8px auto 2px;
+  margin-top: -8px;
+}
+
+.role-card-inner {
+  position: relative;
+  display: grid;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition:
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    max-height 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.role-card.role-card-physical.is-concealed .role-card-inner {
+  max-height: 76px;
+  transform: rotateX(0deg);
+}
+
+.role-card.role-card-physical.is-concealed:hover .role-card-inner {
+  transform: translateY(4px) rotateX(6deg);
+}
+
+.role-card.role-card-physical.is-revealed .role-card-inner {
+  max-height: 360px;
+  transform: rotateX(180deg);
+}
+
+.role-card-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  background: #10131a;
+}
+
+.role-card-facedown {
+  position: relative;
+  width: 100%;
+  height: 76px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
   border-radius: 0 0 16px 16px;
   border: 1.5px solid rgba(201, 162, 89, 0.42);
   border-top: 0;
@@ -5096,40 +5143,13 @@ body {
     0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
-.role-card.role-card-physical.is-concealed:hover {
-  transform: translateY(5px);
-  border-color: rgba(201, 162, 89, 0.68);
-  box-shadow:
-    0 16px 32px rgba(0, 0, 0, 0.7),
-    0 3px 8px rgba(0, 0, 0, 0.5);
-}
-
-.role-card.role-card-physical.is-revealed {
-  width: 100%;
-  border-radius: 14px;
-  border: 1px solid rgba(201, 162, 89, 0.38);
-  box-shadow:
-    0 14px 32px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(244, 234, 214, 0.08);
-}
-
-.role-card-facedown {
-  position: relative;
-  width: 100%;
-  height: 76px;
-  overflow: hidden;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
 .role-card-back-art {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   width: 100%;
-  height: 310px;
+  height: 320px;
   object-fit: cover;
   object-position: center bottom;
 }
@@ -5165,8 +5185,13 @@ body {
 
 .role-card-faceup {
   position: relative;
+  transform: rotateX(180deg);
   padding: 13px 14px;
-  animation: role-card-pull-down 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 14px;
+  border: 1px solid rgba(201, 162, 89, 0.38);
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(244, 234, 214, 0.08);
 }
 
 .role-card-faceup::before {
@@ -5176,17 +5201,6 @@ body {
   border-radius: 9px;
   border: 1px solid rgba(201, 162, 89, 0.22);
   pointer-events: none;
-}
-
-@keyframes role-card-pull-down {
-  0% {
-    opacity: 0.65;
-    transform: translateY(-22px) scale(0.97);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 
