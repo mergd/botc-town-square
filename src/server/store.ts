@@ -566,7 +566,9 @@ function phaseDeadline(game: GameState): number | null {
     case "nominations":
       return game.nominationEndsAt;
     case "voting":
-      return game.currentNomination?.endsAt ?? null;
+      return game.currentNomination?.turns?.find((turn) =>
+        !turn.skipped && game.currentNomination?.votes[turn.playerId] === undefined
+      )?.endsAt ?? game.currentNomination?.endsAt ?? null;
     case "night":
       return game.nightStepEndsAt ?? null;
     case "lobby":
@@ -675,6 +677,7 @@ function isHostAction(action: ClientAction): boolean {
     case "slayerShot":
     case "nominate":
     case "vote":
+    case "skipVoteTurn":
     case "callExile":
     case "exileVote":
     case "gunslingerShot":

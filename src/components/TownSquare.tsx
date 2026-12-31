@@ -1,3 +1,4 @@
+import { VoteHand, type VotePosition } from "./VoteHand";
 import { CheckCircle, Robot, Skull } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { RoleToken } from "@/components/RoleToken";
@@ -12,6 +13,7 @@ function tableSizeTier(count: number): "sm" | "md" | "lg" {
 
 export function TownSquare({
   seats,
+  vote,
   highlightId,
   center,
   grimoire,
@@ -22,6 +24,7 @@ export function TownSquare({
   onSelectSeat,
 }: {
   seats: PublicSeat[];
+  vote?: VotePosition;
   highlightId?: string | null;
   center?: ReactNode;
   grimoire?: GrimoireSeat[] | null;
@@ -40,15 +43,18 @@ export function TownSquare({
   return (
     <div className={`seat-ring is-compact is-size-${tier} ${grimById ? "has-grimoire" : ""}`}>
       <div className={`seat-table is-size-${tier}`}>
-        <div className="seat-table-center">
-          {center ?? (
-            <>
-              <strong>{alive}</strong>
-              <span>alive of {seats.length}</span>
-            </>
-          )}
-        </div>
+        {!vote && (
+          <div className="seat-table-center">
+            {center ?? (
+              <>
+                <strong>{alive}</strong>
+                <span>alive of {seats.length}</span>
+              </>
+            )}
+          </div>
+        )}
       </div>
+      {vote && <VoteHand position={vote} />}
       {seats.map((seat, index) => {
         const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
         const left = `calc(50% + ${Math.cos(angle).toFixed(4)} * var(--orbit-r))`;
@@ -66,7 +72,7 @@ export function TownSquare({
         return (
           <div
             key={seat.id}
-            className={`seat-node ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${isGrimEvil ? "is-grim-evil" : ""} ${isSelf ? "is-self" : ""} ${isSelectable ? "is-selectable" : ""} ${isPicked ? "is-picked" : ""}`}
+            className={`seat-node ${vote?.playerId === seat.id ? "is-counting" : ""} ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${isGrimEvil ? "is-grim-evil" : ""} ${isSelf ? "is-self" : ""} ${isSelectable ? "is-selectable" : ""} ${isPicked ? "is-picked" : ""}`}
             style={{ left, top }}
             title={isSelectable ? `Select ${seat.name}` : seat.name}
             role={isSelectable ? "button" : undefined}

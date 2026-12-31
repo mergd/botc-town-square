@@ -309,7 +309,17 @@ export interface GrimoireSeat {
   isRedHerring: boolean;
 }
 
+export interface VoteTurn {
+  playerId: string;
+  startsAt: number;
+  endsAt: number;
+  skipped: boolean;
+  from: number;
+}
+
 export interface NominationState {
+  // Already-running nominations from before a deploy may lack a clock.
+  turns?: VoteTurn[];
   nominatorId: string;
   nomineeId: string;
   votes: Record<string, boolean>;
@@ -447,7 +457,8 @@ export type ClientAction =
   | { type: "nightReady" }
   | { type: "slayerShot"; targetId: string }
   | { type: "nominate"; targetId: string }
-  | { type: "vote"; yes: boolean }
+  | { type: "vote"; yes: boolean; nomineeId?: string }
+  | { type: "skipVoteTurn"; nomineeId: string }
   | { type: "callExile"; targetId: string }
   | { type: "exileVote"; yes: boolean }
   | { type: "gunslingerShot"; targetId: string }
@@ -506,6 +517,7 @@ export interface PublicView {
   lastSlayerShot: SlayerShotEvent | null;
   lastAnnouncement: PublicAnnouncement | null;
   currentNomination: {
+    turns?: VoteTurn[];
     nominatorId: string;
     nominatorName: string;
     nomineeId: string;

@@ -1,3 +1,4 @@
+import { type VotePosition } from "./VoteHand";
 import type { ReactNode } from "react";
 import { TownSquare } from "@/components/TownSquare";
 import { TownSquareList } from "@/components/TownSquareList";
@@ -7,6 +8,7 @@ import type { GrimoireSeat, PublicSeat } from "@/engine/types";
 
 export function TownBoard({
   seats,
+  vote,
   highlightId,
   center,
   grimoire,
@@ -17,6 +19,7 @@ export function TownBoard({
   onSelectSeat,
 }: {
   seats: PublicSeat[];
+  vote?: VotePosition;
   highlightId?: string | null;
   center?: ReactNode;
   grimoire?: GrimoireSeat[] | null;
@@ -30,9 +33,16 @@ export function TownBoard({
 
   return (
     <div className="town-board">
+      {vote && (
+        <div className="vote-turn-status" aria-live="polite">
+          Counting {vote.playerId === selfId ? "your seat" : vote.name}
+          <span aria-hidden> · {Math.ceil(vote.leftMs / 1000)}s</span>
+        </div>
+      )}
       <TownViewToggle mode={mode} onChange={setMode} />
       {mode === "list" ? (
         <TownSquareList
+          vote={vote}
           seats={seats}
           highlightId={highlightId}
           grimoire={grimoire}
@@ -44,6 +54,7 @@ export function TownBoard({
         />
       ) : (
         <TownSquare
+          vote={vote}
           seats={seats}
           highlightId={highlightId}
           center={center}

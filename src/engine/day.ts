@@ -1,3 +1,4 @@
+import { shortenTurn, voteTurns } from "./voteClock";
 import { makeId } from "./ids";
 import { addJournal, addJournalAll, addPublicLog } from "./log";
 import {
@@ -5,6 +6,7 @@ import {
   isTraveller,
   livingCount,
   requirePlayer,
+  seatedPlayers,
   skipThreshold,
   voteThreshold,
 } from "./helpers";
@@ -258,11 +260,13 @@ function startVote(state: GameState, nominator: Player, nominee: Player): void {
   state.nominationEndsAt = null;
   state.daySkipIds = [];
   state.phase = "voting";
+  const turns = voteTurns(seatedPlayers(state), nominee.id, Date.now(), state.settings.voteSeconds * 1000);
   state.currentNomination = {
+    turns,
     nominatorId: nominator.id,
     nomineeId: nominee.id,
     votes: {},
-    endsAt: Date.now() + state.settings.voteSeconds * 1000,
+    endsAt: turns.at(-1)!.endsAt,
   };
   for (const player of state.players) {
     player.hasVotedThisNomination = false;
@@ -278,7 +282,10 @@ function startVote(state: GameState, nominator: Player, nominee: Player): void {
   }
 }
 
-export function handleVote(state: GameState, playerId: string, yes: boolean): void {
+export function handleVote(state: GameState, playerId: string, yes: boolean, nomineeId?: string): void {
+  if (nomineeId !== undefined && nomineeId !== state.currentNomination?.nomineeId) {
+    throw new Error("That nomination has ended");
+  }
   if (state.currentExile) {
     handleExileVote(state, playerId, yes);
     return;
@@ -287,6 +294,10 @@ export function handleVote(state: GameState, playerId: string, yes: boolean): vo
     throw new Error("There is no vote in progress");
   }
   const player = requirePlayer(state, playerId);
+  const turn = state.currentNomination.turns?.find((t) => t.playerId === playerId);
+  if (Date.now() >= (turn?.endsAt ?? state.currentNomination.endsAt)) {
+    throw new Error("The hand has passed your seat");
+  }
   if (player.hasVotedThisNomination) throw new Error("You already voted");
   if (!player.alive && !player.ghostVoteAvailable) {
     throw new Error("You have no ghost vote remaining");
@@ -303,30 +314,43 @@ export function handleVote(state: GameState, playerId: string, yes: boolean): vo
   if (!player.alive && yes) {
     player.ghostVoteAvailable = false;
   }
-  if (allEligibleVotesIn(state)) {
-    resolveVote(state);
-    return;
-  }
-  if (state.settings.nightAutoAdvance !== false && state.currentNomination) {
-    const remainingVoters = state.players.filter(
-      (p) => !p.hasVotedThisNomination && (p.alive || (p.ghostVoteAvailable && !p.isBot)),
-    ).length;
-    if (remainingVoters > 0 && remainingVoters <= 2) {
-      state.currentNomination.endsAt = Math.min(state.currentNomination.endsAt, Date.now() + 12_000);
-    }
-  }
+  if (allEligibleVotesIn(state)) resolveVote(state);
 }
 
 function allEligibleVotesIn(state: GameState): boolean {
-  return state.players.every((player) => {
-    if (player.hasVotedThisNomination) return true;
-    if (!player.alive && (!player.ghostVoteAvailable || player.isBot)) return true;
-    if (player.role === "butler" && !isImpaired(player) && player.masterId) {
-      const master = state.players.find((p) => p.id === player.masterId);
-      if (master && master.currentVote !== true) return true;
-    }
-    return false;
-  });
+  return state.players.every((p) => p.hasVotedThisNomination || (!p.alive && (!p.ghostVoteAvailable || p.isBot)));
+}
+
+export function skipVoteTurn(state: GameState, playerId: string, nomineeId: string): void {
+  const nomination = state.currentNomination;
+  if (state.phase !== "voting" || !nomination?.turns || nomination.nomineeId !== nomineeId) {
+    throw new Error("That nomination has ended");
+  }
+  const turn = nomination.turns.find((t) => t.playerId === playerId);
+  if (!turn || nomination.votes[playerId] === undefined) throw new Error("Lock your vote first");
+  shortenTurn(nomination.turns, turn, Date.now());
+  nomination.endsAt = nomination.turns.at(-1)!.endsAt;
+}
+
+// Process every crossed seat, including after a delayed alarm or reconnect.
+export function advanceVote(state: GameState, now: number): boolean {
+  const nomination = state.currentNomination;
+  if (!nomination) return false;
+  let changed = false;
+  for (const turn of nomination.turns ?? []) {
+    if (turn.endsAt > now) break;
+    const p = requirePlayer(state, turn.playerId);
+    if (p.hasVotedThisNomination || (!p.alive && (!p.ghostVoteAvailable || p.isBot))) continue;
+    p.hasVotedThisNomination = true;
+    p.currentVote = false;
+    nomination.votes[p.id] = false;
+    changed = true;
+  }
+  if (now >= nomination.endsAt || allEligibleVotesIn(state)) {
+    resolveVote(state);
+    return true;
+  }
+  return changed;
 }
 
 export function resolveVote(state: GameState): void {
@@ -634,4 +658,3 @@ export function handleGunslingerShot(state: GameState, shooterId: string, target
 }
 
 export { handleCallExile, handleExileVote, canCallExile, resolveExile, resetDailyTravellerFlags };
-

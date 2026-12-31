@@ -1,6 +1,8 @@
 import {
   addDiscussionMinute,
   advanceFromExecution,
+  advanceVote,
+  skipVoteTurn,
   endDay,
   handleCallExile,
   handleExileVote,
@@ -106,7 +108,11 @@ export function applyAction(
       break;
     case "vote":
       requirePlayerActor(actor);
-      handleVote(next, actor.playerId, action.yes);
+      handleVote(next, actor.playerId, action.yes, action.nomineeId);
+      break;
+    case "skipVoteTurn":
+      requirePlayerActor(actor);
+      skipVoteTurn(next, actor.playerId, action.nomineeId);
       break;
     case "callExile":
       requirePlayerActor(actor);
@@ -229,10 +235,7 @@ export function tick(state: GameState, now = Date.now()): boolean {
     openNominations(state);
     changed = true;
   }
-  if (state.phase === "voting" && state.currentNomination && now >= state.currentNomination.endsAt) {
-    resolveVote(state);
-    changed = true;
-  }
+  if (state.phase === "voting" && advanceVote(state, now)) changed = true;
   if (state.currentExile && now >= state.currentExile.endsAt) {
     resolveExile(state);
     changed = true;

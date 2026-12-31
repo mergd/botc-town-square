@@ -1,3 +1,4 @@
+import { votePosition } from "@/components/VoteHand";
 import { isDevMode } from "@/lib/devMode";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -614,6 +615,7 @@ function HostGame({
             <div className="tv-table-stage">
               <TownSquare
                 seats={view.seats}
+                vote={votePosition(view.currentNomination, remainingMs)}
                 highlightId={view.currentNomination?.nomineeId ?? view.lastSlayerShot?.targetId}
               />
             </div>

@@ -1,3 +1,4 @@
+import { type VotePosition } from "./VoteHand";
 import { CheckCircle, Robot, Skull } from "@phosphor-icons/react";
 import { RoleToken } from "@/components/RoleToken";
 import { seatColor } from "@/lib/playerColor";
@@ -5,6 +6,7 @@ import type { GrimoireSeat, PublicSeat } from "@/engine/types";
 
 export function TownSquareList({
   seats,
+  vote,
   highlightId,
   grimoire,
   selfId,
@@ -14,6 +16,7 @@ export function TownSquareList({
   onSelectSeat,
 }: {
   seats: PublicSeat[];
+  vote?: VotePosition;
   highlightId?: string | null;
   grimoire?: GrimoireSeat[] | null;
   selfId?: string | null;
@@ -47,7 +50,7 @@ export function TownSquareList({
           return (
             <li
               key={seat.id}
-              className={`town-list-row ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${onBlock ? "is-block" : ""} ${isSelf ? "is-self" : ""} ${grim?.alignment === "evil" ? "is-grim-evil" : ""} ${isSelectable ? "is-selectable" : ""} ${isPicked ? "is-picked" : ""}`}
+              className={`town-list-row ${vote?.playerId === seat.id ? "is-counting" : ""} ${seat.alive ? "" : "is-dead"} ${seat.connected ? "" : "is-away"} ${onBlock ? "is-block" : ""} ${isSelf ? "is-self" : ""} ${grim?.alignment === "evil" ? "is-grim-evil" : ""} ${isSelectable ? "is-selectable" : ""} ${isPicked ? "is-picked" : ""}`}
               role={isSelectable ? "button" : undefined}
               tabIndex={isSelectable ? 0 : undefined}
               aria-pressed={isSelectable ? isPicked : undefined}

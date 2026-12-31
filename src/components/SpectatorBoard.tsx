@@ -1,3 +1,4 @@
+import { votePosition } from "@/components/VoteHand";
 import { Link } from "react-router-dom";
 import { clearPlayer } from "@/lib/session";
 import { Eye } from "@phosphor-icons/react";
@@ -51,7 +52,11 @@ export function SpectatorBoard({
       {view.phase === "night" && (
         <NightCountdown remainingMs={remainingMs} totalSeconds={view.settings.nightSeconds ?? 20} />
       )}
-      <TownBoard seats={view.seats} highlightId={view.currentNomination?.nomineeId ?? view.currentExile?.travellerId} />
+      <TownBoard
+        seats={view.seats}
+        vote={votePosition(view.currentNomination, remainingMs)}
+        highlightId={view.currentNomination?.nomineeId ?? view.currentExile?.travellerId}
+      />
       {view.currentNomination && (
         <div className="vote-summary-line">
           <strong>{view.currentNomination.nominatorName}</strong> nominates{" "}

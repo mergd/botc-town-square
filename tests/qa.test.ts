@@ -8,7 +8,7 @@ import {
   updateLobby,
   viewFor,
 } from "../src/server/store";
-import { applyAction, startGame, newGame } from "../src/engine/engine";
+import { applyAction, startGame, newGame, tick } from "../src/engine/engine";
 import { currentNightStep } from "../src/engine/night";
 import { OUTSIDER_IDS } from "../src/engine/roles";
 import type { PlayerView } from "../src/engine/types";
@@ -390,7 +390,7 @@ describe("engine QA fixes", () => {
     }
   });
 
-  it("does not block voting on dead players with a ghost vote", () => {
+  it("keeps an unused ghost vote available until the hand passes", () => {
     const { room, tokens } = seatedRoom(5);
     startRoom(room, room.hostToken);
     advanceThroughNight(room);
@@ -413,12 +413,16 @@ describe("engine QA fixes", () => {
     act(room, { playerToken: tokenOf(living[0]!.id) }, { type: "nominate", targetId: living[1]!.id });
     expect(room.game.phase).toBe("voting");
 
-    // Only living players vote (ghost never votes) -> vote resolves immediately!
+    // Living votes alone must not close the ghost’s window.
     for (const p of living) {
       act(room, { playerToken: tokenOf(p.id) }, { type: "vote", yes: false });
     }
+    expect(room.game.phase).toBe("voting");
+    const turn = room.game.currentNomination!.turns!.find((t) => t.playerId === ghost.id)!;
+    tick(room.game, turn.endsAt);
     expect(room.game.phase).toBe("nominations");
-    expect(ghost.ghostVoteAvailable).toBe(true);
+    expect(room.game.players.find((p) => p.id === ghost.id)?.ghostVoteAvailable).toBe(true);
+    expect(room.game.nominationsToday.at(-1)?.noIds).toContain(ghost.id);
   });
 
   it("clears onBlock as soon as the day ends so it never lingers into execution, night, or dawn", () => {

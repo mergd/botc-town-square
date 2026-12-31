@@ -1,3 +1,4 @@
+import { votePosition } from "@/components/VoteHand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -341,6 +342,11 @@ export default function PlayPage() {
     myLobbySeat?.seat ??
     null;
 
+  const nomination = playerView?.currentNomination ?? null;
+  const vote = votePosition(nomination, remainingMs);
+  const myTurn = nomination?.turns?.find((turn) => turn.playerId === playerView?.you.playerId);
+  const myTime = myTurn ? Math.max(0, myTurn.endsAt - (vote?.now ?? Infinity)) : null;
+
   const inGame = Boolean(playerView && playerView.phase !== "lobby" && cardRole);
   const tabs = isDesktop
     ? isDesignatedHost
@@ -658,6 +664,7 @@ export default function PlayPage() {
             )}
             <TownBoard
               seats={seats}
+              vote={vote}
               highlightId={playerView.currentNomination?.nomineeId}
               grimoire={visibleGrimoire}
               selfId={playerView.you.playerId}
@@ -925,12 +932,32 @@ export default function PlayPage() {
                   />
                 </div>
                 {playerView.you.hasVoted ? (
-                  <div className="ready-done" role="status">
-                    <CheckCircle size={22} weight="fill" aria-hidden />
-                    You voted {playerView.you.myVote ? "Yes" : "No"}
-                  </div>
+                  <>
+                    <div className="ready-done" role="status">
+                      <CheckCircle size={22} weight="fill" aria-hidden />
+                      {playerView.you.myVote ? "Yes" : "No"} locked{myTurn?.skipped && " · Turn skipped"}
+                    </div>
+                    {myTurn && !myTurn.skipped && myTime !== null && myTime > 0 && nomination ? (
+                      <button
+                        type="button"
+                        className="vote-turn-skip"
+                        onClick={() => void act({ type: "skipVoteTurn", nomineeId: nomination.nomineeId }).catch(() => undefined)}
+                      >
+                        Skip my turn
+                      </button>
+                    ) : null}
+                  </>
+                ) : !playerView.you.canVote ? (
+                  <p className="vote-turn-status">No ghost vote remaining</p>
+                ) : myTime === 0 ? (
+                  <p className="vote-turn-status">Your turn has passed · No</p>
                 ) : (
                   <>
+                    {myTime !== null && (
+                      <p className="vote-turn-status">
+                        {Math.ceil(myTime / 1000)}s to lock your vote · No if the hand passes
+                      </p>
+                    )}
                     {playerView.you.canVote && !playerView.you.canVoteYes && playerView.you.masterName && (
                       <p className="text-center text-xs text-kumo-subtle">
                         Butler: wait for {playerView.you.masterName} to vote Yes before you can vote Yes.
@@ -941,19 +968,19 @@ export default function PlayPage() {
                         type="button"
                         className="vote-btn vote-btn-yes"
                         disabled={!playerView.you.canVoteYes}
-                        onClick={() => void act({ type: "vote", yes: true }).catch(() => undefined)}
+                        onClick={() => void act({ type: "vote", yes: true, nomineeId: nomination?.nomineeId }).catch(() => undefined)}
                       >
                         <CheckCircle size={22} weight="bold" aria-hidden />
-                        <span>Vote Yes</span>
+                        <span>Lock Yes</span>
                       </button>
                       <button
                         type="button"
                         className="vote-btn vote-btn-no"
                         disabled={!playerView.you.canVote}
-                        onClick={() => void act({ type: "vote", yes: false }).catch(() => undefined)}
+                        onClick={() => void act({ type: "vote", yes: false, nomineeId: nomination?.nomineeId }).catch(() => undefined)}
                       >
                         <XCircle size={22} weight="bold" aria-hidden />
-                        <span>Vote No</span>
+                        <span>Lock No</span>
                       </button>
                     </div>
                   </>
