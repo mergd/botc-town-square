@@ -66,8 +66,8 @@ export function RoleCard({
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
     >
-      {!revealed ? (
-        <div className="role-card-facedown">
+      <div className="role-card-inner">
+        <div className="role-card-face role-card-facedown" aria-hidden={revealed}>
           <img src="/ui/card-back.webp" alt="" className="role-card-back-art" aria-hidden="true" />
           <div className="role-card-back-edge" aria-hidden="true" />
           <div className="role-card-back-lip">
@@ -77,8 +77,8 @@ export function RoleCard({
             )}
           </div>
         </div>
-      ) : (
-        <div className="role-card-faceup">
+
+        <div className="role-card-face role-card-faceup" aria-hidden={!revealed}>
           <div className="role-card-head">
             <RoleToken role={role} size="md" />
             <div className="min-w-0 flex-1">
@@ -115,7 +115,7 @@ export function RoleCard({
             {bluffs.length > 0 && <p className="mt-1 text-sm">Bluffs: {bluffs.join(", ")}</p>}
           </div>
         </div>
-      )}
+      </div>
     </button>
   );
 }
