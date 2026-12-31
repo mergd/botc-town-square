@@ -6,7 +6,7 @@ export function DawnBanner({ nightNumber, cycleId }: { nightNumber: number; cycl
   return (
     <div className={`dawn-banner${entering ? " is-entering" : ""}`} role="status">
       <img src="/ui/dawn-sun.svg" alt="" className="phase-emblem" aria-hidden="true" />
-      <span>Night complete — look up</span>
+      <span>Dawn breaks</span>
     </div>
   );
 }

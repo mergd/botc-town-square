@@ -2,25 +2,12 @@ import { useEffect, useRef } from "react";
 import { playClocktowerChime, prefetchHostLines, speakHostLine, stopHostSpeech } from "@/lib/hostAudio";
 import type { HostView } from "@/engine/types";
 
-const NIGHT_LINES = [
-  ["Night falls over the town.", "Eyes down, and check your phones."],
-  ["The sun sets.", "Close your eyes and check your phones."],
-  ["Darkness returns to Ravenswood Bluff.", "Check your phones."],
-];
-
-const QUIET_DAWN_LINES = [
-  ["Good morning, town. Wake up.", "The night was quiet — no one died."],
-  ["Dawn breaks. Everyone look up.", "Everyone survived the night."],
-];
-
-const DAWN_DEATH_LINE = ["Dawn breaks. Everyone wake up.", "Someone did not survive the night."];
+const NIGHT_LINE = ["Darkness returns to Ravenswood Bluff.", "Check your phones."];
 const GAMEOVER_GOOD_LINE = "Game over. Good wins!";
 const GAMEOVER_EVIL_LINE = "Game over. Evil wins!";
 
 const FIXED_HOST_LINES: (string | string[])[] = [
-  ...NIGHT_LINES,
-  ...QUIET_DAWN_LINES,
-  DAWN_DEATH_LINE,
+  NIGHT_LINE,
   GAMEOVER_GOOD_LINE,
   GAMEOVER_EVIL_LINE,
 ];
@@ -51,20 +38,12 @@ export function useHostCues(view: HostView | null, lobbyPhase: string | undefine
 
     if (phase === "night" && (lastPhase !== "night" || restarted)) {
       playClocktowerChime("night");
-      const nightIndex = Math.max(0, (view?.nightNumber ?? 1) - 1);
-      speakHostLine(NIGHT_LINES[nightIndex % NIGHT_LINES.length]!);
+      speakHostLine(NIGHT_LINE);
       return;
     }
 
     if (phase === "dawn" && lastPhase !== "dawn") {
       playClocktowerChime("dawn");
-      const deaths = view?.dawnDeaths ?? [];
-      if (deaths.length === 0) {
-        const dayIdx = Math.max(0, (view?.nightNumber ?? 1) - 1);
-        speakHostLine(QUIET_DAWN_LINES[dayIdx % QUIET_DAWN_LINES.length]!);
-      } else {
-        speakHostLine(DAWN_DEATH_LINE);
-      }
       return;
     }
 
