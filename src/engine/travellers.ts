@@ -176,7 +176,11 @@ export function handleExileVote(state: GameState, playerId: string, yes: boolean
   const player = requirePlayer(state, playerId);
   if (!canExileVote(state, player)) throw new Error("You already voted on this exile");
   state.currentExile.votes[player.id] = yes;
-  if (state.players.every((p) => state.currentExile!.votes[p.id] !== undefined)) {
+  const yesCount = Object.values(state.currentExile.votes).filter(Boolean).length;
+  const allConnectedVoted = state.players.every(
+    (p) => !p.connected || state.currentExile!.votes[p.id] !== undefined,
+  );
+  if (allConnectedVoted || yesCount >= exileThreshold(state)) {
     resolveExile(state);
   }
 }
