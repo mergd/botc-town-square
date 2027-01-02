@@ -5106,6 +5106,7 @@ body {
   display: grid;
   width: 100%;
   transform-style: preserve-3d;
+  pointer-events: none;
   transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -5127,6 +5128,12 @@ body {
   -webkit-backface-visibility: hidden;
   overflow: hidden;
   background: #10131a;
+  pointer-events: none;
+}
+
+.role-card.role-card-physical.is-concealed .role-card-facedown,
+.role-card.role-card-physical.is-revealed .role-card-faceup {
+  pointer-events: auto;
 }
 
 .role-card-facedown {
