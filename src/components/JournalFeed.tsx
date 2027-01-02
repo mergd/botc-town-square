@@ -184,31 +184,50 @@ export function JournalFeed({
         </ol>
       </div>
       {onSendChat && (
-        <form
-          className="journal-chat-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submitChat();
-          }}
-        >
-          <input
-            type="text"
-            className="journal-chat-input"
-            value={draft}
-            maxLength={180}
-            placeholder="Message town…"
-            aria-label="Send a public message to town"
-            onChange={(e) => setDraft(e.target.value)}
-          />
-          <button
-            type="submit"
-            className="journal-chat-send"
-            disabled={sending || !draft.trim()}
-            aria-label="Send message"
+        <div className="journal-chat-composer">
+          <div className="journal-chat-chips" role="group" aria-label="Quick messages">
+            {["I'm good", "Sus", "Trust", "Claiming", "Let's nominate", "Ready"].map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                className="journal-chat-chip"
+                disabled={sending}
+                onClick={() => {
+                  if (sending) return;
+                  setSending(true);
+                  void onSendChat(chip).finally(() => setSending(false));
+                }}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+          <form
+            className="journal-chat-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submitChat();
+            }}
           >
-            <PaperPlaneRight size={16} weight="fill" aria-hidden />
-          </button>
-        </form>
+            <input
+              type="text"
+              className="journal-chat-input"
+              value={draft}
+              maxLength={180}
+              placeholder="Message town…"
+              aria-label="Send a public message to town"
+              onChange={(e) => setDraft(e.target.value)}
+            />
+            <button
+              type="submit"
+              className="journal-chat-send"
+              disabled={sending || !draft.trim()}
+              aria-label="Send message"
+            >
+              <PaperPlaneRight size={16} weight="fill" aria-hidden />
+            </button>
+          </form>
+        </div>
       )}
     </div>
   );

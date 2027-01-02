@@ -5347,11 +5347,55 @@ body {
 }
 
 /* Town chat composer in JournalFeed */
+.journal-chat-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  flex: none;
+}
+
+.journal-chat-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.journal-chat-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.journal-chat-chip {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(244, 234, 214, 0.8);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.journal-chat-chip:hover:not(:disabled) {
+  background: rgba(201, 162, 89, 0.16);
+  border-color: rgba(201, 162, 89, 0.42);
+  color: #f4ead6;
+}
+
+.journal-chat-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .journal-chat-form {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-top: 8px;
   flex: none;
 }
 
