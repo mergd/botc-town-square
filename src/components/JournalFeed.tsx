@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ChatCircle,
   Crosshair,
   Crown,
   Eye,
   Gavel,
   Hand,
   Moon,
+  PaperPlaneRight,
   Skull,
   Sun,
 } from "@phosphor-icons/react";
@@ -13,10 +15,11 @@ import { ColoredText } from "@/components/ColoredText";
 import type { JournalEntry } from "@/engine/types";
 import { buildJournalFeed, periodKey, periodLabel } from "@/lib/journalPhase";
 
-type FeedKind = "phase" | "death" | "execution" | "nomination" | "vote" | "slayer" | "win" | "private";
+type FeedKind = "phase" | "death" | "execution" | "nomination" | "vote" | "slayer" | "win" | "private" | "chat";
 
 function inferEntryKind(entry: JournalEntry): FeedKind {
   if (entry.private) return "private";
+  if (/^[^:]{1,24}: /.test(entry.text)) return "chat";
   const text = entry.text.toLowerCase();
   if (text.includes("slayer")) return "slayer";
   if (text.includes("wins.")) return "win";
@@ -29,6 +32,8 @@ function inferEntryKind(entry: JournalEntry): FeedKind {
 
 function EntryIcon({ kind, text }: { kind: FeedKind; text: string }) {
   switch (kind) {
+    case "chat":
+      return <ChatCircle size={15} weight="fill" aria-hidden />;
     case "private":
       return <Eye size={15} weight="fill" aria-hidden />;
     case "slayer":
@@ -63,16 +68,20 @@ export function JournalFeed({
   seats,
   hidden = false,
   onReveal,
+  onSendChat,
   emptyLabel = "No journal entries yet.",
 }: {
   entries: JournalEntry[];
   seats: NamedSeat[];
   hidden?: boolean;
   onReveal?: () => void;
+  onSendChat?: (text: string) => Promise<void>;
   emptyLabel?: string;
 }) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const stickToBottomRef = useRef(true);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
   const visible = hidden ? entries.filter((entry) => !entry.private) : entries;
   const hiddenPrivateCount = hidden ? entries.filter((entry) => entry.private).length : 0;
   const concealedPrivate = hiddenPrivateCount > 0;
@@ -96,6 +105,21 @@ export function JournalFeed({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  const submitChat = async () => {
+    if (!onSendChat || sending) return;
+    const text = draft.trim();
+    if (!text) return;
+    setSending(true);
+    setDraft("");
+    try {
+      await onSendChat(text);
+    } catch {
+      setDraft(text);
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <div className="journal-shell">
@@ -159,6 +183,33 @@ export function JournalFeed({
           })}
         </ol>
       </div>
+      {onSendChat && (
+        <form
+          className="journal-chat-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submitChat();
+          }}
+        >
+          <input
+            type="text"
+            className="journal-chat-input"
+            value={draft}
+            maxLength={180}
+            placeholder="Message town…"
+            aria-label="Send a public message to town"
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <button
+            type="submit"
+            className="journal-chat-send"
+            disabled={sending || !draft.trim()}
+            aria-label="Send message"
+          >
+            <PaperPlaneRight size={16} weight="fill" aria-hidden />
+          </button>
+        </form>
+      )}
     </div>
   );
 }

@@ -236,7 +236,8 @@ export type PublicLogKind =
   | "vote"
   | "execution"
   | "exile"
-  | "win";
+  | "win"
+  | "chat";
 
 export interface PublicLogEntry {
   id: string;
@@ -465,6 +466,7 @@ export type ClientAction =
   | { type: "exileVote"; yes: boolean }
   | { type: "gunslingerShot"; targetId: string }
   | { type: "skipPhase" }
+  | { type: "sendChat"; text: string }
   | { type: "voteNewGame" }
   | { type: "pauseDiscussion" }
   | { type: "resumeDiscussion" }

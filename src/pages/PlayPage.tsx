@@ -758,6 +758,7 @@ export default function PlayPage() {
                   seats={playerView.seats}
                   hidden={hidden}
                   onReveal={() => setHidden(false)}
+                  onSendChat={(text) => act({ type: "sendChat", text }).then(() => undefined)}
                 />
               </div>
             )}

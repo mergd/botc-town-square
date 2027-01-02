@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  ChatCircle,
   Crosshair,
   Crown,
   Gavel,
@@ -31,6 +32,8 @@ function phaseChip(entry: PublicLogEntry): string {
 
 function LogIcon({ kind, text }: { kind: PublicLogKind; text: string }) {
   switch (kind) {
+    case "chat":
+      return <ChatCircle size={15} weight="fill" aria-hidden />;
     case "slayer":
       return <Crosshair size={15} weight="bold" aria-hidden />;
     case "death":
