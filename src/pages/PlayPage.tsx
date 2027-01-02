@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import {
+  ChatCircle,
   CheckCircle,
   Crosshair,
   Crown,
@@ -21,7 +22,7 @@ import {
 } from "@phosphor-icons/react";
 import { Badge, Button, Collapsible, LayerCard, Select, Text } from "@fldr/ui";
 import { GameOverBanner } from "@/components/GameOverBanner";
-import { JournalFeed } from "@/components/JournalFeed";
+import { formatTypingLine, JournalFeed } from "@/components/JournalFeed";
 import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
 import { LobbySeatList } from "@/components/LobbySeatList";
 import { isDevMode } from "@/lib/devMode";
@@ -373,6 +374,54 @@ export default function PlayPage() {
   const activeNomination = playerView?.currentNomination ?? null;
   const activeExile = playerView?.currentExile ?? null;
   const myVoteTurn = activeNomination?.turns?.find((t) => t.playerId === playerView?.you.playerId);
+
+  const chatEntries = useMemo(
+    () => (playerView?.you.journal ?? []).filter((e) => !e.private && /^[^:]{1,24}: /.test(e.text)),
+    [playerView?.you.journal],
+  );
+  const otherTypingNames = useMemo(
+    () => (playerView?.typingNames ?? []).filter((n) => n !== playerView?.you.name),
+    [playerView?.typingNames, playerView?.you.name],
+  );
+  const [lastSeenChatCount, setLastSeenChatCount] = useState(0);
+  const [chatToast, setChatToast] = useState<{ id: string; text: string } | null>(null);
+  const prevChatCountRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (isDesktop || activeTab === "journal") {
+      setLastSeenChatCount(chatEntries.length);
+      setChatToast(null);
+    }
+  }, [isDesktop, activeTab, chatEntries.length]);
+
+  useEffect(() => {
+    const count = chatEntries.length;
+    if (prevChatCountRef.current === null) {
+      prevChatCountRef.current = count;
+      setLastSeenChatCount(count);
+      return;
+    }
+    if (count > prevChatCountRef.current) {
+      const latest = chatEntries[count - 1];
+      const myPrefix = playerView?.you.name ? `${playerView.you.name}: ` : null;
+      if (!isDesktop && activeTab !== "journal" && latest && (!myPrefix || !latest.text.startsWith(myPrefix))) {
+        setChatToast({ id: latest.id, text: latest.text });
+      }
+    } else if (count < prevChatCountRef.current) {
+      setLastSeenChatCount(count);
+    }
+    prevChatCountRef.current = count;
+  }, [chatEntries, isDesktop, activeTab, playerView?.you.name]);
+
+  useEffect(() => {
+    if (!chatToast) return;
+    const t = window.setTimeout(() => setChatToast(null), 4200);
+    return () => window.clearTimeout(t);
+  }, [chatToast]);
+
+  const unreadChatCount =
+    !isDesktop && activeTab !== "journal" ? Math.max(0, chatEntries.length - lastSeenChatCount) : 0;
+  const latestChat = chatEntries[chatEntries.length - 1] ?? null;
 
   useHotkeys(
     [
@@ -840,6 +889,14 @@ export default function PlayPage() {
                           ? "Script"
                           : "Host"}
                   </span>
+                  {key === "journal" && !isDesktop && unreadChatCount > 0 && (
+                    <span className="tab-unread-badge" aria-label={`${unreadChatCount} unread messages`}>
+                      {unreadChatCount > 9 ? "9+" : unreadChatCount}
+                    </span>
+                  )}
+                  {key === "journal" && !isDesktop && unreadChatCount === 0 && activeTab !== "journal" && otherTypingNames.length > 0 && (
+                    <span className="tab-typing-dot" aria-label="Someone is typing" />
+                  )}
                 </button>
               ))}
             </div>
@@ -847,7 +904,37 @@ export default function PlayPage() {
             {!isDesktop && (
               <div hidden={activeTab !== "table"} aria-hidden={activeTab !== "table"}>
                 {tableEl}
+                {(otherTypingNames.length > 0 || latestChat) && (
+                  <button
+                    type="button"
+                    className="mobile-chat-strip"
+                    onClick={() => setTab("journal")}
+                  >
+                    <ChatCircle size={14} className="mobile-chat-strip-icon" aria-hidden />
+                    <span className="mobile-chat-strip-text">
+                      {otherTypingNames.length > 0 ? formatTypingLine(otherTypingNames) : latestChat?.text}
+                    </span>
+                    {unreadChatCount > 0 && (
+                      <span className="tab-unread-badge">{unreadChatCount > 9 ? "9+" : unreadChatCount}</span>
+                    )}
+                  </button>
+                )}
               </div>
+            )}
+
+            {!isDesktop && activeTab !== "journal" && chatToast && (
+              <button
+                type="button"
+                key={chatToast.id}
+                className="mobile-chat-toast"
+                onClick={() => {
+                  setChatToast(null);
+                  setTab("journal");
+                }}
+              >
+                <ChatCircle size={15} className="mobile-chat-toast-icon" aria-hidden />
+                <span className="mobile-chat-toast-text">{chatToast.text}</span>
+              </button>
             )}
 
             {activeTab === "journal" && (
