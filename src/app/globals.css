@@ -5053,11 +5053,15 @@ body {
 
 /* Unified Town Feed styling inside player Journal */
 .journal-stream-list {
-  padding-top: 4px;
+  padding: 0;
   mask-image: none;
   -webkit-mask-image: none;
   overflow-y: visible;
   max-height: none;
+}
+
+.journal-stream-list .tv-chat-divider:first-child {
+  margin-top: 0;
 }
 
 .tv-chat-msg.is-private {
