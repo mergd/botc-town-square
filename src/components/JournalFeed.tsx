@@ -96,7 +96,6 @@ export function JournalFeed({
   const stickToBottomRef = useRef(true);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
-  const [picker, setPicker] = useState<"role" | "player" | null>(null);
   const lastTypingSentAt = useRef(0);
   const typingStopTimer = useRef<number | null>(null);
   const visible = hidden ? entries.filter((entry) => !entry.private) : entries;
@@ -244,122 +243,116 @@ export function JournalFeed({
           <span>{typingLine}</span>
         </div>
       )}
-      {onSendChat && (
-        <div className="journal-chat-composer">
-          {picker && (
-            <div className="journal-ref-menu" role="menu" aria-label={picker === "role" ? "Insert role" : "Insert player"}>
-              <div className="journal-ref-head">
-                <span>{picker === "role" ? "Reference a role" : "Mention a player"}</span>
-                <button type="button" className="journal-ref-close" onClick={() => setPicker(null)}>
-                  Done
-                </button>
-              </div>
-              <div className="journal-ref-grid">
-                {(picker === "role" ? roleNames : seats.map((s) => s.name)).map((label) => (
+      {onSendChat && (() => {
+        const match = draft.match(/(?:^|\s)([/@])([^\s/@]*)$/);
+        const trigger = match?.[1] as "/" | "@" | undefined;
+        const query = (match?.[2] ?? "").toLowerCase();
+        const suggestions = trigger
+          ? (trigger === "/" ? roleNames : seats.map((s) => s.name))
+              .filter((label) => label.toLowerCase().includes(query))
+              .slice(0, 6)
+          : [];
+        const insertSuggestion = (label: string) => {
+          if (!match) return;
+          const prefix = draft.slice(0, draft.length - match[0].length);
+          const sep = prefix.length > 0 ? " " : "";
+          const next = `${prefix}${sep}${label} `;
+          setDraft(next);
+          notifyTyping(true);
+          inputRef.current?.focus();
+        };
+
+        return (
+          <div className="journal-chat-composer">
+            {suggestions.length > 0 && (
+              <div className="chat-ac-menu" role="listbox" aria-label={trigger === "/" ? "Roles" : "Players"}>
+                {suggestions.map((label, i) => (
                   <button
                     key={label}
                     type="button"
-                    role="menuitem"
-                    className="journal-ref-item"
-                    onClick={() => {
-                      const next = draft.trim() ? `${draft.trimEnd()} ${label} ` : `${label} `;
-                      setDraft(next);
-                      setPicker(null);
-                      notifyTyping(true);
-                      inputRef.current?.focus();
+                    role="option"
+                    aria-selected={i === 0}
+                    className={`chat-ac-item${i === 0 ? " is-first" : ""}`}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      insertSuggestion(label);
                     }}
                   >
-                    {label}
+                    <span className="chat-ac-prefix" aria-hidden="true">{trigger}</span>
+                    <span>{label}</span>
                   </button>
                 ))}
               </div>
+            )}
+            <div className="journal-chat-chips" role="group" aria-label="Quick messages">
+              {["I'm good", "Sus", "Trust", "Claiming", "Ready"].map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  className="journal-chat-chip"
+                  disabled={sending}
+                  onClick={() => {
+                    if (sending) return;
+                    setSending(true);
+                    void onSendChat(chip).finally(() => setSending(false));
+                  }}
+                >
+                  {chip}
+                </button>
+              ))}
             </div>
-          )}
-          <div className="journal-chat-chips" role="group" aria-label="Quick actions and messages">
-            {roleNames.length > 0 && (
-              <button
-                type="button"
-                className={`journal-chat-chip is-ref${picker === "role" ? " is-active" : ""}`}
-                onClick={() => setPicker((p) => (p === "role" ? null : "role"))}
-              >
-                # Role
-              </button>
-            )}
-            {seats.length > 0 && (
-              <button
-                type="button"
-                className={`journal-chat-chip is-ref${picker === "player" ? " is-active" : ""}`}
-                onClick={() => setPicker((p) => (p === "player" ? null : "player"))}
-              >
-                @ Player
-              </button>
-            )}
-            {["I'm good", "Sus", "Trust", "Claiming", "Let's nominate", "Ready"].map((chip) => (
-              <button
-                key={chip}
-                type="button"
-                className="journal-chat-chip"
-                disabled={sending}
-                onClick={() => {
-                  if (sending) return;
-                  setSending(true);
-                  void onSendChat(chip).finally(() => setSending(false));
-                }}
-              >
-                {chip}
-              </button>
-            ))}
-          </div>
-          <form
-            className="journal-chat-form"
-            autoComplete="off"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setPicker(null);
-              void submitChat();
-            }}
-          >
-            <input
-              ref={inputRef}
-              type="text"
-              name="town-chat-msg"
-              className="journal-chat-input"
-              value={draft}
-              maxLength={180}
+            <form
+              className="journal-chat-form"
               autoComplete="off"
-              autoCorrect="on"
-              data-1p-ignore="true"
-              data-lpignore="true"
-              data-bwignore="true"
-              data-form-type="other"
-              placeholder="Message town… (/ for roles, @ for players)"
-              aria-label="Send a public message to town"
-              onChange={(e) => {
-                const next = e.target.value;
-                setDraft(next);
-                if (next.endsWith("/")) setPicker("role");
-                else if (next.endsWith("@")) setPicker("player");
-                notifyTyping(next.trim().length > 0);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape" && picker) {
-                  e.preventDefault();
-                  setPicker(null);
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (suggestions.length > 0) {
+                  insertSuggestion(suggestions[0]!);
+                  return;
                 }
+                void submitChat();
               }}
-              onBlur={() => notifyTyping(false)}
-            />
-            <button
-              type="submit"
-              className="journal-chat-send"
-              disabled={sending || !draft.trim()}
-              aria-label="Send message"
             >
-              <PaperPlaneRight size={16} weight="fill" aria-hidden />
-            </button>
-          </form>
-        </div>
-      )}
+              <input
+                ref={inputRef}
+                type="text"
+                name="town-chat-msg"
+                className="journal-chat-input"
+                value={draft}
+                maxLength={180}
+                autoComplete="off"
+                autoCorrect="on"
+                data-1p-ignore="true"
+                data-lpignore="true"
+                data-bwignore="true"
+                data-form-type="other"
+                placeholder="Message town… (@ player, / role)"
+                aria-label="Send a public message to town"
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setDraft(next);
+                  notifyTyping(next.trim().length > 0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Tab" && suggestions.length > 0) {
+                    e.preventDefault();
+                    insertSuggestion(suggestions[0]!);
+                  }
+                }}
+                onBlur={() => notifyTyping(false)}
+              />
+              <button
+                type="submit"
+                className="journal-chat-send"
+                disabled={sending || !draft.trim()}
+                aria-label="Send message"
+              >
+                <PaperPlaneRight size={16} weight="fill" aria-hidden />
+              </button>
+            </form>
+          </div>
+        );
+      })()}
     </div>
   );
 }

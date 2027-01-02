@@ -5478,73 +5478,54 @@ body {
   position: relative;
 }
 
-.journal-chat-chip.is-ref {
-  border-color: rgba(201, 162, 89, 0.34);
-  color: #e6c373;
+.journal-chat-chip {
+  border: 0;
+  background: rgba(255, 255, 255, 0.055);
 }
 
-.journal-chat-chip.is-ref.is-active {
-  background: rgba(201, 162, 89, 0.22);
-  border-color: var(--gold-accent);
+.journal-chat-chip:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.11);
   color: #f4ead6;
 }
 
-.journal-ref-menu {
+.chat-ac-menu {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + 4px);
   z-index: 40;
-  max-height: 200px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px 10px;
-  border-radius: 12px;
-  border: 1px solid rgba(201, 162, 89, 0.34);
-  background: #12151e;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72);
+  padding: 4px;
+  border-radius: 10px;
+  background: #141720;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
 }
 
-.journal-ref-head {
+.chat-ac-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: rgba(232, 224, 210, 0.62);
-}
-
-.journal-ref-close {
+  gap: 6px;
+  width: 100%;
+  padding: 6px 9px;
   border: 0;
+  border-radius: 7px;
   background: transparent;
-  color: var(--gold-accent);
-  font-size: 0.74rem;
-  font-weight: 600;
+  color: rgba(244, 234, 214, 0.88);
+  font-size: 0.82rem;
+  text-align: left;
   cursor: pointer;
 }
 
-.journal-ref-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-
-.journal-ref-item {
-  padding: 4px 9px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
+.chat-ac-item.is-first,
+.chat-ac-item:hover {
+  background: rgba(255, 255, 255, 0.08);
   color: #f4ead6;
-  font-size: 0.76rem;
-  cursor: pointer;
 }
 
-.journal-ref-item:hover {
-  border-color: rgba(201, 162, 89, 0.5);
-  background: rgba(201, 162, 89, 0.16);
+.chat-ac-prefix {
+  font-weight: 700;
+  color: rgba(232, 224, 210, 0.42);
 }
 
 
