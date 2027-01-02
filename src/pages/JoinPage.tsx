@@ -108,71 +108,34 @@ export default function JoinPage() {
             <div className="join-late">
               <p className="join-blocked-title">This game is already underway</p>
               <p className="join-blocked-copy">
-                Watch the town live, or take a Traveller seat if the host is allowing late arrivals.
+                You’ll join as a spectator to watch the town live and can jump in next game.
               </p>
-              {lateMode === "choose" ? (
-                <div className="join-late-actions">
-                  <Button
-                    type="button"
-                    className="mobile-cta-btn w-full"
-                    variant="primary"
-                    size="lg"
-                    onClick={() => setLateMode("spectator")}
-                  >
-                    Watch as Spectator
-                  </Button>
-                  <Button
-                    type="button"
-                    className="mobile-action-btn w-full"
-                    variant="secondary"
-                    size="lg"
-                    disabled={!allowTravellers}
-                    onClick={() => setLateMode("traveller")}
-                  >
-                    Join as Traveller
-                  </Button>
-                  {!allowTravellers && (
-                    <p className="join-status">The host has closed Traveller joins for this game.</p>
-                  )}
-                </div>
-              ) : (
-                <form
-                  className="flex flex-col gap-3"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void join(lateMode);
-                  }}
+              <form
+                className="flex flex-col gap-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void join("spectator");
+                }}
+              >
+                <Input
+                  label="Display name (optional)"
+                  value={name}
+                  maxLength={20}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Spectator"
+                  autoComplete="nickname"
+                />
+                <Button
+                  type="submit"
+                  className="mobile-cta-btn w-full"
+                  variant="primary"
+                  size="lg"
+                  loading={busy === "spectator"}
                 >
-                  <Input
-                    label={lateMode === "spectator" ? "Display name (optional)" : "Your name"}
-                    value={name}
-                    maxLength={20}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={lateMode === "spectator" ? "Spectator" : "Ada"}
-                    autoComplete="nickname"
-                  />
-                  <Button
-                    type="submit"
-                    className="mobile-cta-btn w-full"
-                    variant="primary"
-                    size="lg"
-                    loading={busy === lateMode}
-                    disabled={lateMode === "traveller" && !name.trim()}
-                  >
-                    {lateMode === "spectator" ? "Start watching" : "Join as Traveller"}
-                  </Button>
-                  <Button
-                    type="button"
-                    className="mobile-action-btn w-full"
-                    variant="outline"
-                    size="lg"
-                    onClick={() => setLateMode("choose")}
-                  >
-                    Back
-                  </Button>
-                  {error && <p className="text-kumo-danger">{error}</p>}
-                </form>
-              )}
+                  Watch as Spectator
+                </Button>
+                {error && <p className="text-kumo-danger">{error}</p>}
+              </form>
             </div>
           ) : showJoinForm ? (
             <form

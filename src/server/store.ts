@@ -129,8 +129,7 @@ export function joinRoom(
 
   const live = room.game.phase !== "lobby" && room.game.phase !== "gameover";
   if (live) {
-    if (kind !== "traveller") throw new Error("That game has already started");
-    return joinTraveller(room, trimmed);
+    return joinSpectator(room, name);
   }
   if (kind === "traveller") throw new Error("Travellers join after the game has started");
   if (room.seats.length >= 15) throw new Error("This room is full");
