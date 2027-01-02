@@ -957,21 +957,10 @@ export default function PlayPage() {
                   />
                 </div>
                 {playerView.you.hasVoted ? (
-                  <>
-                    <div className="ready-done" role="status">
-                      <CheckCircle size={22} weight="fill" aria-hidden />
-                      {playerView.you.myVote ? "Yes" : "No"} locked{myTurn?.skipped && " · Turn skipped"}
-                    </div>
-                    {myTurn && !myTurn.skipped && myTime !== null && myTime > 0 && nomination ? (
-                      <button
-                        type="button"
-                        className="vote-turn-skip"
-                        onClick={() => void act({ type: "skipVoteTurn", nomineeId: nomination.nomineeId }).catch(() => undefined)}
-                      >
-                        Skip my turn
-                      </button>
-                    ) : null}
-                  </>
+                  <div className="ready-done" role="status">
+                    <CheckCircle size={22} weight="fill" aria-hidden />
+                    {playerView.you.myVote ? "Yes" : "No"} locked
+                  </div>
                 ) : !playerView.you.canVote ? (
                   <p className="vote-turn-status">No ghost vote remaining</p>
                 ) : myTime === 0 ? (

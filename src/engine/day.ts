@@ -314,6 +314,10 @@ export function handleVote(state: GameState, playerId: string, yes: boolean, nom
   if (!player.alive && yes) {
     player.ghostVoteAvailable = false;
   }
+  if (turn && state.currentNomination.turns) {
+    shortenTurn(state.currentNomination.turns, turn, Date.now());
+    state.currentNomination.endsAt = state.currentNomination.turns.at(-1)!.endsAt;
+  }
   if (allEligibleVotesIn(state)) resolveVote(state);
 }
 
