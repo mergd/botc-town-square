@@ -63,12 +63,21 @@ interface NamedSeat {
   seat?: number | null;
 }
 
+export function formatTypingLine(names: string[]): string | null {
+  if (names.length === 0) return null;
+  if (names.length === 1) return `${names[0]} is typing`;
+  if (names.length === 2) return `${names[0]} and ${names[1]} are typing`;
+  return `${names[0]} and ${names.length - 1} others are typing`;
+}
+
 export function JournalFeed({
   entries,
   seats,
   hidden = false,
   onReveal,
   onSendChat,
+  typingNames = [],
+  onTypingChange,
   emptyLabel = "No journal entries yet.",
 }: {
   entries: JournalEntry[];
@@ -76,17 +85,54 @@ export function JournalFeed({
   hidden?: boolean;
   onReveal?: () => void;
   onSendChat?: (text: string) => Promise<void>;
+  typingNames?: string[];
+  onTypingChange?: (typing: boolean) => void;
   emptyLabel?: string;
 }) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const stickToBottomRef = useRef(true);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const lastTypingSentAt = useRef(0);
+  const typingStopTimer = useRef<number | null>(null);
   const visible = hidden ? entries.filter((entry) => !entry.private) : entries;
   const hiddenPrivateCount = hidden ? entries.filter((entry) => entry.private).length : 0;
   const concealedPrivate = hiddenPrivateCount > 0;
   const lastId = visible.at(-1)?.id ?? "";
   const items = useMemo(() => buildJournalFeed(visible), [visible]);
+  const typingLine = formatTypingLine(typingNames);
+
+  const notifyTyping = (active: boolean) => {
+    if (!onTypingChange) return;
+    if (typingStopTimer.current !== null) {
+      window.clearTimeout(typingStopTimer.current);
+      typingStopTimer.current = null;
+    }
+    if (!active) {
+      if (lastTypingSentAt.current > 0) {
+        lastTypingSentAt.current = 0;
+        onTypingChange(false);
+      }
+      return;
+    }
+    const now = Date.now();
+    if (now - lastTypingSentAt.current > 2400) {
+      lastTypingSentAt.current = now;
+      onTypingChange(true);
+    }
+    typingStopTimer.current = window.setTimeout(() => {
+      typingStopTimer.current = null;
+      lastTypingSentAt.current = 0;
+      onTypingChange(false);
+    }, 3000);
+  };
+
+  useEffect(
+    () => () => {
+      if (typingStopTimer.current !== null) window.clearTimeout(typingStopTimer.current);
+    },
+    [],
+  );
 
   const scrollToBottomIfStuck = () => {
     const el = scrollerRef.current;
@@ -110,6 +156,7 @@ export function JournalFeed({
     if (!onSendChat || sending) return;
     const text = draft.trim();
     if (!text) return;
+    notifyTyping(false);
     setSending(true);
     setDraft("");
     try {
@@ -183,6 +230,16 @@ export function JournalFeed({
           })}
         </ol>
       </div>
+      {typingLine && (
+        <div className="chat-typing-row" aria-live="polite">
+          <span className="chat-typing-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span>{typingLine}</span>
+        </div>
+      )}
       {onSendChat && (
         <div className="journal-chat-composer">
           <div className="journal-chat-chips" role="group" aria-label="Quick messages">
@@ -216,7 +273,12 @@ export function JournalFeed({
               maxLength={180}
               placeholder="Message town…"
               aria-label="Send a public message to town"
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setDraft(next);
+                notifyTyping(next.trim().length > 0);
+              }}
+              onBlur={() => notifyTyping(false)}
             />
             <button
               type="submit"

@@ -39,6 +39,7 @@ export interface RoomRecord {
   designatedHostCleared?: boolean;
   seats: SeatRecord[];
   spectators?: SpectatorRecord[];
+  typingUntil?: Record<string, number>;
   settings: RoomSettings;
   game: GameState;
   lastNightSnapshot?: GameState | null;
@@ -403,6 +404,17 @@ export function act(
     touchRoom(room);
     return;
   }
+  if (action.type === "setTyping") {
+    const seat = room.seats.find((s) => secretsMatch(s.token, auth.playerToken));
+    if (!seat) throw new Error("Not authorized");
+    room.typingUntil ??= {};
+    if (action.typing) {
+      room.typingUntil[seat.id] = Date.now() + 4500;
+    } else {
+      delete room.typingUntil[seat.id];
+    }
+    return;
+  }
   if (isHostAction(action) && isAuthorizedHost(room, auth)) {
     room.game = applyAction(room.game, { kind: "host" }, action);
     captureNightSnapshot(room);
@@ -413,6 +425,9 @@ export function act(
   }
   const seat = room.seats.find((s) => secretsMatch(s.token, auth.playerToken));
   if (!seat) throw new Error("Not authorized");
+  if (action.type === "sendChat" && room.typingUntil) {
+    delete room.typingUntil[seat.id];
+  }
   room.game = applyAction(room.game, { kind: "player", playerId: seat.id }, action);
   captureNightSnapshot(room);
   markDawn(room.game);
@@ -420,24 +435,41 @@ export function act(
   touchRoom(room);
 }
 
+function activeTypingNames(room: RoomRecord): string[] {
+  const map = room.typingUntil;
+  if (!map) return [];
+  const now = Date.now();
+  const names: string[] = [];
+  for (const [id, until] of Object.entries(map)) {
+    if (until <= now) {
+      delete map[id];
+      continue;
+    }
+    const seat = room.seats.find((s) => s.id === id);
+    if (seat) names.push(seat.name);
+  }
+  return names;
+}
+
 export function viewFor(
   room: RoomRecord,
   auth: { hostToken?: string; playerToken?: string },
 ): HostView | PlayerView | SpectatorView {
   tickRoom(room);
+  const typingNames = activeTypingNames(room);
   if (secretsMatch(auth.hostToken, room.hostToken)) {
-    return hostView(room.game, room.code);
+    return { ...hostView(room.game, room.code), typingNames };
   }
   const seat = room.seats.find((s) => secretsMatch(s.token, auth.playerToken));
   if (seat) {
     if (room.game.phase === "lobby" || room.game.players.length === 0) {
-      return hostView(room.game, room.code);
+      return { ...hostView(room.game, room.code), typingNames };
     }
-    return playerView(room.game, seat.id);
+    return { ...playerView(room.game, seat.id), typingNames };
   }
   const spectator = (room.spectators ?? []).find((s) => secretsMatch(s.token, auth.playerToken));
   if (!spectator) throw new Error("Not authorized");
-  return spectatorView(room.game, spectator);
+  return { ...spectatorView(room.game, spectator), typingNames };
 }
 
 export function lobbySnapshot(room: RoomRecord) {
@@ -683,6 +715,7 @@ function isHostAction(action: ClientAction): boolean {
     case "gunslingerShot":
     case "skipPhase":
     case "sendChat":
+    case "setTyping":
     case "voteNewGame":
       return false;
     default: {

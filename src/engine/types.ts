@@ -467,6 +467,7 @@ export type ClientAction =
   | { type: "gunslingerShot"; targetId: string }
   | { type: "skipPhase" }
   | { type: "sendChat"; text: string }
+  | { type: "setTyping"; typing: boolean }
   | { type: "voteNewGame" }
   | { type: "pauseDiscussion" }
   | { type: "resumeDiscussion" }
@@ -502,6 +503,7 @@ export interface PublicSeat {
 
 export interface PublicView {
   phase: Phase;
+  typingNames?: string[];
   startedAt: number | null;
   nightNumber: number;
   nightRound: number | null;

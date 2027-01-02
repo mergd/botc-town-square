@@ -759,6 +759,8 @@ export default function PlayPage() {
                   hidden={hidden}
                   onReveal={() => setHidden(false)}
                   onSendChat={(text) => act({ type: "sendChat", text }).then(() => undefined)}
+                  typingNames={(playerView.typingNames ?? []).filter((n) => n !== playerView.you.name)}
+                  onTypingChange={(typing) => void act({ type: "setTyping", typing }).catch(() => undefined)}
                 />
               </div>
             )}
