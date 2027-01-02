@@ -5313,6 +5313,30 @@ body {
   pointer-events: none;
 }
 
+/* Desktop sidebar: keep RoleCard in a fixed 76px slot and float the flipped card over the sidebar (zero scroll/layout shift) */
+.play-desktop-grid .role-card.role-card-physical {
+  height: 76px;
+  z-index: 20;
+}
+
+.play-desktop-grid .role-card.role-card-physical.is-revealed {
+  z-index: 35;
+}
+
+.play-desktop-grid .role-card.role-card-physical .role-card-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.play-desktop-grid .role-card.role-card-physical.is-revealed .role-card-faceup {
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.78),
+    0 4px 12px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(244, 234, 214, 0.12);
+}
+
 
 
 
