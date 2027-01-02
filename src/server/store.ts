@@ -682,6 +682,7 @@ function isHostAction(action: ClientAction): boolean {
     case "exileVote":
     case "gunslingerShot":
     case "skipPhase":
+    case "sendChat":
     case "voteNewGame":
       return false;
     default: {

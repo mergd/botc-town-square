@@ -5346,6 +5346,53 @@ body {
     inset 0 1px 0 rgba(244, 234, 214, 0.12);
 }
 
+/* Town chat composer in JournalFeed */
+.journal-chat-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  flex: none;
+}
+
+.journal-chat-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: rgba(12, 14, 20, 0.85);
+  color: #f4ead6;
+  font-size: 0.875rem;
+}
+
+.journal-chat-input::placeholder {
+  color: rgba(232, 224, 210, 0.42);
+}
+
+.journal-chat-send {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  border: 1px solid rgba(201, 162, 89, 0.4);
+  background: rgba(201, 162, 89, 0.16);
+  color: #f4ead6;
+  cursor: pointer;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.journal-chat-send:hover:not(:disabled) {
+  background: rgba(201, 162, 89, 0.28);
+}
+
+.journal-chat-send:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 
 
 

@@ -19,7 +19,7 @@ import {
   resumeDiscussion,
 } from "./day";
 import { cloneState, requirePlayer } from "./helpers";
-import { addPublicLog } from "./log";
+import { addJournalAll, addPublicLog } from "./log";
 import {
   beginDayFromDawn,
   beginNight,
@@ -135,6 +135,17 @@ export function applyAction(
       requirePlayerActor(actor);
       handleSkipPhase(next, actor.playerId);
       break;
+    case "sendChat": {
+      requirePlayerActor(actor);
+      const text = action.text.replace(/\s+/g, " ").trim().slice(0, 180);
+      if (!text) throw new Error("Message is empty");
+      const sender = next.players.find((p) => p.id === actor.playerId);
+      if (!sender) throw new Error("Player not found");
+      const line = `${sender.name}: ${text}`;
+      addPublicLog(next, line, "chat");
+      addJournalAll(next, line);
+      break;
+    }
     case "voteNewGame": {
       requirePlayerActor(actor);
       if (next.phase !== "gameover") throw new Error("You can only vote for a new game after the game ends");
