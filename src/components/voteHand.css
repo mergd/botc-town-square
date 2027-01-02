@@ -54,12 +54,14 @@
   box-shadow: 0 0 0 3px rgba(201, 162, 89, 0.22), 0 3px 10px rgba(0, 0, 0, 0.6);
 }
 
-.seat-node.is-counting .seat-avatar-wrap,
+.seat-node.is-counting .seat-avatar,
+.seat-node.is-counting .seat-token-wrap,
 .town-list-row.is-counting {
   box-shadow: 0 0 0 2.5px #e6c373, 0 0 18px rgba(201, 162, 89, 0.45);
 }
 
-.seat-node.is-counting .seat-avatar-wrap {
+.seat-node.is-counting .seat-avatar,
+.seat-node.is-counting .seat-token-wrap {
   border-radius: 50%;
   animation: vote-seat-pulse 1.2s ease-in-out infinite;
 }
