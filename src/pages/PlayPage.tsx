@@ -50,6 +50,7 @@ import { createDraftQueue } from "@/lib/draftQueue";
 import { useRoom } from "@/lib/useRoom";
 import { useSeatOrder } from "@/lib/useSeatOrder";
 import { isLegalNightTarget } from "@/engine/helpers";
+import { ROLES } from "@/engine/roles";
 import { getScript } from "@/engine/scripts";
 import type { GrimoireSeat, PlayerView, SpectatorView } from "@/engine/types";
 
@@ -756,6 +757,10 @@ export default function PlayPage() {
                 <JournalFeed
                   entries={playerView.you.journal}
                   seats={playerView.seats}
+                  roleNames={(() => {
+                    const s = getScript(playerView.settings.scriptId);
+                    return [...s.townsfolk, ...s.outsiders, ...s.minions, ...s.demons].map((id) => ROLES[id].name);
+                  })()}
                   hidden={hidden}
                   onReveal={() => setHidden(false)}
                   onSendChat={(text) => act({ type: "sendChat", text }).then(() => undefined)}
