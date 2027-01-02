@@ -1,6 +1,7 @@
 import { votePosition } from "@/components/VoteHand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import {
   CheckCircle,
   Crosshair,
@@ -369,6 +370,103 @@ export default function PlayPage() {
       ? (["table", "journal", "script", "host"] as const)
       : (["table", "journal", "script"] as const);
   const activeTab = isDesktop && tab === "table" ? "journal" : tab;
+  const activeNomination = playerView?.currentNomination ?? null;
+  const activeExile = playerView?.currentExile ?? null;
+  const myVoteTurn = activeNomination?.turns?.find((t) => t.playerId === playerView?.you.playerId);
+
+  useHotkeys(
+    [
+      {
+        hotkey: "R",
+        callback: () => setHidden((h) => !h),
+        options: { enabled: inGame },
+      },
+      {
+        hotkey: "Y",
+        callback: () => {
+          if (activeExile && playerView?.you.canExileVoteYes) {
+            void act({ type: "exileVote", yes: true }).catch(() => undefined);
+          } else if (activeNomination && !playerView?.you.hasVoted && playerView?.you.canVoteYes) {
+            void act({ type: "vote", yes: true, nomineeId: activeNomination.nomineeId }).catch(() => undefined);
+          }
+        },
+        options: { enabled: inGame && Boolean(activeNomination || activeExile) },
+      },
+      {
+        hotkey: "N",
+        callback: () => {
+          if (activeExile && playerView?.you.canExileVote) {
+            void act({ type: "exileVote", yes: false }).catch(() => undefined);
+          } else if (activeNomination && !playerView?.you.hasVoted && playerView?.you.canVote) {
+            void act({ type: "vote", yes: false, nomineeId: activeNomination.nomineeId }).catch(() => undefined);
+          }
+        },
+        options: { enabled: inGame && Boolean(activeNomination || activeExile) },
+      },
+      {
+        hotkey: "E",
+        callback: () => {
+          if (activeNomination && myVoteTurn && !myVoteTurn.extended && !playerView?.you.hasVoted) {
+            void act({ type: "extendVoteTurn", nomineeId: activeNomination.nomineeId }).catch(() => undefined);
+          }
+        },
+        options: { enabled: inGame && Boolean(activeNomination && myVoteTurn && !myVoteTurn.extended) },
+      },
+      {
+        hotkey: "S",
+        callback: () => {
+          if (playerView?.you.canSkipPhase) {
+            void act({ type: "skipPhase" }).catch(() => undefined);
+          }
+        },
+        options: { enabled: inGame && Boolean(playerView?.you.canSkipPhase) },
+      },
+      {
+        hotkey: "M",
+        callback: () => toggleSound(),
+      },
+      {
+        hotkey: "Q",
+        callback: () => setShowQr((v) => !v),
+      },
+      {
+        hotkey: "C",
+        callback: () => {
+          setTab("journal");
+          window.requestAnimationFrame(() => {
+            document.querySelector<HTMLInputElement>(".journal-chat-input")?.focus();
+          });
+        },
+        options: { enabled: inGame },
+      },
+      {
+        hotkey: "1",
+        callback: () => setTab("journal"),
+        options: { enabled: inGame },
+      },
+      {
+        hotkey: "2",
+        callback: () => setTab("script"),
+        options: { enabled: inGame },
+      },
+      {
+        hotkey: "3",
+        callback: () => {
+          if (isDesignatedHost) setTab("host");
+        },
+        options: { enabled: inGame && isDesignatedHost },
+      },
+      {
+        hotkey: "Escape",
+        callback: () => {
+          if (showQr) setShowQr(false);
+          else if (!hidden) setHidden(true);
+        },
+        options: { enabled: showQr || !hidden },
+      },
+    ],
+    { ignoreInputs: true },
+  );
 
   return (
     <main

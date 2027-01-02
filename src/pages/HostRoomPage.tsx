@@ -1,6 +1,7 @@
 import { votePosition } from "@/components/VoteHand";
 import { isDevMode } from "@/lib/devMode";
 import { useEffect, useMemo, useState } from "react";
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import { Link, useParams } from "react-router-dom";
 import {
   BookOpen,
@@ -176,6 +177,18 @@ export default function HostRoomPage() {
     }
   };
 
+  const isInGame = Boolean(hostView && hostView.phase !== "lobby");
+
+  useHotkeys(
+    [
+      { hotkey: "M", callback: () => toggleSound(), options: { enabled: Boolean(hostToken) } },
+      { hotkey: "S", callback: () => toggleDrawer("script"), options: { enabled: Boolean(hostToken) && isInGame && !tvMode } },
+      { hotkey: "H", callback: () => toggleDrawer("host"), options: { enabled: Boolean(hostToken) && isInGame && !tvMode } },
+      { hotkey: "Escape", callback: () => setDrawerOverride("none"), options: { enabled: Boolean(hostToken) && activeDrawer !== "none" } },
+    ],
+    { ignoreInputs: true },
+  );
+
   if (!hostToken) {
     return (
       <main className="page-shell grid min-h-dvh place-items-center text-center">
@@ -194,7 +207,6 @@ export default function HostRoomPage() {
     );
   }
 
-  const isInGame = Boolean(hostView && hostView.phase !== "lobby");
   const scriptName = getScript(hostView?.settings.scriptId ?? lobby?.settings.scriptId).name;
 
   return (
