@@ -19,6 +19,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@fldr/ui": "^0.3.18",
     "@phosphor-icons/react": "^2.1.10",
+    "@tanstack/react-hotkeys": "^1.1.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
