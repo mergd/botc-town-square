@@ -146,6 +146,8 @@ export function applyAction(
       addJournalAll(next, line);
       break;
     }
+    case "setTyping":
+      break;
     case "voteNewGame": {
       requirePlayerActor(actor);
       if (next.phase !== "gameover") throw new Error("You can only vote for a new game after the game ends");

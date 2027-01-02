@@ -18,6 +18,7 @@ import { GameOverBanner } from "@/components/GameOverBanner";
 import { GameTimer } from "@/components/GameTimer";
 import { HostGameControls, HostPlayerManager, HostSettingsForm, LobbyNameForm } from "@/components/HostControls";
 import { HostOnboardingModal } from "@/components/HostOnboardingModal";
+import { formatTypingLine } from "@/components/JournalFeed";
 import { LobbySeatList } from "@/components/LobbySeatList";
 import { NightCountdown } from "@/components/NightCountdown";
 import { PhaseDial } from "@/components/PhaseDial";
@@ -644,6 +645,16 @@ function HostGame({
             <div className="tv-chat-body">
               <EventLog entries={view.publicLog} seats={view.seats} variant="stream" />
             </div>
+            {formatTypingLine(view.typingNames ?? []) && (
+              <div className="chat-typing-row" aria-live="polite">
+                <span className="chat-typing-dots" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span>{formatTypingLine(view.typingNames ?? [])}</span>
+              </div>
+            )}
           </aside>
         </>
       )}
